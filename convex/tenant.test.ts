@@ -116,6 +116,69 @@ describe("tenant isolation: every company", () => {
   });
 });
 
+describe("tenant isolation: catalog and negotiated rates", () => {
+  const search = (
+    code: string,
+    destination: string,
+    departDate: string,
+    returnDate: string,
+  ) =>
+    t.query(internal.candidates.searchForRequest, {
+      companyId: company[code],
+      origin: "TLV",
+      destination,
+      departDate,
+      returnDate,
+      needsHotel: true,
+      travelers: 1,
+      requestDate: "2026-12-15",
+    });
+  const items = (r: Awaited<ReturnType<typeof search>>) =>
+    r.status === "ok"
+      ? r.candidates.flatMap((c) =>
+          [c.outbound, c.inbound, c.hotel].filter((x) => x !== undefined),
+        )
+      : [];
+
+  test("a NOVA search gets NOVA's negotiated London rate; a GALIL search never does", async () => {
+    const nova = items(await search("NOVA", "LON", "2027-01-11", "2027-01-14"));
+    const galil = items(
+      await search("GALIL", "LON", "2027-01-11", "2027-01-14"),
+    );
+    expect(nova.map((i) => i.externalRef)).toContain("HT-CORP-NOVA-01");
+    expect(galil.map((i) => i.externalRef)).not.toContain("HT-CORP-NOVA-01");
+  });
+
+  test("no company ever receives another company's catalog item, on any searched route", async () => {
+    const routes: [string, string, string][] = [
+      ["LON", "2027-01-11", "2027-01-14"],
+      ["PAR", "2027-01-17", "2027-01-20"],
+      ["BOS", "2027-01-31", "2027-02-05"],
+    ];
+    for (const code of Object.keys(company)) {
+      for (const [dest, out, back] of routes) {
+        const result = await search(code, dest, out, back);
+        expect(result.status).toBe("ok");
+        for (const item of items(result)) {
+          expect(
+            item.companyId === undefined || item.companyId === company[code],
+          ).toBe(true);
+        }
+      }
+    }
+  });
+
+  test("each company's candidates are scored with its own policy", async () => {
+    const result = await search("ORAN", "PAR", "2027-01-17", "2027-01-20");
+    const oranPolicy = await t.run((ctx) =>
+      ctx.db.get("companies", company.ORAN),
+    );
+    expect(result.status === "ok" && result.policyId).toBe(
+      oranPolicy?.activePolicyId,
+    );
+  });
+});
+
 describe("tenant isolation: who may call at all", () => {
   test("admin may read any company", async () => {
     const admin = await staffUser("admin", []);

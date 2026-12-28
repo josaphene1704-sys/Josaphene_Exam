@@ -9,6 +9,12 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as candidates from "../candidates.js";
+import type * as integrations_amadeus from "../integrations/amadeus.js";
+import type * as lib_candidates from "../lib/candidates.js";
+import type * as lib_money from "../lib/money.js";
+import type * as lib_pii from "../lib/pii.js";
+import type * as lib_rules from "../lib/rules.js";
 import type * as lib_tenant from "../lib/tenant.js";
 import type * as policies from "../policies.js";
 import type * as requests from "../requests.js";
@@ -22,6 +28,12 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  candidates: typeof candidates;
+  "integrations/amadeus": typeof integrations_amadeus;
+  "lib/candidates": typeof lib_candidates;
+  "lib/money": typeof lib_money;
+  "lib/pii": typeof lib_pii;
+  "lib/rules": typeof lib_rules;
   "lib/tenant": typeof lib_tenant;
   policies: typeof policies;
   requests: typeof requests;
