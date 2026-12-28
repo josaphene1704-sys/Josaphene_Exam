@@ -131,7 +131,9 @@ export interface AmadeusAdapter {
   lib/candidates.ts       Candidate builder: outbound × return × hotel, scored and ranked, max 30
   lib/validate.ts         AI output validation
   lib/match.ts            Reconciliation matcher (deterministic)
-  ai/claude.ts            Claude client wrapper ("use node")
+  ai/claude.ts            Claude client wrapper ("use node"): callStructured(), model per call kind from env
+  ai/pricing.ts           Model prices + cost per call (section 6.5)
+  aiCalls.ts              Internal mutation: ai_calls row + monthly usage_counters, failed calls too
   ai/schemas.ts           Zod schemas for structured outputs
   ai/prompts/             System prompts (versioned)
   integrations/           Amadeus / Priority / WhatsApp / Graph adapters + simulators
@@ -807,6 +809,10 @@ export async function callStructured<T>(opts: {
 
 הערות מימוש:
 - הקובץ רץ בסביבת Node של Convex (`"use node"`), ונקרא רק מתוך actions.
+- **במימוש בפועל** (`convex/ai/claude.ts`): הקוראת מעבירה סוג קריאה (`classify` / `extract` / `select`), והעטיפה קובעת ממנו את המודל (ממשתנה הסביבה), את ה-`effort` ואת ה-`max_tokens` (סעיפים 4.1 ו-6.4). מודל שאין לו מחיר ב-`ai/pricing.ts` נדחה לפני הקריאה.
+- הקריאה נעשית ב-`messages.create` עם `zodOutputFormat`, והפלט נבדק שוב באותה סכמת Zod. כך גם בקריאה שנכשלה יש `usage`, והיא נרשמת עם העלות שלה. `refusal`, `max_tokens`, `schema_enforcement_failed`, JSON לא תקין או אי-התאמה לסכמה זורקים `AiOutputError`.
+- ה-client מוזרק כפרמטר. הטסטים וה-CI משתמשים ב-client מדומה, בלי מפתח ובלי רשת.
+- אין מודל גיבוי לסירוב (ADR-17).
 - ב-Sonnet 5.6 וב-Opus 5.5 החשיבה (thinking) תמיד פעילה. העומק והעלות נשלטים דרך `effort`.
 - כל קריאה נרשמת ב-`ai_calls` עם `usage` ועלות מחושבת, גם כשהיא נכשלת.
 - ה-SDK כבר מבצע ניסיונות חוזרים על שגיאות רשת ו-429. לא כותבים לולאת retry נוספת סביב זה.
@@ -1013,6 +1019,8 @@ export function scrubPii(text: string) {
 | Preview (לכל Pull Request) | Vercel Preview | Convex preview deployment | מפתח פיתוח |
 | Production | Vercel Production | Convex production deployment | מפתח ייצור נפרד |
 
+`ANTHROPIC_API_KEY` ו-`MODEL_CLASSIFIER` / `MODEL_PROPOSALS_EXTRACT` / `MODEL_PROPOSALS_SELECT` מוגדרים כחובה ב-`convex/convex.config.ts`: פריסה בלי אחד מהם נכשלת מיד, ולא באמצע עבודה. שאר משתני המודלים יתווספו לשם עם הרכיב שמשתמש בהם.
+
 **הגדרת משתנה ב-Convex:**
 ```bash
 npx convex env set ANTHROPIC_API_KEY "sk-ant-..."          # dev deployment
@@ -1050,5 +1058,6 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-14 | 2026-12-28 | **טבלת `users` ריקה בסכמה במקום `authTables`** | ב-Convex Auth 2.x החשבונות והסשנים נשמרים ברכיב (component) נפרד, ו-`authTables` כבר לא קיים. האפליקציה מחזיקה רק את `users`, וכל שדות ההרשאה נשארים ב-`staff` | מעבר ל-Microsoft Entra ID בייצור |
 | ADR-15 | 2026-12-28 | **הנתונים הסינתטיים כקובצי JSON ב-`data/`**, שנטענים רק דרך `convex/seed.ts` | אותם קבצים משמשים גם את ה-Evals. אי-ההתאמות לא נטענות ל-`discrepancies`: מנוע ההתאמות מחשב אותן, והתשובה הנכונה נמצאת ב-`data/expected/` | מעבר לנתוני פיילוט אמיתיים (ייבוא מ-Amadeus ומ-Priority) |
 | ADR-16 | 2026-12-28 | **בדיקות קוד: ESLint + Vitest/convex-test, ו-CI ב-GitHub Actions.** הפרדת הלקוחות נאכפת גם בכללי lint (אין `query`/`mutation` גולמיים מחוץ ל-`lib/tenant.ts`, אין `ctx.db.query` בלי `withIndex`). TypeScript נעול על 6.0 | ESLint עם הכללים הרשמיים של Convex תופס טעויות לפני ריצה. convex-test מריץ Backend בזיכרון, בלי סודות ובלי deployment. typescript-eslint תומך כרגע עד TypeScript 6.0, ולכן לא 7 | typescript-eslint יתמוך ב-TypeScript 7. ההרשאות יעברו ל-Row-Level Security של convex-helpers |
+| ADR-17 | 2026-12-28 | **אין מודל גיבוי (fallback) לסירוב של Claude.** `refusal` נחשב לניסיון שנכשל, והבקשה עוברת לסוכן (`needs_manual`) | גיבוי אוטומטי עלול להריץ את הבקשה על מודל שמחייב שמירת נתונים ל-30 יום, בניגוד ל-ADR-04. ממילא יש אדם בלולאה שמטפל בבקשה | שיעור סירובים גבוה ב-Evals. מודל גיבוי שמאפשר Zero Data Retention |
 
 </div>

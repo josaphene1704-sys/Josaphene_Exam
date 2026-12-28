@@ -8,6 +8,12 @@ const app = defineApp({
   env: {
     // Catalog source for component 1. Unset = simulator (synthetic flights_hotels).
     AMADEUS_MODE: v.optional(v.union(v.literal("simulator"), v.literal("api"))),
+    // Claude API (convex/ai/claude.ts). The key is a secret: Convex only, never in a file.
+    ANTHROPIC_API_KEY: v.string(),
+    // Model per call kind (architecture.md §4.1). Changing one requires evals (practice.md §5.2).
+    MODEL_CLASSIFIER: v.string(),
+    MODEL_PROPOSALS_EXTRACT: v.string(),
+    MODEL_PROPOSALS_SELECT: v.string(),
   },
 });
 

@@ -8,6 +8,9 @@
  * @module
  */
 
+import type * as ai_claude from "../ai/claude.js";
+import type * as ai_pricing from "../ai/pricing.js";
+import type * as aiCalls from "../aiCalls.js";
 import type * as auth from "../auth.js";
 import type * as candidates from "../candidates.js";
 import type * as integrations_amadeus from "../integrations/amadeus.js";
@@ -27,6 +30,9 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  "ai/claude": typeof ai_claude;
+  "ai/pricing": typeof ai_pricing;
+  aiCalls: typeof aiCalls;
   auth: typeof auth;
   candidates: typeof candidates;
   "integrations/amadeus": typeof integrations_amadeus;
