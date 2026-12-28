@@ -1,0 +1,116 @@
+{
+  "companyCode": "BLUE",
+  "version": 1,
+  "sourceFileName": "bluepine-global-travel-policy-v4.pdf",
+  "sourceText": "BluePine Software – Global Travel Policy (v4, 2026)\n1. Economy class is the standard for all flights. Business class is permitted only on flights longer than 8 hours.\n2. The fare for a one-way economy flight must not exceed USD 1,400; a one-way business fare must not exceed USD 3,500.\n3. Direct flights are preferred. A connecting flight may be booked only if it is cheaper and the layover is no longer than 2 hours.\n4. Hotels must be rated 3 to 4 stars. Nightly hotel caps: New York USD 400, Boston USD 360, all other cities USD 260.\n5. Exceeding a cap by up to 8% is allowed with the travel agent's note; anything above requires manager approval.\n6. Trips must be booked at least 10 days before departure.\n7. Preferred airlines: El Al, United and KLM. Preferred hotel chains: Meridian Stays and CityPoint.\n8. Any trip with a total cost above USD 4,500 requires VP approval.",
+  "rules": {
+    "defaultCabin": "economy",
+    "businessAllowedAboveFlightHours": 8,
+    "maxFlightPrice": {
+      "amount": 1400,
+      "currency": "USD"
+    },
+    "maxFlightPriceBusiness": {
+      "amount": 3500,
+      "currency": "USD"
+    },
+    "hotelMaxNightly": [
+      {
+        "cityTier": "NYC",
+        "max": {
+          "amount": 400,
+          "currency": "USD"
+        }
+      },
+      {
+        "cityTier": "BOS",
+        "max": {
+          "amount": 360,
+          "currency": "USD"
+        }
+      },
+      {
+        "cityTier": "default",
+        "max": {
+          "amount": 260,
+          "currency": "USD"
+        }
+      }
+    ],
+    "hotelStars": {
+      "min": 3,
+      "max": 4
+    },
+    "flightRouting": "prefer_direct",
+    "maxLayoverHours": 2,
+    "minAdvanceBookingDays": 10,
+    "preferredAirlines": [
+      "LY",
+      "UA",
+      "KL"
+    ],
+    "preferredHotelChains": [
+      "Meridian Stays",
+      "CityPoint"
+    ],
+    "approvalRequiredAbove": {
+      "amount": 4500,
+      "currency": "USD"
+    },
+    "softTolerancePercent": 8
+  },
+  "citations": [
+    {
+      "ruleKey": "defaultCabin",
+      "quote": "Economy class is the standard for all flights."
+    },
+    {
+      "ruleKey": "businessAllowedAboveFlightHours",
+      "quote": "Business class is permitted only on flights longer than 8 hours."
+    },
+    {
+      "ruleKey": "maxFlightPrice",
+      "quote": "The fare for a one-way economy flight must not exceed USD 1,400;"
+    },
+    {
+      "ruleKey": "maxFlightPriceBusiness",
+      "quote": "a one-way business fare must not exceed USD 3,500."
+    },
+    {
+      "ruleKey": "flightRouting",
+      "quote": "Direct flights are preferred."
+    },
+    {
+      "ruleKey": "maxLayoverHours",
+      "quote": "A connecting flight may be booked only if it is cheaper and the layover is no longer than 2 hours."
+    },
+    {
+      "ruleKey": "hotelStars",
+      "quote": "Hotels must be rated 3 to 4 stars."
+    },
+    {
+      "ruleKey": "hotelMaxNightly",
+      "quote": "Nightly hotel caps: New York USD 400, Boston USD 360, all other cities USD 260."
+    },
+    {
+      "ruleKey": "softTolerancePercent",
+      "quote": "Exceeding a cap by up to 8% is allowed with the travel agent's note; anything above requires manager approval."
+    },
+    {
+      "ruleKey": "minAdvanceBookingDays",
+      "quote": "Trips must be booked at least 10 days before departure."
+    },
+    {
+      "ruleKey": "preferredAirlines",
+      "quote": "Preferred airlines: El Al, United and KLM."
+    },
+    {
+      "ruleKey": "preferredHotelChains",
+      "quote": "Preferred hotel chains: Meridian Stays and CityPoint."
+    },
+    {
+      "ruleKey": "approvalRequiredAbove",
+      "quote": "Any trip with a total cost above USD 4,500 requires VP approval."
+    }
+  ]
+}

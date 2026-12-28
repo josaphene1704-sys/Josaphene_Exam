@@ -1,0 +1,713 @@
+[
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "sourceFileName": "nova-expense-report-2026-11.xlsx",
+    "lineNo": 1,
+    "travelerRef": "TRV-NO37",
+    "pnr": "ELHC67",
+    "serviceDate": "2026-11-06",
+    "amount": {
+      "amount": 2638,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-BER-TLV, LH"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "sourceFileName": "nova-expense-report-2026-11.xlsx",
+    "lineNo": 2,
+    "travelerRef": "TRV-NO30",
+    "pnr": "ATKS9W",
+    "serviceDate": "2026-11-06",
+    "amount": {
+      "amount": 1740,
+      "currency": "ILS"
+    },
+    "description": "מלון Meridian Stays אמסטרדם, 3 לילות"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "sourceFileName": "nova-expense-report-2026-11.xlsx",
+    "lineNo": 3,
+    "travelerRef": "TRV-NO40",
+    "pnr": "7UAS9Q",
+    "serviceDate": "2026-11-06",
+    "amount": {
+      "amount": 6960,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-NYC-TLV, LX"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "sourceFileName": "nova-expense-report-2026-11.xlsx",
+    "lineNo": 4,
+    "travelerRef": "TRV-NO10",
+    "pnr": "85QS9B",
+    "serviceDate": "2026-11-08",
+    "amount": {
+      "amount": 1869,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-LON-TLV, LX"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "sourceFileName": "nova-expense-report-2026-11.xlsx",
+    "lineNo": 5,
+    "travelerRef": "TRV-NO17",
+    "pnr": "KGRCN5",
+    "serviceDate": "2026-11-09",
+    "amount": {
+      "amount": 2981,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-FRA-TLV, BA"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "sourceFileName": "nova-expense-report-2026-11.xlsx",
+    "lineNo": 6,
+    "travelerRef": "TRV-NO11",
+    "pnr": "KG35Z9",
+    "serviceDate": "2026-11-18",
+    "amount": {
+      "amount": 2850,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-BER-TLV, LY"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "sourceFileName": "nova-expense-report-2026-11.xlsx",
+    "lineNo": 7,
+    "travelerRef": "TRV-NO13",
+    "pnr": "EWR3RW",
+    "serviceDate": "2026-11-19",
+    "amount": {
+      "amount": 1123,
+      "currency": "ILS"
+    },
+    "description": "מלון CityPoint לונדון, 3 לילות"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "sourceFileName": "nova-expense-report-2026-11.xlsx",
+    "lineNo": 8,
+    "travelerRef": "TRV-NO34",
+    "pnr": "MF65RC",
+    "serviceDate": "2026-11-26",
+    "amount": {
+      "amount": 4201,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-BER-TLV, LY"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "sourceFileName": "nova-expense-report-2026-11.xlsx",
+    "lineNo": 9,
+    "travelerRef": "TRV-NO28",
+    "pnr": "Y4TBB7",
+    "serviceDate": "2026-11-27",
+    "amount": {
+      "amount": 3778,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-AMS-TLV, LH"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "sourceFileName": "nova-expense-report-2026-11.xlsx",
+    "lineNo": 10,
+    "travelerRef": "TRV-NO20",
+    "pnr": "VJBMQW",
+    "serviceDate": "2026-11-27",
+    "amount": {
+      "amount": 800,
+      "currency": "ILS"
+    },
+    "description": "מלון Meridian Stays פרנקפורט, 2 לילות"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "sourceFileName": "galil-expense-report-2026-11.xlsx",
+    "lineNo": 1,
+    "travelerRef": "TRV-GA30",
+    "pnr": "EYL96G",
+    "serviceDate": "2026-11-04",
+    "amount": {
+      "amount": 1860,
+      "currency": "ILS"
+    },
+    "description": "מלון Grand Halden ברלין, 4 לילות"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "sourceFileName": "galil-expense-report-2026-11.xlsx",
+    "lineNo": 2,
+    "travelerRef": "TRV-GA26",
+    "serviceDate": "2026-11-04",
+    "amount": {
+      "amount": 3288,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-FRA-TLV, BA"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "sourceFileName": "galil-expense-report-2026-11.xlsx",
+    "lineNo": 3,
+    "travelerRef": "TRV-GA21",
+    "pnr": "FX8GV3",
+    "serviceDate": "2026-11-08",
+    "amount": {
+      "amount": 2763,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-MUC-TLV, LX"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "sourceFileName": "galil-expense-report-2026-11.xlsx",
+    "lineNo": 4,
+    "travelerRef": "TRV-GA16",
+    "pnr": "3CZ9H5",
+    "serviceDate": "2026-11-10",
+    "amount": {
+      "amount": 3247,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-BER-TLV, LX"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "sourceFileName": "galil-expense-report-2026-11.xlsx",
+    "lineNo": 5,
+    "travelerRef": "TRV-GA38",
+    "pnr": "SU8W99",
+    "serviceDate": "2026-11-11",
+    "amount": {
+      "amount": 1658,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-MUC-TLV, LX"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "sourceFileName": "galil-expense-report-2026-11.xlsx",
+    "lineNo": 6,
+    "travelerRef": "TRV-GA10",
+    "pnr": "ZD6MGR",
+    "serviceDate": "2026-11-11",
+    "amount": {
+      "amount": 1560,
+      "currency": "ILS"
+    },
+    "description": "מלון Grand Halden ציריך, 3 לילות"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "sourceFileName": "galil-expense-report-2026-11.xlsx",
+    "lineNo": 7,
+    "travelerRef": "TRV-GA16",
+    "pnr": "NXD7H2",
+    "serviceDate": "2026-11-16",
+    "amount": {
+      "amount": 1210,
+      "currency": "ILS"
+    },
+    "description": "מלון Meridian Stays פרנקפורט, 4 לילות"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "sourceFileName": "galil-expense-report-2026-11.xlsx",
+    "lineNo": 8,
+    "travelerRef": "TRV-GA11",
+    "pnr": "PFSVYM",
+    "serviceDate": "2026-11-17",
+    "amount": {
+      "amount": 4226,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-MUC-TLV, LH"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "sourceFileName": "galil-expense-report-2026-11.xlsx",
+    "lineNo": 9,
+    "travelerRef": "TRV-GA40",
+    "pnr": "326W3V",
+    "serviceDate": "2026-11-26",
+    "amount": {
+      "amount": 4114,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-BER-TLV, LH"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "sourceFileName": "galil-expense-report-2026-11.xlsx",
+    "lineNo": 10,
+    "travelerRef": "TRV-GA11",
+    "pnr": "DBCHVH",
+    "serviceDate": "2026-11-27",
+    "amount": {
+      "amount": 3485,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-ZRH-TLV, BA"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "sourceFileName": "oran-expense-report-2026-11.xlsx",
+    "lineNo": 1,
+    "travelerRef": "TRV-OR12",
+    "serviceDate": "2026-11-08",
+    "amount": {
+      "amount": 1580,
+      "currency": "ILS"
+    },
+    "description": "Hotel New York 3n"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "sourceFileName": "oran-expense-report-2026-11.xlsx",
+    "lineNo": 2,
+    "travelerRef": "TRV-OR30",
+    "pnr": "86KQ2F",
+    "serviceDate": "2026-11-09",
+    "amount": {
+      "amount": 1708,
+      "currency": "ILS"
+    },
+    "description": "Flight TLV-LON-TLV"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "sourceFileName": "oran-expense-report-2026-11.xlsx",
+    "lineNo": 3,
+    "travelerRef": "TRV-OR15",
+    "pnr": "WG4HDN",
+    "serviceDate": "2026-11-12",
+    "amount": {
+      "amount": 2350,
+      "currency": "ILS"
+    },
+    "description": "Flight TLV-PAR-TLV"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "sourceFileName": "oran-expense-report-2026-11.xlsx",
+    "lineNo": 4,
+    "travelerRef": "TRV-OR26",
+    "pnr": "ALPMM7",
+    "serviceDate": "2026-11-13",
+    "amount": {
+      "amount": 6894,
+      "currency": "ILS"
+    },
+    "description": "Flight TLV-NYC-TLV"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "sourceFileName": "oran-expense-report-2026-11.xlsx",
+    "lineNo": 5,
+    "travelerRef": "TRV-OR37",
+    "pnr": "5HTMDT",
+    "serviceDate": "2026-11-16",
+    "amount": {
+      "amount": 1250,
+      "currency": "ILS"
+    },
+    "description": "Hotel London 2n"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "sourceFileName": "oran-expense-report-2026-11.xlsx",
+    "lineNo": 6,
+    "travelerRef": "TRV-OR28",
+    "pnr": "M97SDZ",
+    "serviceDate": "2026-11-18",
+    "amount": {
+      "amount": 8530,
+      "currency": "ILS"
+    },
+    "description": "Flight TLV-NYC-TLV"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "sourceFileName": "oran-expense-report-2026-11.xlsx",
+    "lineNo": 7,
+    "travelerRef": "TRV-OR20",
+    "pnr": "KGYTSR",
+    "serviceDate": "2026-11-19",
+    "amount": {
+      "amount": 5416,
+      "currency": "ILS"
+    },
+    "description": "Flight TLV-NYC-TLV"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "sourceFileName": "oran-expense-report-2026-11.xlsx",
+    "lineNo": 8,
+    "travelerRef": "TRV-OR29",
+    "pnr": "G7VBTJ",
+    "serviceDate": "2026-11-22",
+    "amount": {
+      "amount": 5670,
+      "currency": "ILS"
+    },
+    "description": "Flight TLV-NYC-TLV"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "sourceFileName": "oran-expense-report-2026-11.xlsx",
+    "lineNo": 9,
+    "travelerRef": "TRV-OR16",
+    "pnr": "3RZ93Z",
+    "serviceDate": "2026-11-23",
+    "amount": {
+      "amount": 1970,
+      "currency": "ILS"
+    },
+    "description": "Hotel New York 3n"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "sourceFileName": "oran-expense-report-2026-11.xlsx",
+    "lineNo": 10,
+    "travelerRef": "TRV-OR23",
+    "pnr": "WMQBYJ",
+    "serviceDate": "2026-11-27",
+    "amount": {
+      "amount": 1735,
+      "currency": "ILS"
+    },
+    "description": "Flight TLV-ZRH-TLV"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "sourceFileName": "blue-expense-report-2026-11.xlsx",
+    "lineNo": 1,
+    "travelerRef": "TRV-BL34",
+    "pnr": "E85BXY",
+    "serviceDate": "2026-11-02",
+    "amount": {
+      "amount": 3090,
+      "currency": "ILS"
+    },
+    "description": "Hotel New York 4n"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "sourceFileName": "blue-expense-report-2026-11.xlsx",
+    "lineNo": 2,
+    "travelerRef": "TRV-BL25",
+    "pnr": "HX4YDQ",
+    "serviceDate": "2026-11-06",
+    "amount": {
+      "amount": 2745,
+      "currency": "ILS"
+    },
+    "description": "Flight TLV-BER-TLV"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "sourceFileName": "blue-expense-report-2026-11.xlsx",
+    "lineNo": 3,
+    "travelerRef": "TRV-BL17",
+    "pnr": "9XEH6K",
+    "serviceDate": "2026-11-11",
+    "amount": {
+      "amount": 920,
+      "currency": "ILS"
+    },
+    "description": "Hotel Munich 3n"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "sourceFileName": "blue-expense-report-2026-11.xlsx",
+    "lineNo": 4,
+    "travelerRef": "TRV-BL35",
+    "pnr": "5H72U8",
+    "serviceDate": "2026-11-13",
+    "amount": {
+      "amount": 4242,
+      "currency": "ILS"
+    },
+    "description": "Flight TLV-BER-TLV"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "sourceFileName": "blue-expense-report-2026-11.xlsx",
+    "lineNo": 5,
+    "travelerRef": "TRV-BL20",
+    "pnr": "XB827E",
+    "serviceDate": "2026-11-15",
+    "amount": {
+      "amount": 2280,
+      "currency": "ILS"
+    },
+    "description": "Hotel Munich 4n"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "sourceFileName": "blue-expense-report-2026-11.xlsx",
+    "lineNo": 6,
+    "travelerRef": "TRV-BL38",
+    "pnr": "3ARJJ3",
+    "serviceDate": "2026-11-19",
+    "amount": {
+      "amount": 2858,
+      "currency": "ILS"
+    },
+    "description": "Flight TLV-MUC-TLV"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "sourceFileName": "blue-expense-report-2026-11.xlsx",
+    "lineNo": 7,
+    "travelerRef": "TRV-BL26",
+    "serviceDate": "2026-11-19",
+    "amount": {
+      "amount": 2423,
+      "currency": "ILS"
+    },
+    "description": "Flight TLV-BER-TLV"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "sourceFileName": "blue-expense-report-2026-11.xlsx",
+    "lineNo": 8,
+    "travelerRef": "TRV-BL33",
+    "pnr": "4T83RC",
+    "serviceDate": "2026-11-19",
+    "amount": {
+      "amount": 9090,
+      "currency": "ILS"
+    },
+    "description": "Flight TLV-BOS-TLV"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "sourceFileName": "blue-expense-report-2026-11.xlsx",
+    "lineNo": 9,
+    "travelerRef": "TRV-BL26",
+    "pnr": "7JDULQ",
+    "serviceDate": "2026-11-23",
+    "amount": {
+      "amount": 4186,
+      "currency": "ILS"
+    },
+    "description": "Flight TLV-MUC-TLV"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "sourceFileName": "blue-expense-report-2026-11.xlsx",
+    "lineNo": 10,
+    "travelerRef": "TRV-BL11",
+    "pnr": "XXRSJE",
+    "serviceDate": "2026-11-25",
+    "amount": {
+      "amount": 2226,
+      "currency": "ILS"
+    },
+    "description": "Flight TLV-AMS-TLV"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "sourceFileName": "blue-expense-report-2026-11.xlsx",
+    "lineNo": 11,
+    "travelerRef": "TRV-BL19",
+    "pnr": "8B9X2T",
+    "serviceDate": "2026-11-26",
+    "amount": {
+      "amount": 7106,
+      "currency": "ILS"
+    },
+    "description": "Flight TLV-BOS-TLV"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "sourceFileName": "helix-expense-report-2026-11.xlsx",
+    "lineNo": 1,
+    "travelerRef": "TRV-HE38",
+    "pnr": "8SSX2N",
+    "serviceDate": "2026-11-07",
+    "amount": {
+      "amount": 1710,
+      "currency": "ILS"
+    },
+    "description": "מלון Meridian Stays לונדון, 3 לילות"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "sourceFileName": "helix-expense-report-2026-11.xlsx",
+    "lineNo": 2,
+    "travelerRef": "TRV-HE29",
+    "pnr": "HXF9TY",
+    "serviceDate": "2026-11-07",
+    "amount": {
+      "amount": 3250,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-ZRH-TLV, LY"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "sourceFileName": "helix-expense-report-2026-11.xlsx",
+    "lineNo": 3,
+    "travelerRef": "TRV-HE10",
+    "pnr": "XBN4FY",
+    "serviceDate": "2026-11-07",
+    "amount": {
+      "amount": 4994,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-BOS-TLV, LY"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "sourceFileName": "helix-expense-report-2026-11.xlsx",
+    "lineNo": 4,
+    "travelerRef": "TRV-HE34",
+    "pnr": "6RCSMP",
+    "serviceDate": "2026-11-12",
+    "amount": {
+      "amount": 1110,
+      "currency": "ILS"
+    },
+    "description": "מלון Grand Halden בוסטון, 2 לילות"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "sourceFileName": "helix-expense-report-2026-11.xlsx",
+    "lineNo": 5,
+    "travelerRef": "TRV-HE20",
+    "pnr": "YB6AF9",
+    "serviceDate": "2026-11-12",
+    "amount": {
+      "amount": 3639,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-ZRH-TLV, LX"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "sourceFileName": "helix-expense-report-2026-11.xlsx",
+    "lineNo": 6,
+    "travelerRef": "TRV-HE34",
+    "pnr": "6QXE86",
+    "serviceDate": "2026-11-15",
+    "amount": {
+      "amount": 1010,
+      "currency": "ILS"
+    },
+    "description": "מלון Grand Halden פריז, 2 לילות"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "sourceFileName": "helix-expense-report-2026-11.xlsx",
+    "lineNo": 7,
+    "travelerRef": "TRV-HE19",
+    "pnr": "SH7DD7",
+    "serviceDate": "2026-11-18",
+    "amount": {
+      "amount": 2600,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-LON-TLV, LH"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "sourceFileName": "helix-expense-report-2026-11.xlsx",
+    "lineNo": 8,
+    "travelerRef": "TRV-HE23",
+    "pnr": "JMZ5MV",
+    "serviceDate": "2026-11-24",
+    "amount": {
+      "amount": 2481,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-LON-TLV, LH"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "sourceFileName": "helix-expense-report-2026-11.xlsx",
+    "lineNo": 9,
+    "travelerRef": "TRV-HE31",
+    "pnr": "MN2K54",
+    "serviceDate": "2026-11-24",
+    "amount": {
+      "amount": 6819,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-BOS-TLV, LY"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "sourceFileName": "helix-expense-report-2026-11.xlsx",
+    "lineNo": 10,
+    "travelerRef": "TRV-HE34",
+    "pnr": "2XSURX",
+    "serviceDate": "2026-11-27",
+    "amount": {
+      "amount": 4146,
+      "currency": "ILS"
+    },
+    "description": "טיסה TLV-ZRH-TLV, LY"
+  }
+]

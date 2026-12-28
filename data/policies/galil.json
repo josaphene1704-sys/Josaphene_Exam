@@ -1,0 +1,102 @@
+{
+  "companyCode": "GALIL",
+  "version": 1,
+  "sourceFileName": "galil-employee-travel-2026-10.docx",
+  "sourceText": "נוהל נסיעות עובדים – גליל מתכות תעשיות בע״מ (עדכון אוקטובר 2026)\n1. הטיסות יוזמנו במחלקת תיירים בלבד, ללא חריגים, בכל משך טיסה.\n2. מחיר טיסה לכיוון לא יעלה על 700 דולר. יש לבחור את הטיסה הזולה ביותר, כולל טיסות עם עצירת ביניים או חברות לואו-קוסט. זמן ההמתנה בעצירת ביניים לא יעלה על 5 שעות.\n3. מלונות ברמת 3 עד 4 כוכבים בלבד. תקרת לינה: פרנקפורט ומינכן 180 דולר ללילה, שאר הערים 160 דולר ללילה.\n4. חריגה של עד 5% תאושר על ידי מנהל הרכש; כל חריגה גדולה יותר מחייבת אישור מנכ״ל.\n5. בקשות נסיעה יוגשו לפחות 14 יום מראש.\n6. חברות תעופה מועדפות: ישראייר, ארקיע ואגיאן. רשת מלונות מועדפת: CityPoint.\n7. נסיעה שעלותה הכוללת מעל 2,000 דולר טעונה אישור מנכ״ל.",
+  "rules": {
+    "defaultCabin": "economy",
+    "maxFlightPrice": {
+      "amount": 700,
+      "currency": "USD"
+    },
+    "hotelMaxNightly": [
+      {
+        "cityTier": "FRA",
+        "max": {
+          "amount": 180,
+          "currency": "USD"
+        }
+      },
+      {
+        "cityTier": "MUC",
+        "max": {
+          "amount": 180,
+          "currency": "USD"
+        }
+      },
+      {
+        "cityTier": "default",
+        "max": {
+          "amount": 160,
+          "currency": "USD"
+        }
+      }
+    ],
+    "hotelStars": {
+      "min": 3,
+      "max": 4
+    },
+    "flightRouting": "any",
+    "maxLayoverHours": 5,
+    "minAdvanceBookingDays": 14,
+    "preferredAirlines": [
+      "6H",
+      "IZ",
+      "A3"
+    ],
+    "preferredHotelChains": [
+      "CityPoint"
+    ],
+    "approvalRequiredAbove": {
+      "amount": 2000,
+      "currency": "USD"
+    },
+    "softTolerancePercent": 5
+  },
+  "citations": [
+    {
+      "ruleKey": "defaultCabin",
+      "quote": "הטיסות יוזמנו במחלקת תיירים בלבד, ללא חריגים, בכל משך טיסה."
+    },
+    {
+      "ruleKey": "maxFlightPrice",
+      "quote": "מחיר טיסה לכיוון לא יעלה על 700 דולר."
+    },
+    {
+      "ruleKey": "flightRouting",
+      "quote": "יש לבחור את הטיסה הזולה ביותר, כולל טיסות עם עצירת ביניים או חברות לואו-קוסט."
+    },
+    {
+      "ruleKey": "maxLayoverHours",
+      "quote": "זמן ההמתנה בעצירת ביניים לא יעלה על 5 שעות."
+    },
+    {
+      "ruleKey": "hotelStars",
+      "quote": "מלונות ברמת 3 עד 4 כוכבים בלבד."
+    },
+    {
+      "ruleKey": "hotelMaxNightly",
+      "quote": "תקרת לינה: פרנקפורט ומינכן 180 דולר ללילה, שאר הערים 160 דולר ללילה."
+    },
+    {
+      "ruleKey": "softTolerancePercent",
+      "quote": "חריגה של עד 5% תאושר על ידי מנהל הרכש; כל חריגה גדולה יותר מחייבת אישור מנכ״ל."
+    },
+    {
+      "ruleKey": "minAdvanceBookingDays",
+      "quote": "בקשות נסיעה יוגשו לפחות 14 יום מראש."
+    },
+    {
+      "ruleKey": "preferredAirlines",
+      "quote": "חברות תעופה מועדפות: ישראייר, ארקיע ואגיאן."
+    },
+    {
+      "ruleKey": "preferredHotelChains",
+      "quote": "רשת מלונות מועדפת: CityPoint."
+    },
+    {
+      "ruleKey": "approvalRequiredAbove",
+      "quote": "נסיעה שעלותה הכוללת מעל 2,000 דולר טעונה אישור מנכ״ל."
+    }
+  ]
+}

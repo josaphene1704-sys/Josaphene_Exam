@@ -1,0 +1,273 @@
+{
+  "period": "2026-11",
+  "thresholds": {
+    "amountDiff": "discrepancy when |difference| > max(5 ILS, 1% of the invoice amount)",
+    "amountDiffPercent": 1,
+    "amountDiffMinIls": 5,
+    "fuzzyDateDays": 2,
+    "fuzzyAmountPercent": 3
+  },
+  "counts": {
+    "tripLines": 57,
+    "invoices": 60,
+    "expenseLines": 51,
+    "discrepancies": 16,
+    "byType": {
+      "charge_without_trip": 3,
+      "trip_without_charge": 3,
+      "amount_diff": 4,
+      "duplicate_charge": 3,
+      "missing_in_client_report": 3
+    },
+    "suggestedMatches": 3,
+    "withinTolerance": 1
+  },
+  "discrepancies": [
+    {
+      "id": "D01",
+      "companyCode": "NOVA",
+      "type": "missing_in_client_report",
+      "ticketNumber": "220-2696447260",
+      "pnr": "B6Q5JA",
+      "invoiceNumbers": [
+        "PR-2611-0008"
+      ],
+      "note": "החיוב PR-2611-0008 תקין (תואם לנסיעה) אבל לא מופיע בדוח ההוצאות של הלקוח."
+    },
+    {
+      "id": "D02",
+      "companyCode": "NOVA",
+      "type": "duplicate_charge",
+      "ticketNumber": "114-2693067345",
+      "pnr": "KG35Z9",
+      "invoiceNumbers": [
+        "PR-2611-0010",
+        "PR-2611-0011"
+      ],
+      "note": "אותו כרטיס (114-2693067345) חויב פעמיים: PR-2611-0010 ו-PR-2611-0011."
+    },
+    {
+      "id": "D03",
+      "companyCode": "NOVA",
+      "type": "amount_diff",
+      "ticketNumber": "HTL-225106",
+      "pnr": "VJBMQW",
+      "invoiceNumbers": [
+        "PR-2611-0003"
+      ],
+      "expenseLine": {
+        "sourceFileName": "nova-expense-report-2026-11.xlsx",
+        "lineNo": 10
+      },
+      "amountDiff": {
+        "amount": 180,
+        "currency": "ILS"
+      },
+      "note": "החשבונית כוללת דמי שינוי של 180 ₪ שלא מופיעים בנסיעה מ-Amadeus ולא בדוח ההוצאות של הלקוח."
+    },
+    {
+      "id": "D04",
+      "companyCode": "GALIL",
+      "type": "missing_in_client_report",
+      "ticketNumber": "220-2652988355",
+      "pnr": "MRHMV9",
+      "invoiceNumbers": [
+        "PR-2611-0016"
+      ],
+      "note": "החיוב PR-2611-0016 תקין (תואם לנסיעה) אבל לא מופיע בדוח ההוצאות של הלקוח."
+    },
+    {
+      "id": "D05",
+      "companyCode": "GALIL",
+      "type": "charge_without_trip",
+      "ticketNumber": "724-2686835253",
+      "pnr": "24D8VW",
+      "invoiceNumbers": [
+        "PR-2611-0024"
+      ],
+      "note": "חשבונית PR-2611-0024 על 2016 ₪ בלי נסיעה תואמת ב-Amadeus."
+    },
+    {
+      "id": "D06",
+      "companyCode": "GALIL",
+      "type": "trip_without_charge",
+      "ticketNumber": "220-2619789430",
+      "pnr": "8PXFEX",
+      "note": "נסיעה ב-Amadeus (כרטיס טיסה TLV-ZRH-TLV, LH, 3189 ₪) בלי חשבונית ב-Priority."
+    },
+    {
+      "id": "D07",
+      "companyCode": "ORAN",
+      "type": "duplicate_charge",
+      "ticketNumber": "724-2663223385",
+      "pnr": "86KQ2F",
+      "invoiceNumbers": [
+        "PR-2611-0026",
+        "PR-2611-0027"
+      ],
+      "note": "אותו כרטיס (724-2663223385) חויב פעמיים: PR-2611-0026 ו-PR-2611-0027."
+    },
+    {
+      "id": "D08",
+      "companyCode": "ORAN",
+      "type": "amount_diff",
+      "ticketNumber": "724-2647788385",
+      "pnr": "WG4HDN",
+      "invoiceNumbers": [
+        "PR-2611-0030"
+      ],
+      "expenseLine": {
+        "sourceFileName": "oran-expense-report-2026-11.xlsx",
+        "lineNo": 3
+      },
+      "amountDiff": {
+        "amount": 180,
+        "currency": "ILS"
+      },
+      "note": "בדוח ההוצאות של הלקוח נרשם 2,350 ₪ במקום 2,530 ₪ (כנראה החלפת ספרות)."
+    },
+    {
+      "id": "D09",
+      "companyCode": "ORAN",
+      "type": "charge_without_trip",
+      "ticketNumber": "016-2644465736",
+      "pnr": "GC65QY",
+      "invoiceNumbers": [
+        "PR-2611-0036"
+      ],
+      "note": "חשבונית PR-2611-0036 על 8090 ₪ בלי נסיעה תואמת ב-Amadeus."
+    },
+    {
+      "id": "D10",
+      "companyCode": "BLUE",
+      "type": "duplicate_charge",
+      "ticketNumber": "125-2658980827",
+      "pnr": "5H72U8",
+      "invoiceNumbers": [
+        "PR-2611-0047",
+        "PR-2611-0048"
+      ],
+      "note": "אותו כרטיס (125-2658980827) חויב פעמיים: PR-2611-0047 ו-PR-2611-0048."
+    },
+    {
+      "id": "D11",
+      "companyCode": "BLUE",
+      "type": "amount_diff",
+      "ticketNumber": "HTL-432335",
+      "pnr": "E85BXY",
+      "invoiceNumbers": [
+        "PR-2611-0039"
+      ],
+      "expenseLine": {
+        "sourceFileName": "blue-expense-report-2026-11.xlsx",
+        "lineNo": 1
+      },
+      "amountDiff": {
+        "amount": 150,
+        "currency": "ILS"
+      },
+      "note": "החשבונית והנסיעה תואמות (3,240 ₪), אבל בדוח ההוצאות של הלקוח נרשם 3,090 ₪: הלקוח קיזז 150 ₪ דמי שירות."
+    },
+    {
+      "id": "D12",
+      "companyCode": "BLUE",
+      "type": "trip_without_charge",
+      "ticketNumber": "114-2623931499",
+      "pnr": "2BQ72C",
+      "note": "נסיעה ב-Amadeus (כרטיס טיסה TLV-MUC-TLV, LY, 4141 ₪) בלי חשבונית ב-Priority."
+    },
+    {
+      "id": "D13",
+      "companyCode": "HELIX",
+      "type": "missing_in_client_report",
+      "ticketNumber": "220-2669314432",
+      "pnr": "5XJKN7",
+      "invoiceNumbers": [
+        "PR-2611-0056"
+      ],
+      "note": "החיוב PR-2611-0056 תקין (תואם לנסיעה) אבל לא מופיע בדוח ההוצאות של הלקוח."
+    },
+    {
+      "id": "D14",
+      "companyCode": "HELIX",
+      "type": "amount_diff",
+      "ticketNumber": "114-2629828240",
+      "pnr": "MN2K54",
+      "invoiceNumbers": [
+        "PR-2611-0052"
+      ],
+      "expenseLine": {
+        "sourceFileName": "helix-expense-report-2026-11.xlsx",
+        "lineNo": 9
+      },
+      "amountDiff": {
+        "amount": 262,
+        "currency": "ILS"
+      },
+      "note": "החשבונית (6819 ₪) גבוהה ב-4% מסכום הנסיעה ב-Amadeus (6557 ₪) – הפרש שער מטבע. הלקוח רשם את סכום החשבונית."
+    },
+    {
+      "id": "D15",
+      "companyCode": "HELIX",
+      "type": "charge_without_trip",
+      "ticketNumber": "220-2678685944",
+      "pnr": "3XUKP3",
+      "invoiceNumbers": [
+        "PR-2611-0060"
+      ],
+      "note": "חשבונית PR-2611-0060 על 2208 ₪ בלי נסיעה תואמת ב-Amadeus."
+    },
+    {
+      "id": "D16",
+      "companyCode": "HELIX",
+      "type": "trip_without_charge",
+      "ticketNumber": "114-2684945355",
+      "pnr": "U2GZSE",
+      "note": "נסיעה ב-Amadeus (כרטיס טיסה TLV-ZRH-TLV, LY, 1996 ₪) בלי חשבונית ב-Priority."
+    }
+  ],
+  "suggestedMatches": [
+    {
+      "companyCode": "GALIL",
+      "ticketNumber": "125-2611836825",
+      "pnr": "WJSCJQ",
+      "invoiceNumber": "PR-2611-0019",
+      "expenseLine": {
+        "sourceFileName": "galil-expense-report-2026-11.xlsx",
+        "lineNo": 2
+      },
+      "note": "שורת הלקוח בלי PNR ובתאריך 2026-11-04 במקום 2026-11-03. אותו נוסע ואותו סכום: התאמה מוצעת, לא חריג."
+    },
+    {
+      "companyCode": "ORAN",
+      "ticketNumber": "HTL-222108",
+      "pnr": "ABCZSX",
+      "invoiceNumber": "PR-2611-0034",
+      "expenseLine": {
+        "sourceFileName": "oran-expense-report-2026-11.xlsx",
+        "lineNo": 1
+      },
+      "note": "שורת הלקוח בלי PNR ובתאריך 2026-11-08 במקום 2026-11-10. אותו נוסע ואותו סכום: התאמה מוצעת, לא חריג."
+    },
+    {
+      "companyCode": "BLUE",
+      "ticketNumber": "724-2622342929",
+      "pnr": "34DCF9",
+      "invoiceNumber": "PR-2611-0043",
+      "expenseLine": {
+        "sourceFileName": "blue-expense-report-2026-11.xlsx",
+        "lineNo": 7
+      },
+      "note": "שורת הלקוח בלי PNR, והסכום (2423 ₪) נמוך ב-2% מהחשבונית (2472 ₪) – המרת מטבע אצל הלקוח. התאמה מוצעת, לא חריג."
+    }
+  ],
+  "withinTolerance": [
+    {
+      "companyCode": "NOVA",
+      "ticketNumber": "HTL-951659",
+      "pnr": "EWR3RW",
+      "invoiceNumber": "PR-2611-0006",
+      "note": "החשבונית גבוהה ב-3 ₪ מהנסיעה (עיגול). מתחת לסף, לא חריג."
+    }
+  ]
+}

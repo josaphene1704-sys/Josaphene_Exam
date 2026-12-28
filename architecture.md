@@ -135,7 +135,14 @@ export interface AmadeusAdapter {
   reconciliation.ts       Flow 3
   http.ts                 Webhooks
   crons.ts                Monthly reconciliation
-/data                     Synthetic data (policies, requests, inventory, reconciliation, expected)
+  seed.ts                 Clears business tables and loads /data (npx convex run seed:default)
+/data                     Synthetic data, loaded only by convex/seed.ts
+  companies.json          5 companies
+  policies/<code>.json    Source text + PolicyRules + citations, one file per company
+  requests.json           40 travel requests (email / WhatsApp), tagged by type
+  inventory.json          120 flights and hotels
+  reconciliation/         trip_lines.json · invoices.json · expense_lines.json (Nov 2026)
+  expected/               Correct answers for evals (reconciliation.json)
 /evals                    Eval runner + expected results
 spec.md · implementation-plan.md · architecture.md · README.md
 ```
@@ -305,7 +312,8 @@ sequenceDiagram
 
 | טבלה | מה שומרת | שייכות |
 |------|----------|--------|
-| `companies` | חברות הלקוח | שורש ההפרדה |
+| `users` | חשבון התחברות (Convex Auth 2.x שומר את הסשנים ברכיב משלו, והאפליקציה מחזיקה רק את הטבלה הזו) | — |
+| `companies` | חברות הלקוח, כולל סקטור | שורש ההפרדה |
 | `company_contacts` | דומיינים של מייל וטלפונים לזיהוי חברה | חברה |
 | `staff` | עובדי מצפן, תפקיד וחברות מורשות | — |
 | `policies` | נוהל מובנה (`PolicyRules`) + ציטוטי מקור + גרסה | חברה |
@@ -330,7 +338,6 @@ sequenceDiagram
 // convex/schema.ts
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
-import { authTables } from "@convex-dev/auth/server";
 
 // ---------- shared validators ----------
 const money = v.object({ amount: v.number(), currency: v.string() });
@@ -344,8 +351,13 @@ const violation = v.object({
 const policyRules = v.object({
   defaultCabin: v.union(v.literal("economy"), v.literal("premium_economy"), v.literal("business")),
   businessAllowedAboveFlightHours: v.optional(v.number()),
-  maxFlightPrice: v.optional(money),
+  maxFlightPrice: v.optional(money),         // per one-way flight; all cabins unless the business cap is set
+  maxFlightPriceBusiness: v.optional(money), // per one-way flight, business cabin only
+  // cityTier: IATA city code ("LON", "NYC"...) or "default" for every other city
   hotelMaxNightly: v.array(v.object({ cityTier: v.string(), max: money })),
+  hotelStars: v.object({ min: v.number(), max: v.number() }),
+  flightRouting: v.union(v.literal("direct_only"), v.literal("prefer_direct"), v.literal("any")),
+  maxLayoverHours: v.optional(v.number()),
   minAdvanceBookingDays: v.optional(v.number()),
   preferredAirlines: v.array(v.string()),
   preferredHotelChains: v.array(v.string()),
@@ -372,7 +384,8 @@ const role = v.union(
 );
 
 export default defineSchema({
-  ...authTables,
+  // Convex Auth 2.x keeps accounts and sessions in its own component (ADR-14)
+  users: defineTable({}),
 
   staff: defineTable({
     userId: v.id("users"),
@@ -384,6 +397,7 @@ export default defineSchema({
   companies: defineTable({
     name: v.string(),
     code: v.string(),
+    sector: v.string(),                // hi_tech, industrial, financial_consulting...
     activePolicyId: v.optional(v.id("policies")),
     isActive: v.boolean(),
   }).index("by_code", ["code"]),
@@ -424,9 +438,11 @@ export default defineSchema({
     companyId: v.id("companies"),
     travelerId: v.optional(v.id("travelers")),
     channel: v.union(v.literal("email"), v.literal("whatsapp"), v.literal("manual")),
-    receivedAt: v.number(),
+    sourceRef: v.optional(v.string()), // Graph / WhatsApp message id; REQ-xx in synthetic data
+    receivedAt: v.number(),            // after-hours is computed from this (Asia/Jerusalem)
     scrubbedText: v.string(),
     piiRemoved: v.array(v.union(v.literal("card"), v.literal("passport"), v.literal("national_id"))),
+    pnr: v.optional(v.string()),       // existing booking the message refers to (change / cancel)
     intent: v.optional(v.union(
       v.literal("new_request"), v.literal("change"), v.literal("cancel"), v.literal("other"),
     )),
@@ -476,15 +492,22 @@ export default defineSchema({
     flightNumber: v.optional(v.string()),
     origin: v.optional(v.string()),
     destination: v.optional(v.string()),
-    departAt: v.optional(v.string()),
+    departAt: v.optional(v.string()),  // ISO with UTC offset
     arriveAt: v.optional(v.string()),
-    cabin: v.optional(v.string()),
+    durationHours: v.optional(v.number()),
+    stops: v.optional(v.number()),     // 0 = direct
+    connectionAirport: v.optional(v.string()),
+    layoverHours: v.optional(v.number()),
+    cabin: v.optional(v.union(v.literal("economy"), v.literal("premium_economy"), v.literal("business"))),
+    fareName: v.optional(v.string()),
     // hotel
     city: v.optional(v.string()),
     hotelName: v.optional(v.string()),
     chain: v.optional(v.string()),
     stars: v.optional(v.number()),
     area: v.optional(v.string()),
+    validFrom: v.optional(v.string()), // rate validity, yyyy-mm-dd
+    validTo: v.optional(v.string()),
     // shared
     price: money,                      // per flight / per night
     refundable: v.boolean(),
@@ -1014,5 +1037,7 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-11 | 2026-12-28 | **שער האישור האנושי נאכף ב-Backend**, ולא רק בממשק | גם באג במסך או קריאה ישירה ל-API לא יכולים לשלוח ללקוח בלי אישור. לפונקציות ה-AI אין הרשאה לסטטוס `approved`/`sent` | שנה שנייה: אישור בלחיצה אחת לבקשות פשוטות, עדיין על ידי אדם |
 | ADR-12 | 2026-12-28 | **Batch API** להתאמות החודשיות | 50% הנחה. התהליך לא דחוף ורץ פעם בחודש | צורך בהתאמה יומית בזמן אמת |
 | ADR-13 | 2026-12-28 | **כינויים קצרים** (F1, H3) במקום מזהים אמיתיים בפרומפט | פחות טוקנים, וכינוי לא מוכר מתגלה מיד כהזיה | — |
+| ADR-14 | 2026-12-28 | **טבלת `users` ריקה בסכמה במקום `authTables`** | ב-Convex Auth 2.x החשבונות והסשנים נשמרים ברכיב (component) נפרד, ו-`authTables` כבר לא קיים. האפליקציה מחזיקה רק את `users`, וכל שדות ההרשאה נשארים ב-`staff` | מעבר ל-Microsoft Entra ID בייצור |
+| ADR-15 | 2026-12-28 | **הנתונים הסינתטיים כקובצי JSON ב-`data/`**, שנטענים רק דרך `convex/seed.ts` | אותם קבצים משמשים גם את ה-Evals. אי-ההתאמות לא נטענות ל-`discrepancies`: מנוע ההתאמות מחשב אותן, והתשובה הנכונה נמצאת ב-`data/expected/` | מעבר לנתוני פיילוט אמיתיים (ייבוא מ-Amadeus ומ-Priority) |
 
 </div>

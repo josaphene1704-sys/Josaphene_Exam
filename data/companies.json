@@ -1,0 +1,27 @@
+[
+  {
+    "code": "NOVA",
+    "name": "נובה סייבר בע״מ",
+    "sector": "hi_tech"
+  },
+  {
+    "code": "GALIL",
+    "name": "גליל מתכות תעשיות בע״מ",
+    "sector": "industrial"
+  },
+  {
+    "code": "ORAN",
+    "name": "אורן ושות׳ ייעוץ פיננסי",
+    "sector": "financial_consulting"
+  },
+  {
+    "code": "BLUE",
+    "name": "בלופיין תוכנה גלובלית בע״מ",
+    "sector": "global_software"
+  },
+  {
+    "code": "HELIX",
+    "name": "הליקס ביומד בע״מ",
+    "sector": "biotech"
+  }
+]

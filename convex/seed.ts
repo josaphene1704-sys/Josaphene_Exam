@@ -1,0 +1,290 @@
+// Seed script: clears the business tables and loads the synthetic data from data/.
+// Run: npx convex run seed:default
+//
+// - Dev / preview deployments only. It refuses to run if the DB holds any company
+//   that is not one of the synthetic ones (see assertOnlySyntheticCompanies).
+// - Every insert is validated against convex/schema.ts by Convex itself, so a bad
+//   value in a JSON file fails the whole run and nothing is written.
+// - The data files are the source of truth (practice.md, Never List #4): change the
+//   data there, never by hand in the dashboard.
+import type { Infer } from "convex/values";
+import { internalMutation, type MutationCtx } from "./_generated/server";
+import type { Id, TableNames } from "./_generated/dataModel";
+import { channel, money, policyRules } from "./schema";
+
+import companiesJson from "../data/companies.json";
+import novaPolicy from "../data/policies/nova.json";
+import galilPolicy from "../data/policies/galil.json";
+import oranPolicy from "../data/policies/oran.json";
+import bluePolicy from "../data/policies/blue.json";
+import helixPolicy from "../data/policies/helix.json";
+import requestsJson from "../data/requests.json";
+import inventoryJson from "../data/inventory.json";
+import tripLinesJson from "../data/reconciliation/trip_lines.json";
+import invoicesJson from "../data/reconciliation/invoices.json";
+import expenseLinesJson from "../data/reconciliation/expense_lines.json";
+
+// ---------- shapes of the JSON files ----------
+type Money = Infer<typeof money>;
+
+type SeedCompany = { code: string; name: string; sector: string };
+
+type SeedPolicy = {
+  companyCode: string;
+  version: number;
+  sourceFileName: string;
+  sourceText: string;
+  rules: Infer<typeof policyRules>;
+  citations: { ruleKey: string; quote: string }[];
+};
+
+type SeedRequest = {
+  id: string;
+  companyCode: string;
+  channel: Infer<typeof channel>;
+  receivedAt: string; // ISO with offset
+  pnr?: string;
+  tags: string[]; // for humans and evals only, not stored
+  text: string;
+};
+
+type SeedInventoryItem = {
+  kind: "flight" | "hotel";
+  companyCode?: string; // negotiated rate
+  externalRef: string;
+  airline?: string;
+  flightNumber?: string;
+  origin?: string;
+  destination?: string;
+  departAt?: string;
+  arriveAt?: string;
+  durationHours?: number;
+  stops?: number;
+  connectionAirport?: string;
+  layoverHours?: number;
+  cabin?: "economy" | "premium_economy" | "business";
+  fareName?: string;
+  city?: string;
+  hotelName?: string;
+  chain?: string;
+  stars?: number;
+  area?: string;
+  validFrom?: string;
+  validTo?: string;
+  price: Money;
+  refundable: boolean;
+  changeFee?: Money;
+  cancellationPolicy: string;
+};
+
+type SeedLine = {
+  companyCode: string;
+  period: string;
+  pnr?: string;
+  ticketNumber?: string;
+  travelerRef?: string;
+  serviceDate: string;
+  amount: Money;
+  description: string;
+};
+type SeedTripLine = SeedLine & { pnr: string; travelerRef: string };
+type SeedInvoice = SeedLine & { invoiceNumber: string };
+type SeedExpenseLine = SeedLine & { sourceFileName: string; lineNo: number };
+
+// JSON imports widen string literals to `string`; the schema check on insert
+// is the real validation, so these casts only restore the literal types.
+const companies = companiesJson as SeedCompany[];
+const policies = [novaPolicy, galilPolicy, oranPolicy, bluePolicy, helixPolicy] as unknown as SeedPolicy[];
+const requests = requestsJson as unknown as SeedRequest[];
+const inventory = inventoryJson as unknown as SeedInventoryItem[];
+const tripLines = tripLinesJson as SeedTripLine[];
+const invoices = invoicesJson as SeedInvoice[];
+const expenseLines = expenseLinesJson as SeedExpenseLine[];
+
+// Required sizes (spec.md §3.5). A mismatch means the data files were edited wrongly.
+const EXPECTED_COUNTS = {
+  companies: 5,
+  policies: 5,
+  requests: 40,
+  inventory: 120,
+  invoices: 60,
+} as const;
+
+// Tables the seed owns. Children first, so no row is left pointing at a deleted parent.
+// users, staff, ai_calls, usage_counters and audit_logs are kept.
+const RESET_TABLES = [
+  "discrepancies",
+  "recon_runs",
+  "expense_lines",
+  "invoices",
+  "trip_lines",
+  "change_tickets",
+  "bookings",
+  "proposals",
+  "travel_requests",
+  "travelers",
+  "policies",
+  "company_contacts",
+  "flights_hotels",
+  "companies",
+] as const satisfies readonly TableNames[];
+
+const MAX_ROWS_PER_TABLE = 4000; // far above the seed size; a guard, not a limit we expect to hit
+
+async function clearTable<T extends TableNames>(ctx: MutationCtx, table: T): Promise<number> {
+  const docs = await ctx.db.query(table).take(MAX_ROWS_PER_TABLE + 1);
+  if (docs.length > MAX_ROWS_PER_TABLE) {
+    throw new Error(`Table ${table} has more than ${MAX_ROWS_PER_TABLE} rows. This is not a seed deployment.`);
+  }
+  for (const doc of docs) {
+    await ctx.db.delete(table, doc._id);
+  }
+  return docs.length;
+}
+
+async function assertOnlySyntheticCompanies(ctx: MutationCtx) {
+  const syntheticCodes = new Set(companies.map((c) => c.code));
+  const existing = await ctx.db.query("companies").take(MAX_ROWS_PER_TABLE);
+  const foreign = existing.filter((c) => !syntheticCodes.has(c.code));
+  if (foreign.length > 0) {
+    throw new Error(
+      `Refusing to reset: found ${foreign.length} non-synthetic companies (e.g. ${foreign[0].code}). ` +
+        "The seed runs only on dev / preview deployments with synthetic data.",
+    );
+  }
+}
+
+function assertCounts() {
+  const actual = {
+    companies: companies.length,
+    policies: policies.length,
+    requests: requests.length,
+    inventory: inventory.length,
+    invoices: invoices.length,
+  };
+  for (const key of Object.keys(EXPECTED_COUNTS) as (keyof typeof EXPECTED_COUNTS)[]) {
+    if (actual[key] !== EXPECTED_COUNTS[key]) {
+      throw new Error(`data/: expected ${EXPECTED_COUNTS[key]} ${key}, found ${actual[key]}`);
+    }
+  }
+}
+
+function parseIsoToMs(iso: string, where: string): number {
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) throw new Error(`Invalid date "${iso}" in ${where}`);
+  return ms;
+}
+
+export default internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    assertCounts();
+    await assertOnlySyntheticCompanies(ctx);
+
+    // ---------- 1. clear ----------
+    const deleted: Record<string, number> = {};
+    for (const table of RESET_TABLES) {
+      deleted[table] = await clearTable(ctx, table);
+    }
+
+    // ---------- 2. companies ----------
+    const companyIds = new Map<string, Id<"companies">>();
+    for (const c of companies) {
+      const id = await ctx.db.insert("companies", {
+        name: c.name,
+        code: c.code,
+        sector: c.sector,
+        isActive: true,
+      });
+      companyIds.set(c.code, id);
+    }
+    const companyId = (code: string, where: string): Id<"companies"> => {
+      const id = companyIds.get(code);
+      if (!id) throw new Error(`Unknown companyCode "${code}" in ${where}`);
+      return id;
+    };
+
+    // ---------- 3. policies (approved, version 1) + active policy on the company ----------
+    const now = Date.now();
+    for (const p of policies) {
+      const cid = companyId(p.companyCode, `policy ${p.sourceFileName}`);
+      for (const c of p.citations) {
+        if (!p.sourceText.includes(c.quote)) {
+          throw new Error(`Policy ${p.companyCode}: citation for ${c.ruleKey} is not in sourceText`);
+        }
+      }
+      const policyId = await ctx.db.insert("policies", {
+        companyId: cid,
+        version: p.version,
+        status: "approved",
+        sourceFileName: p.sourceFileName,
+        sourceText: p.sourceText,
+        rules: p.rules,
+        citations: p.citations,
+        extractedByModel: "synthetic-seed",
+        approvedAt: now,
+      });
+      await ctx.db.patch("companies", cid, { activePolicyId: policyId });
+    }
+
+    // ---------- 4. travel requests (status: received, not processed yet) ----------
+    // The synthetic texts hold no card, passport or ID numbers, so the scrubbed text
+    // equals the source text and piiRemoved is empty.
+    for (const r of requests) {
+      await ctx.db.insert("travel_requests", {
+        companyId: companyId(r.companyCode, `request ${r.id}`),
+        channel: r.channel,
+        sourceRef: r.id,
+        receivedAt: parseIsoToMs(r.receivedAt, `request ${r.id}`),
+        scrubbedText: r.text,
+        piiRemoved: [],
+        ...(r.pnr ? { pnr: r.pnr } : {}),
+        missingFields: [],
+        status: "received",
+      });
+    }
+
+    // ---------- 5. flights & hotels catalog ----------
+    for (const { companyCode, ...item } of inventory) {
+      await ctx.db.insert("flights_hotels", {
+        ...item,
+        ...(companyCode ? { companyId: companyId(companyCode, `inventory ${item.externalRef}`) } : {}),
+      });
+    }
+
+    // ---------- 6. reconciliation inputs (the matcher computes discrepancies) ----------
+    for (const { companyCode, ...line } of tripLines) {
+      await ctx.db.insert("trip_lines", { ...line, companyId: companyId(companyCode, `trip ${line.pnr}`) });
+    }
+    for (const { companyCode, ...line } of invoices) {
+      await ctx.db.insert("invoices", { ...line, companyId: companyId(companyCode, `invoice ${line.invoiceNumber}`) });
+    }
+    for (const { companyCode, ...line } of expenseLines) {
+      await ctx.db.insert("expense_lines", {
+        ...line,
+        companyId: companyId(companyCode, `expense ${line.sourceFileName}#${line.lineNo}`),
+      });
+    }
+
+    const inserted = {
+      companies: companies.length,
+      policies: policies.length,
+      travel_requests: requests.length,
+      flights_hotels: inventory.length,
+      trip_lines: tripLines.length,
+      invoices: invoices.length,
+      expense_lines: expenseLines.length,
+    };
+
+    await ctx.db.insert("audit_logs", {
+      actorType: "system",
+      action: "seed.reset",
+      entityTable: "*",
+      entityId: "*",
+      details: JSON.stringify({ inserted }),
+      at: now,
+    });
+
+    return { deleted, inserted };
+  },
+});

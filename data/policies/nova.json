@@ -1,0 +1,114 @@
+{
+  "companyCode": "NOVA",
+  "version": 1,
+  "sourceFileName": "nova-travel-policy-v3.pdf",
+  "sourceText": "נוהל נסיעות לחו״ל – נובה סייבר בע״מ (גרסה 3, נובמבר 2026)\n1. מחלקת טיסה: כל הטיסות יוזמנו במחלקת תיירים. בטיסה שמשכה עולה על 6 שעות מותרת מחלקת עסקים.\n2. מחיר טיסה: מחיר טיסה לכיוון לא יעלה על 1,100 דולר במחלקת תיירים ועל 3,200 דולר במחלקת עסקים.\n3. טיסות ישירות: יש להעדיף טיסה ישירה. טיסת המשך תאושר רק אם היא זולה יותר וזמן ההמתנה בה אינו עולה על 3 שעות.\n4. מלונות: מלון ברמת 3 עד 4 כוכבים. תקרה ללילה: לונדון 320 דולר, ניו יורק 380 דולר, שאר הערים 240 דולר.\n5. חריגה של עד 10% מהתקרות מותרת באישור הסוכן; מעבר לכך נדרש אישור מנהל.\n6. הזמנה מראש: יש להזמין לפחות 7 ימים לפני מועד היציאה.\n7. ספקים מועדפים: חברות התעופה אל על ולופטהנזה; רשת המלונות Meridian Stays.\n8. נסיעה שעלותה הכוללת עולה על 3,500 דולר מחייבת אישור סמנכ״ל.",
+  "rules": {
+    "defaultCabin": "economy",
+    "businessAllowedAboveFlightHours": 6,
+    "maxFlightPrice": {
+      "amount": 1100,
+      "currency": "USD"
+    },
+    "maxFlightPriceBusiness": {
+      "amount": 3200,
+      "currency": "USD"
+    },
+    "hotelMaxNightly": [
+      {
+        "cityTier": "LON",
+        "max": {
+          "amount": 320,
+          "currency": "USD"
+        }
+      },
+      {
+        "cityTier": "NYC",
+        "max": {
+          "amount": 380,
+          "currency": "USD"
+        }
+      },
+      {
+        "cityTier": "default",
+        "max": {
+          "amount": 240,
+          "currency": "USD"
+        }
+      }
+    ],
+    "hotelStars": {
+      "min": 3,
+      "max": 4
+    },
+    "flightRouting": "prefer_direct",
+    "maxLayoverHours": 3,
+    "minAdvanceBookingDays": 7,
+    "preferredAirlines": [
+      "LY",
+      "LH"
+    ],
+    "preferredHotelChains": [
+      "Meridian Stays"
+    ],
+    "approvalRequiredAbove": {
+      "amount": 3500,
+      "currency": "USD"
+    },
+    "softTolerancePercent": 10
+  },
+  "citations": [
+    {
+      "ruleKey": "defaultCabin",
+      "quote": "כל הטיסות יוזמנו במחלקת תיירים."
+    },
+    {
+      "ruleKey": "businessAllowedAboveFlightHours",
+      "quote": "בטיסה שמשכה עולה על 6 שעות מותרת מחלקת עסקים."
+    },
+    {
+      "ruleKey": "maxFlightPrice",
+      "quote": "מחיר טיסה לכיוון לא יעלה על 1,100 דולר במחלקת תיירים"
+    },
+    {
+      "ruleKey": "maxFlightPriceBusiness",
+      "quote": "ועל 3,200 דולר במחלקת עסקים."
+    },
+    {
+      "ruleKey": "flightRouting",
+      "quote": "יש להעדיף טיסה ישירה."
+    },
+    {
+      "ruleKey": "maxLayoverHours",
+      "quote": "טיסת המשך תאושר רק אם היא זולה יותר וזמן ההמתנה בה אינו עולה על 3 שעות."
+    },
+    {
+      "ruleKey": "hotelStars",
+      "quote": "מלון ברמת 3 עד 4 כוכבים."
+    },
+    {
+      "ruleKey": "hotelMaxNightly",
+      "quote": "תקרה ללילה: לונדון 320 דולר, ניו יורק 380 דולר, שאר הערים 240 דולר."
+    },
+    {
+      "ruleKey": "softTolerancePercent",
+      "quote": "חריגה של עד 10% מהתקרות מותרת באישור הסוכן; מעבר לכך נדרש אישור מנהל."
+    },
+    {
+      "ruleKey": "minAdvanceBookingDays",
+      "quote": "יש להזמין לפחות 7 ימים לפני מועד היציאה."
+    },
+    {
+      "ruleKey": "preferredAirlines",
+      "quote": "חברות התעופה אל על ולופטהנזה;"
+    },
+    {
+      "ruleKey": "preferredHotelChains",
+      "quote": "רשת המלונות Meridian Stays."
+    },
+    {
+      "ruleKey": "approvalRequiredAbove",
+      "quote": "נסיעה שעלותה הכוללת עולה על 3,500 דולר מחייבת אישור סמנכ״ל."
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "companyCode": "HELIX",
+  "version": 1,
+  "sourceFileName": "helix-travel-policy-ed5.docx",
+  "sourceText": "נוהל נסיעות – הליקס ביומד בע״מ (מהדורה 5)\n1. ברירת המחדל לכל טיסה היא מחלקת תיירים. בטיסות שמשכן מעל 10 שעות מותרת מחלקת עסקים.\n2. מחיר טיסה לכיוון במחלקת תיירים: עד 1,300 דולר; במחלקת עסקים: עד 3,300 דולר.\n3. יש להעדיף טיסות ישירות. טיסת המשך מותרת אם היא זולה יותר וזמן ההמתנה עד 3 שעות.\n4. מלונות ברמת 4 עד 5 כוכבים. תקרה ללילה: בוסטון 380 דולר, ציריך 400 דולר, לונדון 340 דולר, שאר הערים 280 דולר.\n5. חריגה של עד 10% מותרת באישור ראש הצוות.\n6. הזמנה לפחות 5 ימים לפני היציאה.\n7. חברות תעופה מועדפות: אל על, סוויס ואייר פראנס. רשת מלונות מועדפת: Grand Halden.\n8. נסיעה בעלות כוללת מעל 5,000 דולר דורשת אישור סמנכ״ל מחקר.",
+  "rules": {
+    "defaultCabin": "economy",
+    "businessAllowedAboveFlightHours": 10,
+    "maxFlightPrice": {
+      "amount": 1300,
+      "currency": "USD"
+    },
+    "maxFlightPriceBusiness": {
+      "amount": 3300,
+      "currency": "USD"
+    },
+    "hotelMaxNightly": [
+      {
+        "cityTier": "BOS",
+        "max": {
+          "amount": 380,
+          "currency": "USD"
+        }
+      },
+      {
+        "cityTier": "ZRH",
+        "max": {
+          "amount": 400,
+          "currency": "USD"
+        }
+      },
+      {
+        "cityTier": "LON",
+        "max": {
+          "amount": 340,
+          "currency": "USD"
+        }
+      },
+      {
+        "cityTier": "default",
+        "max": {
+          "amount": 280,
+          "currency": "USD"
+        }
+      }
+    ],
+    "hotelStars": {
+      "min": 4,
+      "max": 5
+    },
+    "flightRouting": "prefer_direct",
+    "maxLayoverHours": 3,
+    "minAdvanceBookingDays": 5,
+    "preferredAirlines": [
+      "LY",
+      "LX",
+      "AF"
+    ],
+    "preferredHotelChains": [
+      "Grand Halden"
+    ],
+    "approvalRequiredAbove": {
+      "amount": 5000,
+      "currency": "USD"
+    },
+    "softTolerancePercent": 10
+  },
+  "citations": [
+    {
+      "ruleKey": "defaultCabin",
+      "quote": "ברירת המחדל לכל טיסה היא מחלקת תיירים."
+    },
+    {
+      "ruleKey": "businessAllowedAboveFlightHours",
+      "quote": "בטיסות שמשכן מעל 10 שעות מותרת מחלקת עסקים."
+    },
+    {
+      "ruleKey": "maxFlightPrice",
+      "quote": "מחיר טיסה לכיוון במחלקת תיירים: עד 1,300 דולר;"
+    },
+    {
+      "ruleKey": "maxFlightPriceBusiness",
+      "quote": "במחלקת עסקים: עד 3,300 דולר."
+    },
+    {
+      "ruleKey": "flightRouting",
+      "quote": "יש להעדיף טיסות ישירות."
+    },
+    {
+      "ruleKey": "maxLayoverHours",
+      "quote": "טיסת המשך מותרת אם היא זולה יותר וזמן ההמתנה עד 3 שעות."
+    },
+    {
+      "ruleKey": "hotelStars",
+      "quote": "מלונות ברמת 4 עד 5 כוכבים."
+    },
+    {
+      "ruleKey": "hotelMaxNightly",
+      "quote": "תקרה ללילה: בוסטון 380 דולר, ציריך 400 דולר, לונדון 340 דולר, שאר הערים 280 דולר."
+    },
+    {
+      "ruleKey": "softTolerancePercent",
+      "quote": "חריגה של עד 10% מותרת באישור ראש הצוות."
+    },
+    {
+      "ruleKey": "minAdvanceBookingDays",
+      "quote": "הזמנה לפחות 5 ימים לפני היציאה."
+    },
+    {
+      "ruleKey": "preferredAirlines",
+      "quote": "חברות תעופה מועדפות: אל על, סוויס ואייר פראנס."
+    },
+    {
+      "ruleKey": "preferredHotelChains",
+      "quote": "רשת מלונות מועדפת: Grand Halden."
+    },
+    {
+      "ruleKey": "approvalRequiredAbove",
+      "quote": "נסיעה בעלות כוללת מעל 5,000 דולר דורשת אישור סמנכ״ל מחקר."
+    }
+  ]
+}
