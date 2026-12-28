@@ -1,0 +1,12 @@
+[
+  { "companyCode": "NOVA", "kind": "email_domain", "value": "nova-cyber.co.il" },
+  { "companyCode": "NOVA", "kind": "phone", "value": "+97235550100" },
+  { "companyCode": "GALIL", "kind": "email_domain", "value": "galil-metals.co.il" },
+  { "companyCode": "GALIL", "kind": "phone", "value": "+97245550200" },
+  { "companyCode": "ORAN", "kind": "email_domain", "value": "oran-advisory.co.il" },
+  { "companyCode": "ORAN", "kind": "phone", "value": "+97235550300" },
+  { "companyCode": "BLUE", "kind": "email_domain", "value": "bluepine.io" },
+  { "companyCode": "BLUE", "kind": "phone", "value": "+97295550400" },
+  { "companyCode": "HELIX", "kind": "email_domain", "value": "helix-biomed.co.il" },
+  { "companyCode": "HELIX", "kind": "phone", "value": "+97285550500" }
+]
