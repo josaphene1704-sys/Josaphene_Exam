@@ -121,12 +121,17 @@ export interface AmadeusAdapter {
 /components               UI components
 /convex
   schema.ts               Database schema (section 3)
-  convex.config.ts        Components (Convex Auth core) + typed env vars (section 7)
+  convex.config.ts        Components (Convex Auth core, proposalsWorkpool) + typed env vars (section 7)
   auth.ts · auth.config.ts  Convex Auth setup (ADR-14)
   lib/tenant.ts           tenantQuery / tenantMutation wrappers + ownedBy()
-  requests.ts · policies.ts  First tenant-scoped queries; requests.ts also has the pipeline's internal
-                          getForProcessing + recordOutcome (only drafting / needs_clarification / needs_manual / pending_review)
-  *.test.ts · test.setup.ts  Vitest + convex-test (tenant.test.ts = isolation test, blocks merge)
+  requests.ts · policies.ts  Tenant-scoped queries. requests.submit = intake (sender lookup, scrub, store, queue
+                          the pipeline). requests.ts also has the pipeline's internal getForProcessing +
+                          recordOutcome (only drafting / needs_clarification / needs_manual / pending_review)
+  *.test.ts · test.setup.ts  Vitest + convex-test (tenant.test.ts = isolation test, blocks merge;
+                          humanGate.test.ts = no internal path to approved / sent, ADR-11)
+  lib/workpool.ts         pipelinePool: @convex-dev/workpool, maxParallelism 10, no automatic retries
+  lib/intake.ts           Sender parsing (email / +972 phone) + scrub → pseudonymize, shared by submit and seed
+  lib/drafts.ts           Approved draft → Outlook (subject + body) or WhatsApp text, real names put back in code
   lib/pii.ts              PII scrubber
   lib/rules.ts            Policy rule engine (deterministic)
   lib/dates.ts            Date expressions from the model → yyyy-mm-dd from receivedAt (Asia/Jerusalem), required fields
@@ -142,8 +147,10 @@ export interface AmadeusAdapter {
   ai/prompts/             System prompts, one file per version (classify_v1.ts, extract_v1.ts, clarify_v1.ts)
   integrations/           Amadeus / Priority / WhatsApp / Graph adapters + simulators
   candidates.ts           searchForRequest (internal): approved policy + adapter + candidate builder
-  proposals.ts            Flow 1 ("use node"): processRequest = classify → extract → clarification question,
+  pipeline.ts             Flow 1 ("use node"): processRequest = classify → extract → clarification question,
                           then candidates → selection → validation → proposal
+  proposals.ts            The agent's gates (tenant mutations only): approve / edit / reject / askClient,
+                          getSendDraft (copy-ready text after approval). Nothing is sent from code
   proposalStore.ts        Internal mutation: saves a proposal (pending_review) + request → pending_review, one transaction
   nightAssistant.ts       Flow 2
   reconciliation.ts       Flow 3
@@ -177,7 +184,8 @@ sequenceDiagram
     autonumber
     participant IN as Email / WhatsApp (or test console)
     participant H as convex/http.ts
-    participant P as proposals.ts (action)
+    participant S as requests.submit (mutation)
+    participant P as pipeline.ts (action, workpool)
     participant DB as Convex DB
     participant C as Claude API
     participant R as lib/rules.ts
@@ -185,10 +193,11 @@ sequenceDiagram
     participant UI as Agent dashboard
 
     IN->>H: Free-text message
-    H->>P: ingest(message)
-    P->>P: scrubPii(text) → scrubbedText + removed[]
-    P->>DB: resolve company + traveler (contact lookup)
-    P->>DB: insert travel_requests (status=received)
+    H->>S: submit(message)
+    S->>DB: resolve traveler (contact lookup, this company only)
+    S->>S: scrubPii(text) → pseudonymize → scrubbedText + removed[]
+    S->>DB: insert travel_requests (status=received)
+    S->>P: enqueue processRequest (workpool, max 10 at once)
     P->>C: classify intent (Haiku 5.5)
     P->>C: extract TripRequest JSON (Sonnet 5.6, effort=low)
     alt missing required fields
@@ -210,13 +219,13 @@ sequenceDiagram
         end
     end
     DB-->>UI: realtime update
-    UI->>DB: approveProposal (human mutation)
-    P->>IN: create Outlook draft / WhatsApp text
+    UI->>DB: proposals.approve (human mutation)
+    DB-->>UI: proposals.getSendDraft: Outlook / WhatsApp text, real names (agent copies and sends)
 ```
 
 | שלב | קובץ / פונקציה | פלט | טיפול בכשל |
 |-----|----------------|-----|------------|
-| קליטה | `http.ts` → `proposals.ingest` | `travel_requests` | חברה לא מזוהה → תור "לא משויך" לסוכן |
+| קליטה | `requests.submit` (ובהמשך גם `http.ts`) | `travel_requests` + עבודה בתור | שולח של חברה אחרת → נדחה. שולח לא מוכר → נשמר בלי נוסע |
 | ניקוי PII | `lib/pii.ts` | טקסט מנוקה + סוגי PII שהוסרו | — (תמיד רץ, לפני שמירה) |
 | סיווג | `ai/claude.ts` + Haiku | `intent` | ברירת מחדל `other` → סוכן |
 | חילוץ | `ai/claude.ts` + Sonnet | `TripRequest` | פלט לא תקין → ניסיון חוזר אחד → `needs_manual` |
@@ -224,7 +233,8 @@ sequenceDiagram
 | בדיקת נוהל | `lib/rules.ts` | 🟢 / 🟡 / 🔴 + הפרות עם ציטוט | אין נוהל מאושר → חסימה, התראה למנהלת |
 | בחירה והסבר | `ai/claude.ts` + Sonnet | 3 כינויים + נימוק + טיוטת מייל | — |
 | אימות | `lib/validate.ts` | עבר / נכשל + סיבות | ראה סעיף 4.4 |
-| אישור | `proposals.approve` (mutation) | `status=approved` + audit | רק משתמש אנושי מורשה |
+| אישור | `proposals.approve` / `edit` / `reject` / `askClient` (mutations) | `status=approved` + audit, עריכה שומרת לפני/אחרי | רק `agent` / `manager` של החברה, רק מ-`pending_review`. אפשרות אדומה דורשת `acknowledgedRed` |
+| טקסט לשליחה | `proposals.getSendDraft` + `lib/drafts.ts` | נושא + גוף ל-Outlook, או טקסט ל-WhatsApp | רק אחרי אישור. הקוד לא שולח: הסוכן מעתיק |
 
 **מצבי הצעה (State machine):**
 
@@ -236,6 +246,7 @@ stateDiagram-v2
     pending_review --> approved: agent approves (human only)
     pending_review --> rejected: agent rejects
     pending_review --> pending_review: agent edits
+    pending_review --> rejected: agent asks the client first (request → needs_clarification)
     approved --> sent: draft created and sent by agent
     needs_manual --> pending_review: agent builds manually
     sent --> [*]
@@ -719,20 +730,21 @@ export const tenantMutation = customMutation(mutation, { /* same pattern */ });
 **שער אישור אנושי (Human in the Loop) נאכף ב-Backend, לא רק במסך:**
 
 ```ts
-// convex/proposals.ts (sketch)
+// convex/proposals.ts (simplified)
 export const approve = tenantMutation({
-  args: { proposalId: v.id("proposals") },
-  handler: async (ctx, { proposalId }) => {
-    const p = await ctx.db.get(proposalId);
-    if (!p || p.companyId !== ctx.companyId) throw new ConvexError("NOT_FOUND");
-    if (p.status !== "pending_review") throw new ConvexError("INVALID_STATE");
-    if (!["agent", "manager"].includes(ctx.staff.role)) throw new ConvexError("FORBIDDEN");
-    await ctx.db.patch(proposalId, { status: "approved", reviewedBy: ctx.staff.userId, reviewedAt: Date.now() });
+  args: { proposalId: v.id("proposals"), acknowledgedRed: v.optional(v.boolean()) },
+  handler: async (ctx, { proposalId, acknowledgedRed }) => {
+    const { proposal, request } = await loadForReview(ctx, proposalId); // role agent/manager, own company, pending_review
+    if (proposal.options.some((o) => o.compliance === "red") && acknowledgedRed !== true)
+      throw new ConvexError("RED_NOT_ACKNOWLEDGED"); // risk R15
+    await ctx.db.patch("proposals", proposalId, { status: "approved", reviewedBy: ctx.staff.userId, reviewedAt: Date.now() });
+    await ctx.db.patch("travel_requests", request._id, { status: "approved" });
     await ctx.db.insert("audit_logs", { /* proposal.approve */ });
   },
 });
-// AI actions call internal mutations that can only set: draft | pending_review | needs_manual.
-// There is no internal function that sets approved / sent.
+// AI actions call internal mutations that can only set: drafting | needs_clarification | needs_manual | pending_review.
+// There is no internal function that sets approved / sent: humanGate.test.ts scans every write in convex/
+// and fails if a write to proposals / travel_requests outside proposals.ts contains approved or sent.
 ```
 
 ---
@@ -1071,5 +1083,6 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-17 | 2026-12-28 | **אין מודל גיבוי (fallback) לסירוב של Claude.** `refusal` נחשב לניסיון שנכשל, והבקשה עוברת לסוכן (`needs_manual`) | גיבוי אוטומטי עלול להריץ את הבקשה על מודל שמחייב שמירת נתונים ל-30 יום, בניגוד ל-ADR-04. ממילא יש אדם בלולאה שמטפל בבקשה | שיעור סירובים גבוה ב-Evals. מודל גיבוי שמאפשר Zero Data Retention |
 | ADR-18 | 2026-12-28 | **המודל מחזיר ביטויי תאריך, והקוד מחשב תאריכים** (`lib/dates.ts`) | מודלים טועים בחישובי לוח שנה ("שלישי הבא", מעבר שנה). הקוד נותן אותה תוצאה בכל פעם ואפשר לבדוק אותו (spec, סיכון R2). ביטוי לא חד-משמעי ("השבוע של ה-12", "מחר או מחרתיים") לא מנוחש: השדה מסומן כחסר ונשלחת שאלת הבהרה | בקשות עם ביטויים שהמבנה לא מכסה (למשל "יום העבודה הראשון בפברואר") |
 | ADR-19 | 2026-12-28 | **המודל לא כותב מחירים.** בטיוטת המייל הוא כותב רק `{{OPTION_1}}`…`{{OPTION_3}}`, והקוד ממלא אותם מהמסד: טיסות, שעות, מלון, סה״כ וסימון נוהל. סכום כתוב בנימוק או בטיוטה נדחה בבדיקה. "אין זמינות" נכתב בקוד, בלי קריאה למודל | הזיה במחיר היא הטעות היקרה ביותר מול הלקוח (spec, יעד הזיות 0). כך אין דרך שמחיר שלא מהמסד יגיע לטיוטה | צורך בניסוח חופשי יותר של האפשרויות, אז: בדיקה שכל סכום בטקסט זהה לסכום במסד |
+| ADR-20 | 2026-12-28 | **הצינור רץ בתור `@convex-dev/workpool` בלי ניסיונות חוזרים אוטומטיים.** `requests.submit` שומר את הבקשה ומכניס אותה לתור (עד 10 במקביל). "לשאול את הלקוח" מניח את ההצעה בצד (`rejected`) ומחזיר את הבקשה ל-`needs_clarification` עם השאלה של הסוכן | התור מגן על מגבלות הקצב של Anthropic בעומס שיא (סעיף 6.3). ניסיון חוזר אוטומטי היה מכפיל עלות על תקלה שחוזרת; הצינור כבר מנסה פעם אחת שוב על תשובה לא תקינה, ובקשה שנתקעה נשארת גלויה לסוכן בסטטוס שלה. הצעה ישנה לא נשארת פתוחה לאישור אחרי שהלקוח נשאל | תקלות רשת חולפות תכופות: ניסיון חוזר אחד עם המתנה, רק לשגיאות 5xx |
 
 </div>

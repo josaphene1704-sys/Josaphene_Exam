@@ -6,7 +6,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { ActionCtx } from "./_generated/server";
 import type { ClaudeClient } from "./ai/claude";
-import { buildProposalWith, MANUAL_REASONS } from "./proposals";
+import { buildProposalWith, MANUAL_REASONS } from "./pipeline";
 import { newTest, type TestConvex } from "./test.setup";
 
 type Pick3 = { outbound: string; return: string | null; hotel: string | null; rationale: string };

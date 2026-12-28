@@ -22,12 +22,16 @@ import type * as candidates from "../candidates.js";
 import type * as integrations_amadeus from "../integrations/amadeus.js";
 import type * as lib_candidates from "../lib/candidates.js";
 import type * as lib_dates from "../lib/dates.js";
+import type * as lib_drafts from "../lib/drafts.js";
+import type * as lib_intake from "../lib/intake.js";
 import type * as lib_money from "../lib/money.js";
 import type * as lib_pii from "../lib/pii.js";
 import type * as lib_rules from "../lib/rules.js";
 import type * as lib_selection from "../lib/selection.js";
 import type * as lib_tenant from "../lib/tenant.js";
 import type * as lib_validate from "../lib/validate.js";
+import type * as lib_workpool from "../lib/workpool.js";
+import type * as pipeline from "../pipeline.js";
 import type * as policies from "../policies.js";
 import type * as proposalStore from "../proposalStore.js";
 import type * as proposals from "../proposals.js";
@@ -55,12 +59,16 @@ declare const fullApi: ApiFromModules<{
   "integrations/amadeus": typeof integrations_amadeus;
   "lib/candidates": typeof lib_candidates;
   "lib/dates": typeof lib_dates;
+  "lib/drafts": typeof lib_drafts;
+  "lib/intake": typeof lib_intake;
   "lib/money": typeof lib_money;
   "lib/pii": typeof lib_pii;
   "lib/rules": typeof lib_rules;
   "lib/selection": typeof lib_selection;
   "lib/tenant": typeof lib_tenant;
   "lib/validate": typeof lib_validate;
+  "lib/workpool": typeof lib_workpool;
+  pipeline: typeof pipeline;
   policies: typeof policies;
   proposalStore: typeof proposalStore;
   proposals: typeof proposals;
@@ -96,4 +104,5 @@ export declare const internal: FilterApi<
 
 export declare const components: {
   auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  proposalsWorkpool: import("@convex-dev/workpool/_generated/component.js").ComponentApi<"proposalsWorkpool">;
 };

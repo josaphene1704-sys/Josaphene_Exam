@@ -11,7 +11,7 @@ import type { Infer } from "convex/values";
 import { internalMutation, type MutationCtx } from "./_generated/server";
 import type { Id, TableNames } from "./_generated/dataModel";
 import { channel, money, policyRules } from "./schema";
-import { pseudonymize, scrubPii } from "./lib/pii";
+import { prepareRequestText } from "./lib/intake";
 
 import companiesJson from "../data/companies.json";
 import novaPolicy from "../data/policies/nova.json";
@@ -197,12 +197,8 @@ function parseIsoToMs(iso: string, where: string): number {
 }
 
 function scrubAndPseudonymize(text: string, companyCode: string, senderRef: string) {
-  const scrubbed = scrubPii(text);
   const companyTravelers = travelers.filter((t) => t.companyCode === companyCode);
-  return {
-    scrubbedText: pseudonymize(scrubbed.text, companyTravelers, senderRef).text,
-    piiRemoved: scrubbed.removed,
-  };
+  return prepareRequestText(text, companyTravelers, senderRef);
 }
 
 export default internalMutation({

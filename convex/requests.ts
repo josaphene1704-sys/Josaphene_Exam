@@ -1,11 +1,16 @@
 // Travel requests (component 1).
-// Public reads go through tenantQuery. The processing pipeline (convex/proposals.ts) uses the
-// internal functions at the bottom, which can never set approved / sent (ADR-11).
-import { v } from "convex/values";
+// Public reads and intake (submit) go through tenantQuery / tenantMutation. The processing
+// pipeline (convex/pipeline.ts) uses the internal functions at the bottom, which can never
+// set approved / sent (ADR-11).
+import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
 import { internalMutation, internalQuery } from "./_generated/server";
-import type { Doc } from "./_generated/dataModel";
-import { ownedBy, tenantQuery } from "./lib/tenant";
-import schema from "./schema";
+import type { Doc, Id } from "./_generated/dataModel";
+import type { WorkId } from "@convex-dev/workpool";
+import { MAX_REQUEST_CHARS, parseSender, prepareRequestText } from "./lib/intake";
+import { ownedBy, tenantMutation, tenantQuery } from "./lib/tenant";
+import { pipelinePool } from "./lib/workpool";
+import schema, { channel } from "./schema";
 
 /** One request of the caller's company, or null (also for another company's id). */
 export const get = tenantQuery({
@@ -37,6 +42,89 @@ export const listByStatus = tenantQuery({
       )
       .order("desc")
       .take(50);
+  },
+});
+
+/** Roles that may enter a request (everyone but the accountant). */
+const SUBMIT_ROLES: readonly Doc<"staff">["role"][] = ["agent", "on_call", "manager", "admin"];
+
+/**
+ * A new request, typed in or forwarded by staff (the test console; later also email / WhatsApp
+ * webhooks through the same path). spec.md §3.2 steps 1-2:
+ * - the sender is looked up among this company's travelers (email, or phone in +972 form).
+ *   A sender that belongs to another company is refused; an unknown sender is stored without a traveler.
+ * - PII is removed and traveler names become TRV refs before the insert. The raw text is never stored.
+ * - The pipeline (classify → … → proposal) runs in the background through the workpool.
+ */
+export const submit = tenantMutation({
+  args: {
+    channel,
+    from: v.optional(v.string()),
+    text: v.string(),
+    sourceRef: v.optional(v.string()),
+    pnr: v.optional(v.string()),
+  },
+  // Explicit return type: the handler references internal.pipeline, whose types include this module
+  handler: async (ctx, args): Promise<{ requestId: Id<"travel_requests">; workId: WorkId }> => {
+    if (!SUBMIT_ROLES.includes(ctx.staff.role)) throw new ConvexError("FORBIDDEN_ROLE");
+    const text = args.text.trim();
+    if (text === "") throw new ConvexError("TEXT_EMPTY");
+    if (text.length > MAX_REQUEST_CHARS) throw new ConvexError("TEXT_TOO_LONG");
+
+    const companyTravelers = await ctx.db
+      .query("travelers")
+      .withIndex("by_company_ref", (q) => q.eq("companyId", ctx.companyId))
+      .take(5000);
+
+    let traveler: Doc<"travelers"> | undefined;
+    const from = args.from?.trim() ? parseSender(args.from) : null;
+    if (args.from?.trim() && from === null) throw new ConvexError("SENDER_INVALID");
+    if (from?.kind === "email") {
+      const owner = await ctx.db
+        .query("company_contacts")
+        .withIndex("by_value", (q) => q.eq("kind", "email_domain").eq("value", from.domain))
+        .first();
+      if (owner && owner.companyId !== ctx.companyId) throw new ConvexError("SENDER_OTHER_COMPANY");
+      traveler = companyTravelers.find((t) => t.email?.toLowerCase() === from.email);
+    } else if (from?.kind === "phone") {
+      const byPhone = await ctx.db
+        .query("travelers")
+        .withIndex("by_phone", (q) => q.eq("phone", from.phone))
+        .take(10);
+      traveler = byPhone.find((t) => t.companyId === ctx.companyId);
+      const office = await ctx.db
+        .query("company_contacts")
+        .withIndex("by_value", (q) => q.eq("kind", "phone").eq("value", from.phone))
+        .first();
+      const otherCompany = byPhone.some((t) => t.companyId !== ctx.companyId) || (office && office.companyId !== ctx.companyId);
+      if (!traveler && otherCompany) throw new ConvexError("SENDER_OTHER_COMPANY");
+    }
+
+    const { scrubbedText, piiRemoved } = prepareRequestText(text, companyTravelers, traveler?.travelerRef);
+    const requestId = await ctx.db.insert("travel_requests", {
+      companyId: ctx.companyId,
+      ...(traveler ? { travelerId: traveler._id } : {}),
+      channel: args.channel,
+      ...(args.sourceRef ? { sourceRef: args.sourceRef } : {}),
+      receivedAt: Date.now(),
+      scrubbedText,
+      piiRemoved,
+      ...(args.pnr ? { pnr: args.pnr.trim().toUpperCase() } : {}),
+      missingFields: [],
+      status: "received",
+    });
+    await ctx.db.insert("audit_logs", {
+      companyId: ctx.companyId,
+      actorType: "user",
+      actorId: ctx.staff.userId,
+      action: "request.submit",
+      entityTable: "travel_requests",
+      entityId: requestId,
+      details: JSON.stringify({ channel: args.channel, travelerIdentified: traveler !== undefined, piiRemoved }),
+      at: Date.now(),
+    });
+    const workId: WorkId = await pipelinePool.enqueueAction(ctx, internal.pipeline.processRequest, { requestId });
+    return { requestId, workId };
   },
 });
 

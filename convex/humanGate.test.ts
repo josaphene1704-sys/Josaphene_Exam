@@ -1,0 +1,106 @@
+// ADR-11: no AI flow, scheduled job or internal function may set a proposal or a request to
+// approved / sent. Only the agent's tenant mutations in convex/proposals.ts can.
+// Two checks: a scan of every write in the source, and the runtime guards of the internal functions.
+import { beforeEach, describe, expect, test } from "vitest";
+import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import { newTest, type TestConvex } from "./test.setup";
+
+const sources = import.meta.glob(["./**/*.ts", "!./**/*.test.ts", "!./**/*.d.ts", "!./_generated/**"], {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
+
+/** The full text of a call that starts at `start` (the index of its opening parenthesis). */
+function callText(source: string, start: number): string {
+  let depth = 0;
+  for (let i = start; i < source.length; i++) {
+    if (source[i] === "(") depth++;
+    if (source[i] === ")" && --depth === 0) return source.slice(start, i + 1);
+  }
+  throw new Error("Unbalanced call");
+}
+
+type Write = { file: string; table: string | null; text: string };
+
+function allWrites(): Write[] {
+  const writes: Write[] = [];
+  for (const [file, source] of Object.entries(sources)) {
+    for (const m of source.matchAll(/ctx\.db\.(?:insert|patch|replace)\(/g)) {
+      const text = callText(source, m.index + m[0].length - 1);
+      const table = /^\(\s*"(\w+)"/.exec(text)?.[1] ?? null;
+      writes.push({ file, table, text });
+    }
+  }
+  return writes;
+}
+
+const GATED_TABLES = ["proposals", "travel_requests"];
+
+describe("source scan (ADR-11)", () => {
+  test("the scan sees the source files and their writes", () => {
+    expect(Object.keys(sources)).toEqual(expect.arrayContaining(["./proposals.ts", "./requests.ts", "./proposalStore.ts"]));
+    expect(allWrites().filter((w) => w.table === "proposals").length).toBeGreaterThan(0);
+  });
+
+  test("every write names its table, so none can reach a gated table unseen", () => {
+    const dynamic = allWrites().filter((w) => w.table === null);
+    expect(dynamic.map((w) => `${w.file}: ${w.text.slice(0, 60)}`)).toEqual([]);
+  });
+
+  test("outside proposals.ts, no write to a proposal or a request contains approved / sent", () => {
+    const offending = allWrites().filter(
+      (w) => w.file !== "./proposals.ts" && GATED_TABLES.includes(w.table ?? "") && /"(approved|sent)"/.test(w.text),
+    );
+    expect(offending.map((w) => `${w.file}: ${w.text.slice(0, 80)}`)).toEqual([]);
+  });
+
+  test("proposals.ts has no internal function and does not run in Node", () => {
+    const source = sources["./proposals.ts"];
+    expect(source).not.toMatch(/internal(Mutation|Action|Query)\b/);
+    expect(source).not.toMatch(/"use node"/);
+    // every exported function goes through the tenant wrappers (role and company checks)
+    for (const m of source.matchAll(/export const (\w+) = (\w+)\(/g)) {
+      expect([m[1], m[2]]).toEqual([m[1], expect.stringMatching(/^tenant(Mutation|Query)$/)]);
+    }
+  });
+
+  test("nothing sets sent: there is no send button yet", () => {
+    const writesSent = allWrites().filter((w) => GATED_TABLES.includes(w.table ?? "") && /"sent"/.test(w.text));
+    expect(writesSent).toEqual([]);
+  });
+});
+
+describe("runtime guards of the internal functions", () => {
+  let t: TestConvex;
+  let requestId: Id<"travel_requests">;
+
+  beforeEach(async () => {
+    t = newTest();
+    await t.mutation(internal.seed.default, {});
+    requestId = await t.run(async (ctx) => {
+      const nova = await ctx.db.query("companies").withIndex("by_code", (q) => q.eq("code", "NOVA")).unique();
+      if (!nova) throw new Error("no company");
+      const r = await ctx.db
+        .query("travel_requests")
+        .withIndex("by_company_status_received", (q) => q.eq("companyId", nova._id))
+        .first();
+      if (!r) throw new Error("no request");
+      await ctx.db.patch("travel_requests", r._id, { status: "drafting" });
+      return r._id;
+    });
+  });
+
+  test.each(["approved", "sent", "rejected"])("recordOutcome refuses status %s", async (status) => {
+    await expect(
+      t.mutation(internal.requests.recordOutcome, {
+        requestId,
+        // a status the validator does not list, as a buggy or injected caller would send it
+        status: status as "drafting",
+      }),
+    ).rejects.toThrow(/Validator|validator|does not match/);
+    const after = await t.run((ctx) => ctx.db.get("travel_requests", requestId));
+    expect(after?.status).toBe("drafting");
+  });
+});

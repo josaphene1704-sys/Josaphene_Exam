@@ -1,343 +1,175 @@
-"use node";
-// Flow 1: travel proposal agent (spec.md §3.2, architecture.md §2.1).
-// Steps 3-5 (processRequestWith): classify → extract → clarification question.
-// Steps 6-9 (buildProposalWith): candidates → rule engine → selection by alias → validation → proposal.
+// Human approval gates for travel proposals (spec.md §3.2 step 10, ADR-11).
+// The agent's four buttons: approve / edit / reject / askClient, plus the copy-ready text
+// of an approved proposal. These are the only functions that set a proposal or request to
+// `approved`; none of them is internal, so no AI flow or scheduled job can reach them.
+// Nothing here sends anything: the agent copies the text into Outlook or WhatsApp.
 //
-// - processRequestWith only works on a request in status `received`, and its outcome is one of
-//   drafting / needs_clarification / needs_manual, set through requests.recordOutcome.
-// - buildProposalWith only works on a request in status `drafting`. Its outcome is a proposal in
-//   pending_review (proposalStore.saveForReview) or needs_manual. The model never writes a price (ADR-19).
-// - Change, cancel and other messages go to an agent: component 1 never touches an existing
-//   booking (spec.md §4).
-// - The client's (already scrubbed) text is wrapped in <client_message> and is data, not
-//   instructions (architecture.md §4.2, REQ-06).
-// - Dates are resolved in code from receivedAt (convex/lib/dates.ts), never by the model.
-import { v } from "convex/values";
-import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
-import { internalAction, type ActionCtx } from "./_generated/server";
-import { AiOutputError, callStructured, type ClaudeClient } from "./ai/claude";
-import { clientMessage } from "./ai/clientMessage";
-import { CLARIFY_V1 } from "./ai/prompts/clarify_v1";
-import { CLASSIFY_V1 } from "./ai/prompts/classify_v1";
-import { EXTRACT_V1 } from "./ai/prompts/extract_v1";
-import { SELECT_V1 } from "./ai/prompts/select_v1";
-import { ClarificationOutput, ExtractionOutput, IntentOutput, SelectionOutput } from "./ai/schemas";
-import { localDay, resolveTrip, type RequiredField, type ResolvedTrip } from "./lib/dates";
-import { daysBetween } from "./lib/rules";
-import {
-  buildSelectionPrompt,
-  isHebrew,
-  noAvailabilityDraft,
-  renderEmail,
-  type TripForSelection,
-} from "./lib/selection";
-import { validateSelection, type ValidatedOption } from "./lib/validate";
+// - agent or manager only, only from pending_review, only within the caller's company.
+// - an option with a red violation needs a separate acknowledgedRed: true (risk R15).
+// - every action is written to audit_logs; an edit keeps the text before and after (K4).
+import { ConvexError, v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { buildSendDraft, type SendDraft } from "./lib/drafts";
+import { ownedBy, tenantMutation, tenantQuery } from "./lib/tenant";
 
-export { clientMessage };
+const REVIEW_ROLES: readonly Doc<"staff">["role"][] = ["agent", "manager"];
 
-type Ctx = Pick<ActionCtx, "runQuery" | "runMutation">;
+/** Longest text an agent may write into a draft, a reason or a question. */
+export const MAX_EMAIL_CHARS = 20000;
+export const MAX_NOTE_CHARS = 2000;
 
-export type RequestInput = {
-  companyId: Id<"companies">;
-  scrubbedText: string;
-  receivedAt: number;
-};
+type ReviewCtx = MutationCtx & { companyId: Id<"companies">; staff: Doc<"staff"> };
 
-type Intent = IntentOutput["intent"];
-
-// Shown to the agent in the queue (Hebrew UI).
-export const MANUAL_REASONS = {
-  change: "בקשת שינוי בהזמנה קיימת: הטיפול ידני ב-Amadeus",
-  cancel: "בקשת ביטול של הזמנה קיימת: הטיפול ידני ב-Amadeus",
-  other: "לא בקשת נסיעה חדשה (שאלה או מידע): לטיפול הסוכן",
-  classifyFailed: "לא ניתן היה לסווג את ההודעה: לטיפול הסוכן",
-  extractFailed: "לא ניתן היה לחלץ את פרטי הבקשה: לטיפול הסוכן",
-  clarifyFailed: "חסרים פרטים, ולא נוצרה טיוטת שאלה ללקוח: לטיפול הסוכן",
-  noPolicy: "אין לחברה נוהל מאושר: אי אפשר לבנות הצעה עד שמנהלת מרכז השירות תאשר נוהל",
-  selectFailed: "בחירת האפשרויות לא עברה את הבדיקות פעמיים: לבניית הצעה ידנית",
-} as const;
-
-const FIELD_NAMES: Record<RequiredField, string> = {
-  destination: "destination city",
-  departDate: "departure date",
-  returnDate: "return date",
-};
-
-function receivedLine(receivedAt: number): string {
-  const { date, weekday } = localDay(receivedAt);
-  return `The message was received on ${date} (${weekday}), Israel time.`;
+/** The proposal and its request, if the caller may act on them now. Throws otherwise. */
+async function loadForReview(ctx: ReviewCtx, proposalId: Id<"proposals">) {
+  if (!REVIEW_ROLES.includes(ctx.staff.role)) throw new ConvexError("FORBIDDEN_ROLE");
+  // Another company's proposal reads as not found (lib/tenant.ts ownedBy)
+  const proposal = ownedBy(await ctx.db.get("proposals", proposalId), ctx.companyId);
+  if (proposal === null) throw new ConvexError("NOT_FOUND");
+  if (proposal.status !== "pending_review") throw new ConvexError("NOT_PENDING_REVIEW");
+  const request = ownedBy(await ctx.db.get("travel_requests", proposal.requestId), ctx.companyId);
+  if (request === null) throw new ConvexError("NOT_FOUND");
+  if (request.status !== "pending_review") throw new ConvexError("NOT_PENDING_REVIEW");
+  return { proposal, request };
 }
 
-/** Step 3. null when the model gave no usable answer. */
-export async function classifyIntent(ctx: Ctx, req: RequestInput, client?: ClaudeClient): Promise<Intent | null> {
-  try {
-    const result = await callStructured(
-      ctx,
-      {
-        kind: "classify",
-        companyId: req.companyId,
-        promptVersion: CLASSIFY_V1.version,
-        system: CLASSIFY_V1.system,
-        userContent: clientMessage(req.scrubbedText),
-        schema: IntentOutput,
-      },
-      client,
-    );
-    return result.data.intent;
-  } catch (error) {
-    if (error instanceof AiOutputError) return null;
-    throw error;
-  }
+function checkText(text: string, max: number): string {
+  const trimmed = text.trim();
+  if (trimmed === "") throw new ConvexError("TEXT_EMPTY");
+  if (trimmed.length > max) throw new ConvexError("TEXT_TOO_LONG");
+  return trimmed;
 }
 
-/** Step 4, with one retry on unusable output (architecture.md §2.1). null after two failures. */
-export async function extractTrip(
-  ctx: Ctx,
-  req: RequestInput,
-  client?: ClaudeClient,
-): Promise<{ trip: ResolvedTrip; missingFields: RequiredField[] } | null> {
-  const base = `${receivedLine(req.receivedAt)}\n\n${clientMessage(req.scrubbedText)}`;
-  let feedback: string | null = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const result = await callStructured(
-        ctx,
-        {
-          kind: "extract",
-          companyId: req.companyId,
-          promptVersion: EXTRACT_V1.version,
-          system: EXTRACT_V1.system,
-          userContent: feedback ? `${base}\n\nYour previous answer could not be used: ${feedback}. Answer again.` : base,
-          schema: ExtractionOutput,
-        },
-        client,
-      );
-      return resolveTrip(result.data, req.receivedAt);
-    } catch (error) {
-      if (!(error instanceof AiOutputError)) throw error;
-      feedback = error.detail;
+async function audit(ctx: ReviewCtx, action: string, proposalId: Id<"proposals">, details: object) {
+  await ctx.db.insert("audit_logs", {
+    companyId: ctx.companyId,
+    actorType: "user",
+    actorId: ctx.staff.userId,
+    action,
+    entityTable: "proposals",
+    entityId: proposalId,
+    details: JSON.stringify(details),
+    at: Date.now(),
+  });
+}
+
+/** Approve: proposal and request → approved. The text is then ready to copy (getSendDraft). */
+export const approve = tenantMutation({
+  args: { proposalId: v.id("proposals"), acknowledgedRed: v.optional(v.boolean()) },
+  handler: async (ctx, { proposalId, acknowledgedRed }) => {
+    const { proposal, request } = await loadForReview(ctx, proposalId);
+    const redOptions = proposal.options.flatMap((o, i) => (o.compliance === "red" ? [i + 1] : []));
+    if (redOptions.length > 0 && acknowledgedRed !== true) throw new ConvexError("RED_NOT_ACKNOWLEDGED");
+    const now = Date.now();
+    await ctx.db.patch("proposals", proposalId, { status: "approved", reviewedBy: ctx.staff.userId, reviewedAt: now });
+    await ctx.db.patch("travel_requests", request._id, { status: "approved" });
+    await audit(ctx, "proposal.approve", proposalId, {
+      requestId: request._id,
+      options: proposal.options.length,
+      redOptions,
+      redAcknowledged: redOptions.length > 0,
+      agentEdited: proposal.agentEdited,
+    });
+    return null;
+  },
+});
+
+/**
+ * Edit the text only: the email draft and / or each option's rationale. Flights, hotels, prices
+ * and compliance stay as the code computed them. The proposal stays in pending_review.
+ */
+export const edit = tenantMutation({
+  args: {
+    proposalId: v.id("proposals"),
+    emailDraft: v.optional(v.string()),
+    rationales: v.optional(v.array(v.string())),
+  },
+  handler: async (ctx, { proposalId, emailDraft, rationales }) => {
+    const { proposal } = await loadForReview(ctx, proposalId);
+    if (emailDraft === undefined && rationales === undefined) throw new ConvexError("NOTHING_TO_EDIT");
+    if (rationales !== undefined && rationales.length !== proposal.options.length) {
+      throw new ConvexError("RATIONALES_COUNT");
     }
-  }
-  return null;
-}
-
-/** Step 5: a draft question about the missing fields. null when the model gave no usable answer. */
-export async function draftClarification(
-  ctx: Ctx,
-  req: RequestInput,
-  missingFields: RequiredField[],
-  client?: ClaudeClient,
-): Promise<string | null> {
-  try {
-    const result = await callStructured(
-      ctx,
-      {
-        kind: "clarify",
-        companyId: req.companyId,
-        promptVersion: CLARIFY_V1.version,
-        system: CLARIFY_V1.system,
-        userContent: `Missing details: ${missingFields.map((f) => FIELD_NAMES[f]).join(", ")}.\n\n${clientMessage(req.scrubbedText)}`,
-        schema: ClarificationOutput,
-      },
-      client,
-    );
-    return result.data.question.trim() || null;
-  } catch (error) {
-    if (error instanceof AiOutputError) return null;
-    throw error;
-  }
-}
-
-export type ProcessOutcome = "skipped" | "drafting" | "needs_clarification" | "needs_manual";
-
-/** Steps 3-5 for one request. API errors are thrown and leave the request in `received`. */
-export async function processRequestWith(
-  ctx: Ctx,
-  requestId: Id<"travel_requests">,
-  client?: ClaudeClient,
-): Promise<ProcessOutcome> {
-  const req = await ctx.runQuery(internal.requests.getForProcessing, { requestId });
-  if (!req || req.status !== "received") return "skipped";
-
-  const record = (args: Omit<Parameters<typeof recordArgs>[0], "requestId">) =>
-    ctx.runMutation(internal.requests.recordOutcome, recordArgs({ requestId, ...args }));
-
-  const intent = await classifyIntent(ctx, req, client);
-  if (intent === null) {
-    await record({ status: "needs_manual", errorReason: MANUAL_REASONS.classifyFailed });
-    return "needs_manual";
-  }
-  if (intent !== "new_request") {
-    await record({ status: "needs_manual", intent, errorReason: MANUAL_REASONS[intent] });
-    return "needs_manual";
-  }
-
-  const extraction = await extractTrip(ctx, req, client);
-  if (extraction === null) {
-    await record({ status: "needs_manual", intent, errorReason: MANUAL_REASONS.extractFailed });
-    return "needs_manual";
-  }
-  const { trip, missingFields } = extraction;
-
-  if (missingFields.length === 0) {
-    await record({ status: "drafting", intent, extracted: trip, missingFields });
-    return "drafting";
-  }
-
-  const question = await draftClarification(ctx, req, missingFields, client);
-  if (question === null) {
-    await record({ status: "needs_manual", intent, extracted: trip, missingFields, errorReason: MANUAL_REASONS.clarifyFailed });
-    return "needs_manual";
-  }
-  await record({ status: "needs_clarification", intent, extracted: trip, missingFields, clarificationDraft: question });
-  return "needs_clarification";
-}
-
-// Typed identity: keeps the arguments of requests.recordOutcome checked at compile time.
-function recordArgs(args: {
-  requestId: Id<"travel_requests">;
-  status: "drafting" | "needs_clarification" | "needs_manual";
-  intent?: Intent;
-  extracted?: ResolvedTrip;
-  missingFields?: RequiredField[];
-  clarificationDraft?: string;
-  errorReason?: string;
-}) {
-  return args;
-}
-
-export type BuildOutcome = "skipped" | "pending_review" | "needs_manual";
-
-const NO_MODEL = "none (no availability)";
-
-/** Steps 6-9 for one request in `drafting`. API errors are thrown and leave the request in `drafting`. */
-export async function buildProposalWith(
-  ctx: Ctx,
-  requestId: Id<"travel_requests">,
-  client?: ClaudeClient,
-): Promise<BuildOutcome> {
-  const req = await ctx.runQuery(internal.requests.getForProcessing, { requestId });
-  const x = req?.extracted;
-  if (!req || req.status !== "drafting" || !x?.destination || !x.departDate) return "skipped";
-
-  const trip: TripForSelection = { ...x, destination: x.destination, departDate: x.departDate };
-  const receivedDate = localDay(req.receivedAt).date;
-  const lang = isHebrew(req.scrubbedText) ? "he" : "en";
-  const nights = trip.returnDate ? daysBetween(trip.departDate, trip.returnDate) : 0;
-
-  const search = await ctx.runQuery(internal.candidates.searchForRequest, {
-    companyId: req.companyId,
-    origin: trip.origin,
-    destination: trip.destination,
-    departDate: trip.departDate,
-    returnDate: trip.returnDate,
-    needsHotel: trip.needsHotel,
-    travelers: trip.travelerCount,
-    requestDate: receivedDate,
-  });
-
-  if (search.status === "no_policy") {
-    await ctx.runMutation(internal.requests.recordOutcome, {
-      requestId,
-      status: "needs_manual",
-      errorReason: MANUAL_REASONS.noPolicy,
-    });
-    return "needs_manual";
-  }
-
-  const save = (options: ValidatedOption[], emailDraft: string, model: string) =>
-    ctx.runMutation(internal.proposalStore.saveForReview, {
-      requestId,
-      policyId: search.policyId,
-      policyVersion: search.policyVersion,
-      options: options.map(({ candidate: c, rationale }) => ({
-        outboundFlightId: c.outbound._id,
-        ...(c.inbound ? { returnFlightId: c.inbound._id } : {}),
-        ...(c.hotel ? { hotelId: c.hotel._id } : {}),
-        total: c.evaluation.total, // code, from DB prices
-        compliance: c.evaluation.compliance, // rule engine
-        violations: c.evaluation.violations.map(({ ruleKey, message, sourceQuote }) => ({ ruleKey, message, sourceQuote })),
-        rationale,
-      })),
-      emailDraft,
-      model,
-    });
-
-  if (search.status === "no_availability") {
-    await save([], noAvailabilityDraft(trip, lang), NO_MODEL);
-    return "pending_review";
-  }
-
-  const prompt = buildSelectionPrompt({
-    companyId: req.companyId,
-    policy: {
-      companyId: search.policyCompanyId,
-      version: search.policyVersion,
-      rules: search.rules,
-      citations: search.citations,
-    },
-    trip,
-    receivedDate,
-    scrubbedText: req.scrubbedText,
-    candidates: search.candidates,
-  });
-
-  let errors: string[] = [];
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const feedback = errors.length
-      ? `\n\nYour previous answer could not be used:\n${errors.map((e) => `- ${e}`).join("\n")}\nAnswer again.`
-      : "";
-    try {
-      const result = await callStructured(
-        ctx,
-        {
-          kind: "select",
-          companyId: req.companyId,
-          promptVersion: SELECT_V1.version,
-          system: SELECT_V1.system,
-          policyBlock: prompt.policyBlock,
-          userContent: prompt.userContent + feedback,
-          schema: SelectionOutput,
-        },
-        client,
-      );
-      const checked = validateSelection(result.data, prompt.context, trip);
-      if (checked.ok) {
-        const email = renderEmail(checked.emailDraft, checked.options.map((o) => o.candidate), nights, lang);
-        await save(checked.options, email, result.model);
-        return "pending_review";
+    const before: { emailDraft?: string; rationales?: string[] } = {};
+    const after: { emailDraft?: string; rationales?: string[] } = {};
+    const patch: Partial<Pick<Doc<"proposals">, "emailDraft" | "options">> = {};
+    if (emailDraft !== undefined) {
+      const text = checkText(emailDraft, MAX_EMAIL_CHARS);
+      if (text !== proposal.emailDraft) {
+        before.emailDraft = proposal.emailDraft;
+        after.emailDraft = text;
+        patch.emailDraft = text;
       }
-      errors = checked.errors;
-    } catch (error) {
-      if (!(error instanceof AiOutputError)) throw error;
-      errors = [error.message];
     }
-  }
+    if (rationales !== undefined) {
+      const texts = rationales.map((r) => checkText(r, MAX_NOTE_CHARS));
+      if (texts.some((r, i) => r !== proposal.options[i].rationale)) {
+        before.rationales = proposal.options.map((o) => o.rationale);
+        after.rationales = texts;
+        patch.options = proposal.options.map((o, i) => ({ ...o, rationale: texts[i] }));
+      }
+    }
+    if (Object.keys(patch).length === 0) return { changed: false };
+    await ctx.db.patch("proposals", proposalId, { ...patch, agentEdited: true });
+    await audit(ctx, "proposal.edit", proposalId, { before, after });
+    return { changed: true };
+  },
+});
 
-  await ctx.runMutation(internal.requests.recordOutcome, {
-    requestId,
-    status: "needs_manual",
-    errorReason: `${MANUAL_REASONS.selectFailed}. ${errors.join(" ")}`,
-  });
-  return "needs_manual";
+/** Reject: proposal and request → rejected, with the agent's reason. */
+export const reject = tenantMutation({
+  args: { proposalId: v.id("proposals"), reason: v.string() },
+  handler: async (ctx, { proposalId, reason }) => {
+    const { request } = await loadForReview(ctx, proposalId);
+    const text = checkText(reason, MAX_NOTE_CHARS);
+    const now = Date.now();
+    await ctx.db.patch("proposals", proposalId, { status: "rejected", reviewedBy: ctx.staff.userId, reviewedAt: now });
+    await ctx.db.patch("travel_requests", request._id, { status: "rejected", errorReason: text });
+    await audit(ctx, "proposal.reject", proposalId, { requestId: request._id, reason: text });
+    return null;
+  },
+});
+
+/**
+ * Ask the client first: this proposal is set aside (rejected) and the request goes to
+ * needs_clarification with the agent's question, which the agent sends.
+ */
+export const askClient = tenantMutation({
+  args: { proposalId: v.id("proposals"), question: v.string() },
+  handler: async (ctx, { proposalId, question }) => {
+    const { request } = await loadForReview(ctx, proposalId);
+    const text = checkText(question, MAX_NOTE_CHARS);
+    const now = Date.now();
+    await ctx.db.patch("proposals", proposalId, { status: "rejected", reviewedBy: ctx.staff.userId, reviewedAt: now });
+    await ctx.db.patch("travel_requests", request._id, { status: "needs_clarification", clarificationDraft: text });
+    await audit(ctx, "proposal.ask_client", proposalId, { requestId: request._id, question: text });
+    return null;
+  },
+});
+
+async function companyTravelers(ctx: QueryCtx, companyId: Id<"companies">) {
+  return await ctx.db
+    .query("travelers")
+    .withIndex("by_company_ref", (q) => q.eq("companyId", companyId))
+    .take(5000);
 }
 
-export type PipelineOutcome = Exclude<ProcessOutcome, "drafting"> | BuildOutcome;
-
-/** The whole flow for one request: steps 3-5, then 6-9 when the request is complete. */
-export async function runPipelineWith(
-  ctx: Ctx,
-  requestId: Id<"travel_requests">,
-  client?: ClaudeClient,
-): Promise<PipelineOutcome> {
-  const first = await processRequestWith(ctx, requestId, client);
-  if (first !== "drafting" && first !== "skipped") return first;
-  // "skipped" also covers a request already in drafting (e.g. a retry after an API error)
-  return buildProposalWith(ctx, requestId, client);
-}
-
-export const processRequest = internalAction({
-  args: { requestId: v.id("travel_requests") },
-  handler: async (ctx, { requestId }): Promise<PipelineOutcome> => runPipelineWith(ctx, requestId),
+/**
+ * Copy-ready text of an approved proposal, with real names. null until it is approved.
+ * channel defaults to the request's channel (a manual request → email).
+ */
+export const getSendDraft = tenantQuery({
+  args: {
+    proposalId: v.id("proposals"),
+    channel: v.optional(v.union(v.literal("email"), v.literal("whatsapp"))),
+  },
+  handler: async (ctx, { proposalId, channel }): Promise<SendDraft | null> => {
+    const proposal = ownedBy(await ctx.db.get("proposals", proposalId), ctx.companyId);
+    if (proposal === null || proposal.status !== "approved") return null;
+    const request = ownedBy(await ctx.db.get("travel_requests", proposal.requestId), ctx.companyId);
+    if (request === null) return null;
+    const target = channel ?? (request.channel === "whatsapp" ? "whatsapp" : "email");
+    return buildSendDraft(target, proposal.emailDraft, request.extracted ?? {}, await companyTravelers(ctx, ctx.companyId));
+  },
 });
