@@ -40,10 +40,11 @@ export const policyRules = v.object({
   softTolerancePercent: v.number(), // over-limit up to X% = yellow, above = red
 });
 
+// Partial while the request needs clarification: destination and dates are set once known.
 export const tripRequest = v.object({
   origin: v.string(),
-  destination: v.string(),
-  departDate: v.string(), // ISO yyyy-mm-dd, resolved against receivedAt
+  destination: v.optional(v.string()),
+  departDate: v.optional(v.string()), // ISO yyyy-mm-dd, resolved in code against receivedAt (lib/dates.ts)
   departTimePreference: v.optional(v.string()),
   returnDate: v.optional(v.string()),
   travelerCount: v.number(),
@@ -138,6 +139,7 @@ export default defineSchema({
     ),
     extracted: v.optional(tripRequest),
     missingFields: v.array(v.string()),
+    clarificationDraft: v.optional(v.string()), // question for the client; an agent sends it
     status: v.union(
       v.literal("received"),
       v.literal("needs_clarification"),

@@ -22,6 +22,7 @@ import { costUsd, hasPrice, type TokenUsage } from "./pricing";
 export const CALL_KINDS = {
   classify: { modelEnv: "MODEL_CLASSIFIER", component: "classifier", effort: "low", maxTokens: 256 },
   extract: { modelEnv: "MODEL_PROPOSALS_EXTRACT", component: "proposals", effort: "low", maxTokens: 4000 },
+  clarify: { modelEnv: "MODEL_PROPOSALS_EXTRACT", component: "proposals", effort: "low", maxTokens: 2000 },
   select: { modelEnv: "MODEL_PROPOSALS_SELECT", component: "proposals", effort: "medium", maxTokens: 8000 },
 } as const;
 

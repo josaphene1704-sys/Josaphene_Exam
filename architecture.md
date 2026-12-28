@@ -124,10 +124,12 @@ export interface AmadeusAdapter {
   convex.config.ts        Components (Convex Auth core) + typed env vars (section 7)
   auth.ts · auth.config.ts  Convex Auth setup (ADR-14)
   lib/tenant.ts           tenantQuery / tenantMutation wrappers + ownedBy()
-  requests.ts · policies.ts  First tenant-scoped queries
+  requests.ts · policies.ts  First tenant-scoped queries; requests.ts also has the pipeline's internal
+                          getForProcessing + recordOutcome (only drafting / needs_clarification / needs_manual / pending_review)
   *.test.ts · test.setup.ts  Vitest + convex-test (tenant.test.ts = isolation test, blocks merge)
   lib/pii.ts              PII scrubber
   lib/rules.ts            Policy rule engine (deterministic)
+  lib/dates.ts            Date expressions from the model → yyyy-mm-dd from receivedAt (Asia/Jerusalem), required fields
   lib/candidates.ts       Candidate builder: outbound × return × hotel, scored and ranked, max 30
   lib/validate.ts         AI output validation
   lib/match.ts            Reconciliation matcher (deterministic)
@@ -135,10 +137,10 @@ export interface AmadeusAdapter {
   ai/pricing.ts           Model prices + cost per call (section 6.5)
   aiCalls.ts              Internal mutation: ai_calls row + monthly usage_counters, failed calls too
   ai/schemas.ts           Zod schemas for structured outputs
-  ai/prompts/             System prompts (versioned)
+  ai/prompts/             System prompts, one file per version (classify_v1.ts, extract_v1.ts, clarify_v1.ts)
   integrations/           Amadeus / Priority / WhatsApp / Graph adapters + simulators
   candidates.ts           searchForRequest (internal): approved policy + adapter + candidate builder
-  proposals.ts            Flow 1
+  proposals.ts            Flow 1 ("use node"): processRequest = classify → extract → clarification question
   nightAssistant.ts       Flow 2
   reconciliation.ts       Flow 3
   http.ts                 Webhooks
@@ -380,8 +382,8 @@ const policyRules = v.object({
 
 const tripRequest = v.object({
   origin: v.string(),
-  destination: v.string(),
-  departDate: v.string(),            // ISO yyyy-mm-dd, resolved against receivedAt
+  destination: v.optional(v.string()), // optional while the request needs clarification
+  departDate: v.optional(v.string()),  // ISO yyyy-mm-dd, resolved in code against receivedAt (lib/dates.ts)
   departTimePreference: v.optional(v.string()),
   returnDate: v.optional(v.string()),
   travelerCount: v.number(),
@@ -460,6 +462,7 @@ export default defineSchema({
     )),
     extracted: v.optional(tripRequest),
     missingFields: v.array(v.string()),
+    clarificationDraft: v.optional(v.string()), // question for the client; an agent sends it
     status: v.union(
       v.literal("received"), v.literal("needs_clarification"), v.literal("drafting"),
       v.literal("pending_review"), v.literal("approved"), v.literal("sent"),
@@ -740,6 +743,7 @@ export const approve = tenantMutation({
 |-------|------|----------|--------|-------------|
 | סיווג הודעה, ניתוב כוונה בבוט | Claude Haiku 5.5 | `claude-haiku-5-5` | `low` | `MODEL_CLASSIFIER` |
 | רכיב 1: חילוץ `TripRequest` | Claude Sonnet 5.6 | `claude-sonnet-5-6` | `low` | `MODEL_PROPOSALS_EXTRACT` |
+| רכיב 1: שאלת הבהרה ללקוח | Claude Sonnet 5.6 | `claude-sonnet-5-6` | `low` | `MODEL_PROPOSALS_EXTRACT` |
 | רכיב 1: בחירת 3 אפשרויות, נימוק, טיוטת מייל | Claude Sonnet 5.6 | `claude-sonnet-5-6` | `medium` | `MODEL_PROPOSALS_SELECT` |
 | פענוח נוהל ל-`PolicyRules` (חד-פעמי) | Claude Opus 5.5 | `claude-opus-5-5` | `medium` | `MODEL_POLICY` |
 | רכיב 2: הסבר תנאי כרטיס + פנייה לתורן | Claude Opus 5.5 | `claude-opus-5-5` | `medium` | `MODEL_NIGHT_ASSISTANT` |
@@ -767,7 +771,8 @@ export const approve = tenantMutation({
 - בחירה רק מתוך הכינויים שקיבל. אסור לכתוב מחיר, מספר טיסה או שם מלון שלא הופיעו ברשימה.
 - אם חסר מידע, ממלאים `missingFields` ולא מנחשים.
 - כותבים בשפת הלקוח (עברית או אנגלית).
-- הפרומפטים נשמרים בקבצים עם מספר גרסה (`ai/prompts/*.v3.md`), וכל קריאה רושמת `promptVersion` ב-`ai_calls`.
+- הפרומפטים נשמרים בקבצים עם מספר גרסה (`ai/prompts/extract_v1.ts`, קובצי TypeScript כי Convex לא מקבל שמות קבצים עם כמה נקודות), וכל קריאה רושמת `promptVersion` ב-`ai_calls`. שינוי פרומפט = קובץ גרסה חדש.
+- **תאריכים:** המודל לא כותב תאריך. הוא מחזיר "ביטוי תאריך" (יום+חודש כפי שנכתבו, "מחר", יום בשבוע, "3 לילות", "לא ברור"), ו-`lib/dates.ts` מחשב ממנו yyyy-mm-dd מיום הקבלה בשעון ישראל. יום בשבוע של החזרה ("חוזרת חמישי") נספר מיום היציאה (ADR-18).
 
 **למה כינויים קצרים ולא מזהי Convex:** פחות טוקנים, וכל כינוי שלא קיים במיפוי מתגלה מיד כהזיה.
 
@@ -973,6 +978,7 @@ export function scrubPii(text: string) {
 |-------|-------------:|-------------------:|
 | סיווג | 256 | 2,000 |
 | חילוץ `TripRequest` | 4,000 | 6,000 |
+| שאלת הבהרה | 2,000 | 4,000 |
 | בחירה והסבר | 8,000 | 20,000 |
 | עוזר לילה (לתור) | 4,000 | 10,000 |
 | פענוח נוהל | 16,000 | 40,000 |
@@ -1059,5 +1065,6 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-15 | 2026-12-28 | **הנתונים הסינתטיים כקובצי JSON ב-`data/`**, שנטענים רק דרך `convex/seed.ts` | אותם קבצים משמשים גם את ה-Evals. אי-ההתאמות לא נטענות ל-`discrepancies`: מנוע ההתאמות מחשב אותן, והתשובה הנכונה נמצאת ב-`data/expected/` | מעבר לנתוני פיילוט אמיתיים (ייבוא מ-Amadeus ומ-Priority) |
 | ADR-16 | 2026-12-28 | **בדיקות קוד: ESLint + Vitest/convex-test, ו-CI ב-GitHub Actions.** הפרדת הלקוחות נאכפת גם בכללי lint (אין `query`/`mutation` גולמיים מחוץ ל-`lib/tenant.ts`, אין `ctx.db.query` בלי `withIndex`). TypeScript נעול על 6.0 | ESLint עם הכללים הרשמיים של Convex תופס טעויות לפני ריצה. convex-test מריץ Backend בזיכרון, בלי סודות ובלי deployment. typescript-eslint תומך כרגע עד TypeScript 6.0, ולכן לא 7 | typescript-eslint יתמוך ב-TypeScript 7. ההרשאות יעברו ל-Row-Level Security של convex-helpers |
 | ADR-17 | 2026-12-28 | **אין מודל גיבוי (fallback) לסירוב של Claude.** `refusal` נחשב לניסיון שנכשל, והבקשה עוברת לסוכן (`needs_manual`) | גיבוי אוטומטי עלול להריץ את הבקשה על מודל שמחייב שמירת נתונים ל-30 יום, בניגוד ל-ADR-04. ממילא יש אדם בלולאה שמטפל בבקשה | שיעור סירובים גבוה ב-Evals. מודל גיבוי שמאפשר Zero Data Retention |
+| ADR-18 | 2026-12-28 | **המודל מחזיר ביטויי תאריך, והקוד מחשב תאריכים** (`lib/dates.ts`) | מודלים טועים בחישובי לוח שנה ("שלישי הבא", מעבר שנה). הקוד נותן אותה תוצאה בכל פעם ואפשר לבדוק אותו (spec, סיכון R2). ביטוי לא חד-משמעי ("השבוע של ה-12", "מחר או מחרתיים") לא מנוחש: השדה מסומן כחסר ונשלחת שאלת הבהרה | בקשות עם ביטויים שהמבנה לא מכסה (למשל "יום העבודה הראשון בפברואר") |
 
 </div>
