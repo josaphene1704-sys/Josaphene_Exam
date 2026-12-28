@@ -114,6 +114,7 @@ export default defineSchema({
     phone: v.optional(v.string()),
     preferences: v.optional(v.string()),
   })
+    // eslint-disable-next-line @convex-dev/no-duplicate-indexes -- pre-existing, tracked in #10
     .index("by_company", ["companyId"])
     .index("by_company_ref", ["companyId", "travelerRef"])
     .index("by_phone", ["phone"]), // WhatsApp identification → yields companyId

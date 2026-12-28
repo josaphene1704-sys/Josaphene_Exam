@@ -1,0 +1,30 @@
+# Code checks from practice.md §5.1, on every pull request and on main.
+# The tenant isolation test (convex/tenant.test.ts) runs in `npm test`; a failure blocks the merge
+# once "checks" is a required status check in the branch protection rule for main.
+# No secrets are used: convex-test runs an in-memory backend, not a real deployment.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests (incl. tenant isolation)
+        run: npm test
