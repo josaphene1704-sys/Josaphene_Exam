@@ -2,9 +2,13 @@
 import { describe, expect, test } from "vitest";
 import { internal } from "./_generated/api";
 import { newTest } from "./test.setup";
+import requestsJson from "../data/requests.json";
+import expectedRequestsJson from "../data/expected/requests.json";
 
 const EXPECTED = {
   companies: 5,
+  company_contacts: 10,
+  travelers: 53,
   policies: 5,
   travel_requests: 40,
   flights_hotels: 120,
@@ -38,6 +42,54 @@ describe("seed", () => {
         expect(policy?.status).toBe("approved");
       }
     });
+  });
+
+  test("every request is linked to a traveler of its own company", async () => {
+    const t = newTest();
+    await t.mutation(internal.seed.default, {});
+    await t.run(async (ctx) => {
+      const companies = await ctx.db.query("companies").withIndex("by_code").collect();
+      for (const c of companies) {
+        const requests = await ctx.db
+          .query("travel_requests")
+          .withIndex("by_company_status_received", (q) => q.eq("companyId", c._id))
+          .collect();
+        expect(requests).toHaveLength(8);
+        for (const r of requests) {
+          const traveler = await ctx.db.get("travelers", r.travelerId!);
+          expect(traveler?.companyId).toBe(c._id);
+        }
+      }
+    });
+  });
+
+  test("every traveler ref in the reconciliation lines is a traveler of that company", async () => {
+    const t = newTest();
+    await t.mutation(internal.seed.default, {});
+    await t.run(async (ctx) => {
+      const companies = await ctx.db.query("companies").withIndex("by_code").collect();
+      for (const c of companies) {
+        const refs = new Set(
+          (
+            await ctx.db
+              .query("travelers")
+              .withIndex("by_company_ref", (q) => q.eq("companyId", c._id))
+              .collect()
+          ).map((tr) => tr.travelerRef),
+        );
+        const lines = await ctx.db
+          .query("trip_lines")
+          .withIndex("by_company_period", (q) => q.eq("companyId", c._id))
+          .collect();
+        for (const line of lines) expect(refs).toContain(line.travelerRef);
+      }
+    });
+  });
+
+  test("the expected answers cover each of the 40 requests exactly once", () => {
+    const requestIds = requestsJson.map((r) => r.id).sort();
+    const expectedIds = expectedRequestsJson.requests.map((r) => r.id).sort();
+    expect(expectedIds).toEqual(requestIds);
   });
 
   test("does not pre-fill reconciliation results", async () => {

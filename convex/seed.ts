@@ -18,6 +18,8 @@ import galilPolicy from "../data/policies/galil.json";
 import oranPolicy from "../data/policies/oran.json";
 import bluePolicy from "../data/policies/blue.json";
 import helixPolicy from "../data/policies/helix.json";
+import companyContactsJson from "../data/company_contacts.json";
+import travelersJson from "../data/travelers.json";
 import requestsJson from "../data/requests.json";
 import inventoryJson from "../data/inventory.json";
 import tripLinesJson from "../data/reconciliation/trip_lines.json";
@@ -28,6 +30,17 @@ import expenseLinesJson from "../data/reconciliation/expense_lines.json";
 type Money = Infer<typeof money>;
 
 type SeedCompany = { code: string; name: string; sector: string };
+
+type SeedContact = { companyCode: string; kind: "email_domain" | "phone"; value: string };
+
+type SeedTraveler = {
+  companyCode: string;
+  travelerRef: string; // TRV-xxxx, also used by the reconciliation lines
+  displayName: string;
+  email?: string;
+  phone?: string; // E.164, used to identify WhatsApp senders
+  preferences?: string;
+};
 
 type SeedPolicy = {
   companyCode: string;
@@ -42,6 +55,7 @@ type SeedRequest = {
   id: string;
   companyCode: string;
   channel: Infer<typeof channel>;
+  from: string; // sender email (email) or phone (whatsapp): resolves the traveler
   receivedAt: string; // ISO with offset
   pnr?: string;
   tags: string[]; // for humans and evals only, not stored
@@ -94,6 +108,8 @@ type SeedExpenseLine = SeedLine & { sourceFileName: string; lineNo: number };
 // JSON imports widen string literals to `string`; the schema check on insert
 // is the real validation, so these casts only restore the literal types.
 const companies = companiesJson as SeedCompany[];
+const companyContacts = companyContactsJson as SeedContact[];
+const travelers = travelersJson as SeedTraveler[];
 const policies = [novaPolicy, galilPolicy, oranPolicy, bluePolicy, helixPolicy] as unknown as SeedPolicy[];
 const requests = requestsJson as unknown as SeedRequest[];
 const inventory = inventoryJson as unknown as SeedInventoryItem[];
@@ -104,6 +120,8 @@ const expenseLines = expenseLinesJson as SeedExpenseLine[];
 // Required sizes (spec.md §3.5). A mismatch means the data files were edited wrongly.
 const EXPECTED_COUNTS = {
   companies: 5,
+  companyContacts: 10,
+  travelers: 53,
   policies: 5,
   requests: 40,
   inventory: 120,
@@ -157,6 +175,8 @@ async function assertOnlySyntheticCompanies(ctx: MutationCtx) {
 function assertCounts() {
   const actual = {
     companies: companies.length,
+    companyContacts: companyContacts.length,
+    travelers: travelers.length,
     policies: policies.length,
     requests: requests.length,
     inventory: inventory.length,
@@ -227,12 +247,40 @@ export default internalMutation({
       await ctx.db.patch("companies", cid, { activePolicyId: policyId });
     }
 
-    // ---------- 4. travel requests (status: received, not processed yet) ----------
+    // ---------- 4. company contacts (email domains, office phones) ----------
+    for (const { companyCode, ...contact } of companyContacts) {
+      await ctx.db.insert("company_contacts", {
+        ...contact,
+        companyId: companyId(companyCode, `contact ${contact.value}`),
+      });
+    }
+
+    // ---------- 5. travelers (no passport or card data, spec.md §6.2) ----------
+    // Senders are looked up by email or phone; each must be unique across all companies.
+    const travelerBySender = new Map<string, { travelerId: Id<"travelers">; companyCode: string }>();
+    for (const { companyCode, ...traveler } of travelers) {
+      const travelerId = await ctx.db.insert("travelers", {
+        ...traveler,
+        companyId: companyId(companyCode, `traveler ${traveler.travelerRef}`),
+      });
+      for (const sender of [traveler.email, traveler.phone]) {
+        if (sender === undefined) continue;
+        if (travelerBySender.has(sender)) throw new Error(`Duplicate traveler email/phone ${sender}`);
+        travelerBySender.set(sender, { travelerId, companyCode });
+      }
+    }
+
+    // ---------- 6. travel requests (status: received, not processed yet) ----------
     // The synthetic texts hold no card, passport or ID numbers, so the scrubbed text
     // equals the source text and piiRemoved is empty.
     for (const r of requests) {
+      const sender = travelerBySender.get(r.from);
+      if (!sender || sender.companyCode !== r.companyCode) {
+        throw new Error(`Request ${r.id}: sender ${r.from} is not a traveler of ${r.companyCode}`);
+      }
       await ctx.db.insert("travel_requests", {
         companyId: companyId(r.companyCode, `request ${r.id}`),
+        travelerId: sender.travelerId,
         channel: r.channel,
         sourceRef: r.id,
         receivedAt: parseIsoToMs(r.receivedAt, `request ${r.id}`),
@@ -244,7 +292,7 @@ export default internalMutation({
       });
     }
 
-    // ---------- 5. flights & hotels catalog ----------
+    // ---------- 7. flights & hotels catalog ----------
     for (const { companyCode, ...item } of inventory) {
       await ctx.db.insert("flights_hotels", {
         ...item,
@@ -252,7 +300,7 @@ export default internalMutation({
       });
     }
 
-    // ---------- 6. reconciliation inputs (the matcher computes discrepancies) ----------
+    // ---------- 8. reconciliation inputs (the matcher computes discrepancies) ----------
     for (const { companyCode, ...line } of tripLines) {
       await ctx.db.insert("trip_lines", { ...line, companyId: companyId(companyCode, `trip ${line.pnr}`) });
     }
@@ -268,6 +316,8 @@ export default internalMutation({
 
     const inserted = {
       companies: companies.length,
+      company_contacts: companyContacts.length,
+      travelers: travelers.length,
       policies: policies.length,
       travel_requests: requests.length,
       flights_hotels: inventory.length,

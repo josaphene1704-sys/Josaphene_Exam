@@ -3,6 +3,7 @@
     "id": "REQ-01",
     "companyCode": "NOVA",
     "channel": "email",
+    "from": "yoav.levi@nova-cyber.co.il",
     "receivedAt": "2026-12-13T09:12+02:00",
     "tags": [
       "complete"
@@ -13,6 +14,7 @@
     "id": "REQ-02",
     "companyCode": "NOVA",
     "channel": "whatsapp",
+    "from": "+972505550111",
     "receivedAt": "2026-12-14T22:47+02:00",
     "tags": [
       "history_ref",
@@ -24,6 +26,7 @@
     "id": "REQ-03",
     "companyCode": "NOVA",
     "channel": "email",
+    "from": "michal.avraham@nova-cyber.co.il",
     "receivedAt": "2026-12-15T11:30+02:00",
     "tags": [
       "complex",
@@ -35,6 +38,7 @@
     "id": "REQ-04",
     "companyCode": "NOVA",
     "channel": "whatsapp",
+    "from": "+972505550120",
     "receivedAt": "2026-12-18T14:05+02:00",
     "tags": [
       "partial",
@@ -47,6 +51,7 @@
     "id": "REQ-05",
     "companyCode": "NOVA",
     "channel": "email",
+    "from": "yoav.levi@nova-cyber.co.il",
     "receivedAt": "2026-12-21T08:40+02:00",
     "pnr": "K7QX2M",
     "tags": [
@@ -58,6 +63,7 @@
     "id": "REQ-06",
     "companyCode": "NOVA",
     "channel": "email",
+    "from": "daniel.rosen@nova-cyber.co.il",
     "receivedAt": "2026-12-23T16:10+02:00",
     "tags": [
       "english",
@@ -70,6 +76,7 @@
     "id": "REQ-07",
     "companyCode": "NOVA",
     "channel": "whatsapp",
+    "from": "+972505550120",
     "receivedAt": "2026-12-26T23:15+02:00",
     "pnr": "RT4BN8",
     "tags": [
@@ -82,6 +89,7 @@
     "id": "REQ-08",
     "companyCode": "NOVA",
     "channel": "email",
+    "from": "rotem.peretz@nova-cyber.co.il",
     "receivedAt": "2026-12-27T10:02+02:00",
     "tags": [
       "typo",
@@ -93,6 +101,7 @@
     "id": "REQ-09",
     "companyCode": "GALIL",
     "channel": "email",
+    "from": "avi.biton@galil-metals.co.il",
     "receivedAt": "2026-12-13T07:20+02:00",
     "tags": [
       "complete",
@@ -105,6 +114,7 @@
     "id": "REQ-10",
     "companyCode": "GALIL",
     "channel": "whatsapp",
+    "from": "+972525550211",
     "receivedAt": "2026-12-14T12:00+02:00",
     "tags": [
       "partial"
@@ -115,6 +125,7 @@
     "id": "REQ-11",
     "companyCode": "GALIL",
     "channel": "email",
+    "from": "ronen.azulay@galil-metals.co.il",
     "receivedAt": "2026-12-15T13:45+02:00",
     "tags": [
       "complete"
@@ -125,6 +136,7 @@
     "id": "REQ-12",
     "companyCode": "GALIL",
     "channel": "email",
+    "from": "yossi.hadad@galil-metals.co.il",
     "receivedAt": "2026-12-16T18:30+02:00",
     "tags": [
       "vague",
@@ -137,6 +149,7 @@
     "id": "REQ-13",
     "companyCode": "GALIL",
     "channel": "whatsapp",
+    "from": "+972525550226",
     "receivedAt": "2026-12-17T09:15+02:00",
     "tags": [
       "history_ref",
@@ -148,6 +161,7 @@
     "id": "REQ-14",
     "companyCode": "GALIL",
     "channel": "email",
+    "from": "shai.gabay@galil-metals.co.il",
     "receivedAt": "2026-12-20T15:00+02:00",
     "tags": [
       "complex"
@@ -158,6 +172,7 @@
     "id": "REQ-15",
     "companyCode": "GALIL",
     "channel": "whatsapp",
+    "from": "+972525550230",
     "receivedAt": "2026-12-25T06:50+02:00",
     "pnr": "GL5T9P",
     "tags": [
@@ -170,6 +185,7 @@
     "id": "REQ-16",
     "companyCode": "GALIL",
     "channel": "email",
+    "from": "david.ohayon@galil-metals.co.il",
     "receivedAt": "2026-12-21T10:20+02:00",
     "tags": [
       "complete",
@@ -181,6 +197,7 @@
     "id": "REQ-17",
     "companyCode": "ORAN",
     "channel": "email",
+    "from": "sarah.klein@oran-advisory.co.il",
     "receivedAt": "2026-12-13T10:00+02:00",
     "tags": [
       "english",
@@ -192,6 +209,7 @@
     "id": "REQ-18",
     "companyCode": "ORAN",
     "channel": "email",
+    "from": "inbal.shapira@oran-advisory.co.il",
     "receivedAt": "2026-12-14T19:40+02:00",
     "tags": [
       "complete",
@@ -203,6 +221,7 @@
     "id": "REQ-19",
     "companyCode": "ORAN",
     "channel": "whatsapp",
+    "from": "+972545550316",
     "receivedAt": "2026-12-15T08:05+02:00",
     "tags": [
       "partial"
@@ -213,6 +232,7 @@
     "id": "REQ-20",
     "companyCode": "ORAN",
     "channel": "email",
+    "from": "inbal.shapira@oran-advisory.co.il",
     "receivedAt": "2026-12-16T14:30+02:00",
     "pnr": "OR8MZ3",
     "tags": [
@@ -224,6 +244,7 @@
     "id": "REQ-21",
     "companyCode": "ORAN",
     "channel": "whatsapp",
+    "from": "+972545550318",
     "receivedAt": "2026-12-19T21:30+02:00",
     "tags": [
       "vague",
@@ -235,6 +256,7 @@
     "id": "REQ-22",
     "companyCode": "ORAN",
     "channel": "email",
+    "from": "inbal.shapira@oran-advisory.co.il",
     "receivedAt": "2026-12-24T11:11+02:00",
     "tags": [
       "complex",
@@ -246,6 +268,7 @@
     "id": "REQ-23",
     "companyCode": "ORAN",
     "channel": "email",
+    "from": "yael.regev@oran-advisory.co.il",
     "receivedAt": "2026-12-27T09:30+02:00",
     "tags": [
       "history_ref"
@@ -256,6 +279,7 @@
     "id": "REQ-24",
     "companyCode": "ORAN",
     "channel": "whatsapp",
+    "from": "+972545550323",
     "receivedAt": "2026-12-17T23:55+02:00",
     "tags": [
       "english",
@@ -269,6 +293,7 @@
     "id": "REQ-25",
     "companyCode": "BLUE",
     "channel": "email",
+    "from": "tom.becker@bluepine.io",
     "receivedAt": "2026-12-13T12:40+02:00",
     "tags": [
       "english",
@@ -280,6 +305,7 @@
     "id": "REQ-26",
     "companyCode": "BLUE",
     "channel": "whatsapp",
+    "from": "+972585550415",
     "receivedAt": "2026-12-14T17:55+02:00",
     "tags": [
       "complete",
@@ -291,6 +317,7 @@
     "id": "REQ-27",
     "companyCode": "BLUE",
     "channel": "email",
+    "from": "ryan.cole@bluepine.io",
     "receivedAt": "2026-12-15T20:15+02:00",
     "tags": [
       "english",
@@ -304,6 +331,7 @@
     "id": "REQ-28",
     "companyCode": "BLUE",
     "channel": "email",
+    "from": "liat.golan@bluepine.io",
     "receivedAt": "2026-12-16T10:45+02:00",
     "tags": [
       "complex"
@@ -314,6 +342,7 @@
     "id": "REQ-29",
     "companyCode": "BLUE",
     "channel": "whatsapp",
+    "from": "+972585550420",
     "receivedAt": "2026-12-18T10:30+02:00",
     "pnr": "BP2W7K",
     "tags": [
@@ -327,6 +356,7 @@
     "id": "REQ-30",
     "companyCode": "BLUE",
     "channel": "email",
+    "from": "asaf.karmi@bluepine.io",
     "receivedAt": "2026-12-21T13:00+02:00",
     "tags": [
       "complete"
@@ -337,6 +367,7 @@
     "id": "REQ-31",
     "companyCode": "BLUE",
     "channel": "email",
+    "from": "mark.ellis@bluepine.io",
     "receivedAt": "2026-12-22T09:50+02:00",
     "tags": [
       "english",
@@ -348,6 +379,7 @@
     "id": "REQ-32",
     "companyCode": "BLUE",
     "channel": "whatsapp",
+    "from": "+972585550433",
     "receivedAt": "2026-12-27T02:10+02:00",
     "pnr": "BP9Q4D",
     "tags": [
@@ -360,6 +392,7 @@
     "id": "REQ-33",
     "companyCode": "HELIX",
     "channel": "email",
+    "from": "noa.friedman@helix-biomed.co.il",
     "receivedAt": "2026-12-13T14:20+02:00",
     "tags": [
       "complete"
@@ -370,6 +403,7 @@
     "id": "REQ-34",
     "companyCode": "HELIX",
     "channel": "whatsapp",
+    "from": "+972535550512",
     "receivedAt": "2026-12-14T06:30+02:00",
     "tags": [
       "vague",
@@ -382,6 +416,7 @@
     "id": "REQ-35",
     "companyCode": "HELIX",
     "channel": "email",
+    "from": "amit.sagi@helix-biomed.co.il",
     "receivedAt": "2026-12-15T16:00+02:00",
     "tags": [
       "complex",
@@ -393,6 +428,7 @@
     "id": "REQ-36",
     "companyCode": "HELIX",
     "channel": "email",
+    "from": "laura.chen@helix-biomed.co.il",
     "receivedAt": "2026-12-16T11:30+02:00",
     "tags": [
       "english",
@@ -404,6 +440,7 @@
     "id": "REQ-37",
     "companyCode": "HELIX",
     "channel": "whatsapp",
+    "from": "+972535550523",
     "receivedAt": "2026-12-19T10:10+02:00",
     "pnr": "HX3KD8",
     "tags": [
@@ -416,6 +453,7 @@
     "id": "REQ-38",
     "companyCode": "HELIX",
     "channel": "email",
+    "from": "orit.zilber@helix-biomed.co.il",
     "receivedAt": "2026-12-21T09:00+02:00",
     "tags": [
       "typo",
@@ -427,6 +465,7 @@
     "id": "REQ-39",
     "companyCode": "HELIX",
     "channel": "email",
+    "from": "boaz.keren@helix-biomed.co.il",
     "receivedAt": "2026-12-23T18:20+02:00",
     "tags": [
       "vague",
@@ -439,6 +478,7 @@
     "id": "REQ-40",
     "companyCode": "HELIX",
     "channel": "whatsapp",
+    "from": "+972535550534",
     "receivedAt": "2026-12-24T15:45+02:00",
     "tags": [
       "multi_traveler",

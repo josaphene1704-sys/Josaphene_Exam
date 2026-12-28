@@ -142,11 +142,13 @@ export interface AmadeusAdapter {
   seed.ts                 Clears business tables and loads /data (npx convex run seed:default)
 /data                     Synthetic data, loaded only by convex/seed.ts
   companies.json          5 companies
+  company_contacts.json   Email domains and office phones (company identification)
+  travelers.json          53 travelers (TRV-xxxx, contact, preferences), no passport or card data
   policies/<code>.json    Source text + PolicyRules + citations, one file per company
-  requests.json           40 travel requests (email / WhatsApp), tagged by type
+  requests.json           40 travel requests (email / WhatsApp), with sender, tagged by type
   inventory.json          120 flights and hotels
   reconciliation/         trip_lines.json · invoices.json · expense_lines.json (Nov 2026)
-  expected/               Correct answers for evals (reconciliation.json)
+  expected/               Correct answers for evals (requests.json · reconciliation.json)
 /evals                    Eval runner + expected results
 /.github/workflows/ci.yml typecheck + lint + tests on every PR
 eslint.config.mjs         Convex rules + tenant rules (section 3.3)
