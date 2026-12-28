@@ -437,8 +437,7 @@ export default defineSchema({
     email: v.optional(v.string()),
     phone: v.optional(v.string()),
     preferences: v.optional(v.string()),
-  }).index("by_company", ["companyId"])
-    .index("by_company_ref", ["companyId", "travelerRef"])
+  }).index("by_company_ref", ["companyId", "travelerRef"]) // also serves "all travelers of a company"
     .index("by_phone", ["phone"]),    // WhatsApp identification → yields companyId
 
   travel_requests: defineTable({
