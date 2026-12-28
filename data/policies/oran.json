@@ -1,0 +1,116 @@
+{
+  "companyCode": "ORAN",
+  "version": 1,
+  "sourceFileName": "oran-travel-policy-2027.pdf",
+  "sourceText": "מדיניות נסיעות – אורן ושות׳ ייעוץ פיננסי (גרסה 2027)\n1. מחלקת ברירת המחדל היא פרימיום אקונומי. בטיסות שמשכן מעל 4 שעות מותרת מחלקת עסקים.\n2. טיסות ישירות בלבד. אין להזמין טיסות עם עצירת ביניים.\n3. תקרת מחיר לטיסה לכיוון, בכל מחלקה: 2,500 דולר.\n4. מלונות ברמת 4 עד 5 כוכבים. תקרה ללילה: לונדון 450 דולר, פריז 420 דולר, ציריך 450 דולר, ניו יורק 480 דולר, שאר הערים 350 דולר.\n5. חריגה של עד 15% מהתקרה מותרת בהודעה לשותף האחראי.\n6. יש להזמין לפחות 3 ימים מראש, למעט נסיעות דחופות ללקוח.\n7. חברות מועדפות: אל על, בריטיש איירווייז וסוויס. רשת מלונות מועדפת: Grand Halden.\n8. נסיעה בעלות כוללת מעל 6,000 דולר מחייבת אישור השותף המנהל.",
+  "rules": {
+    "defaultCabin": "premium_economy",
+    "businessAllowedAboveFlightHours": 4,
+    "maxFlightPrice": {
+      "amount": 2500,
+      "currency": "USD"
+    },
+    "hotelMaxNightly": [
+      {
+        "cityTier": "LON",
+        "max": {
+          "amount": 450,
+          "currency": "USD"
+        }
+      },
+      {
+        "cityTier": "PAR",
+        "max": {
+          "amount": 420,
+          "currency": "USD"
+        }
+      },
+      {
+        "cityTier": "ZRH",
+        "max": {
+          "amount": 450,
+          "currency": "USD"
+        }
+      },
+      {
+        "cityTier": "NYC",
+        "max": {
+          "amount": 480,
+          "currency": "USD"
+        }
+      },
+      {
+        "cityTier": "default",
+        "max": {
+          "amount": 350,
+          "currency": "USD"
+        }
+      }
+    ],
+    "hotelStars": {
+      "min": 4,
+      "max": 5
+    },
+    "flightRouting": "direct_only",
+    "minAdvanceBookingDays": 3,
+    "preferredAirlines": [
+      "LY",
+      "BA",
+      "LX"
+    ],
+    "preferredHotelChains": [
+      "Grand Halden"
+    ],
+    "approvalRequiredAbove": {
+      "amount": 6000,
+      "currency": "USD"
+    },
+    "softTolerancePercent": 15
+  },
+  "citations": [
+    {
+      "ruleKey": "defaultCabin",
+      "quote": "מחלקת ברירת המחדל היא פרימיום אקונומי."
+    },
+    {
+      "ruleKey": "businessAllowedAboveFlightHours",
+      "quote": "בטיסות שמשכן מעל 4 שעות מותרת מחלקת עסקים."
+    },
+    {
+      "ruleKey": "flightRouting",
+      "quote": "טיסות ישירות בלבד. אין להזמין טיסות עם עצירת ביניים."
+    },
+    {
+      "ruleKey": "maxFlightPrice",
+      "quote": "תקרת מחיר לטיסה לכיוון, בכל מחלקה: 2,500 דולר."
+    },
+    {
+      "ruleKey": "hotelStars",
+      "quote": "מלונות ברמת 4 עד 5 כוכבים."
+    },
+    {
+      "ruleKey": "hotelMaxNightly",
+      "quote": "תקרה ללילה: לונדון 450 דולר, פריז 420 דולר, ציריך 450 דולר, ניו יורק 480 דולר, שאר הערים 350 דולר."
+    },
+    {
+      "ruleKey": "softTolerancePercent",
+      "quote": "חריגה של עד 15% מהתקרה מותרת בהודעה לשותף האחראי."
+    },
+    {
+      "ruleKey": "minAdvanceBookingDays",
+      "quote": "יש להזמין לפחות 3 ימים מראש, למעט נסיעות דחופות ללקוח."
+    },
+    {
+      "ruleKey": "preferredAirlines",
+      "quote": "חברות מועדפות: אל על, בריטיש איירווייז וסוויס."
+    },
+    {
+      "ruleKey": "preferredHotelChains",
+      "quote": "רשת מלונות מועדפת: Grand Halden."
+    },
+    {
+      "ruleKey": "approvalRequiredAbove",
+      "quote": "נסיעה בעלות כוללת מעל 6,000 דולר מחייבת אישור השותף המנהל."
+    }
+  ]
+}

@@ -22,3 +22,8 @@ Thumbs.db
 
 # assignment materials (not for the public repo)
 *.pdf
+
+# AI agent skills installed by `npx convex dev` (regenerated locally)
+.agents/
+.claude/skills/
+skills-lock.json

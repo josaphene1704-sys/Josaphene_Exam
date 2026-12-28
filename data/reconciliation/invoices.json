@@ -1,0 +1,842 @@
+[
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0001",
+    "pnr": "ELHC67",
+    "ticketNumber": "220-2614200060",
+    "travelerRef": "TRV-NO37",
+    "serviceDate": "2026-11-06",
+    "amount": {
+      "amount": 2638,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-BER-TLV, LH"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0002",
+    "pnr": "Y4TBB7",
+    "ticketNumber": "220-2625330109",
+    "travelerRef": "TRV-NO28",
+    "serviceDate": "2026-11-27",
+    "amount": {
+      "amount": 3778,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-AMS-TLV, LH"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0003",
+    "pnr": "VJBMQW",
+    "ticketNumber": "HTL-225106",
+    "travelerRef": "TRV-NO20",
+    "serviceDate": "2026-11-27",
+    "amount": {
+      "amount": 980,
+      "currency": "ILS"
+    },
+    "description": "מלון Meridian Stays פרנקפורט, 2 לילות + דמי שינוי"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0004",
+    "pnr": "MF65RC",
+    "ticketNumber": "114-2678679854",
+    "travelerRef": "TRV-NO34",
+    "serviceDate": "2026-11-26",
+    "amount": {
+      "amount": 4201,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-BER-TLV, LY"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0005",
+    "pnr": "85QS9B",
+    "ticketNumber": "724-2643490042",
+    "travelerRef": "TRV-NO10",
+    "serviceDate": "2026-11-08",
+    "amount": {
+      "amount": 1869,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-LON-TLV, LX"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0006",
+    "pnr": "EWR3RW",
+    "ticketNumber": "HTL-951659",
+    "travelerRef": "TRV-NO13",
+    "serviceDate": "2026-11-19",
+    "amount": {
+      "amount": 1123,
+      "currency": "ILS"
+    },
+    "description": "מלון CityPoint לונדון, 3 לילות"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0007",
+    "pnr": "KGRCN5",
+    "ticketNumber": "125-2648525240",
+    "travelerRef": "TRV-NO17",
+    "serviceDate": "2026-11-09",
+    "amount": {
+      "amount": 2981,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-FRA-TLV, BA"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0008",
+    "pnr": "B6Q5JA",
+    "ticketNumber": "220-2696447260",
+    "travelerRef": "TRV-NO29",
+    "serviceDate": "2026-11-02",
+    "amount": {
+      "amount": 7683,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-NYC-TLV, LH"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0009",
+    "pnr": "ATKS9W",
+    "ticketNumber": "HTL-774024",
+    "travelerRef": "TRV-NO30",
+    "serviceDate": "2026-11-06",
+    "amount": {
+      "amount": 1740,
+      "currency": "ILS"
+    },
+    "description": "מלון Meridian Stays אמסטרדם, 3 לילות"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0010",
+    "pnr": "KG35Z9",
+    "ticketNumber": "114-2693067345",
+    "travelerRef": "TRV-NO11",
+    "serviceDate": "2026-11-18",
+    "amount": {
+      "amount": 2850,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-BER-TLV, LY"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0011",
+    "pnr": "KG35Z9",
+    "ticketNumber": "114-2693067345",
+    "travelerRef": "TRV-NO11",
+    "serviceDate": "2026-11-18",
+    "amount": {
+      "amount": 2850,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-BER-TLV, LY"
+  },
+  {
+    "companyCode": "NOVA",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0012",
+    "pnr": "7UAS9Q",
+    "ticketNumber": "724-2672472124",
+    "travelerRef": "TRV-NO40",
+    "serviceDate": "2026-11-06",
+    "amount": {
+      "amount": 6960,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-NYC-TLV, LX"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0013",
+    "pnr": "SU8W99",
+    "ticketNumber": "724-2686010086",
+    "travelerRef": "TRV-GA38",
+    "serviceDate": "2026-11-11",
+    "amount": {
+      "amount": 1658,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-MUC-TLV, LX"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0014",
+    "pnr": "DBCHVH",
+    "ticketNumber": "125-2696064993",
+    "travelerRef": "TRV-GA11",
+    "serviceDate": "2026-11-27",
+    "amount": {
+      "amount": 3485,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-ZRH-TLV, BA"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0015",
+    "pnr": "ZD6MGR",
+    "ticketNumber": "HTL-979376",
+    "travelerRef": "TRV-GA10",
+    "serviceDate": "2026-11-11",
+    "amount": {
+      "amount": 1560,
+      "currency": "ILS"
+    },
+    "description": "מלון Grand Halden ציריך, 3 לילות"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0016",
+    "pnr": "MRHMV9",
+    "ticketNumber": "220-2652988355",
+    "travelerRef": "TRV-GA37",
+    "serviceDate": "2026-11-15",
+    "amount": {
+      "amount": 2658,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-FRA-TLV, LH"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0017",
+    "pnr": "326W3V",
+    "ticketNumber": "220-2662459811",
+    "travelerRef": "TRV-GA40",
+    "serviceDate": "2026-11-26",
+    "amount": {
+      "amount": 4114,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-BER-TLV, LH"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0018",
+    "pnr": "EYL96G",
+    "ticketNumber": "HTL-413737",
+    "travelerRef": "TRV-GA30",
+    "serviceDate": "2026-11-04",
+    "amount": {
+      "amount": 1860,
+      "currency": "ILS"
+    },
+    "description": "מלון Grand Halden ברלין, 4 לילות"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0019",
+    "pnr": "WJSCJQ",
+    "ticketNumber": "125-2611836825",
+    "travelerRef": "TRV-GA26",
+    "serviceDate": "2026-11-03",
+    "amount": {
+      "amount": 3288,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-FRA-TLV, BA"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0020",
+    "pnr": "FX8GV3",
+    "ticketNumber": "724-2628635335",
+    "travelerRef": "TRV-GA21",
+    "serviceDate": "2026-11-08",
+    "amount": {
+      "amount": 2763,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-MUC-TLV, LX"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0021",
+    "pnr": "NXD7H2",
+    "ticketNumber": "HTL-202315",
+    "travelerRef": "TRV-GA16",
+    "serviceDate": "2026-11-16",
+    "amount": {
+      "amount": 1210,
+      "currency": "ILS"
+    },
+    "description": "מלון Meridian Stays פרנקפורט, 4 לילות"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0022",
+    "pnr": "3CZ9H5",
+    "ticketNumber": "724-2689542491",
+    "travelerRef": "TRV-GA16",
+    "serviceDate": "2026-11-10",
+    "amount": {
+      "amount": 3247,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-BER-TLV, LX"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0023",
+    "pnr": "PFSVYM",
+    "ticketNumber": "220-2622761179",
+    "travelerRef": "TRV-GA11",
+    "serviceDate": "2026-11-17",
+    "amount": {
+      "amount": 4226,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-MUC-TLV, LH"
+  },
+  {
+    "companyCode": "GALIL",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0024",
+    "pnr": "24D8VW",
+    "ticketNumber": "724-2686835253",
+    "travelerRef": "TRV-GA16",
+    "serviceDate": "2026-11-23",
+    "amount": {
+      "amount": 2016,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-ZRH-TLV, LX"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0025",
+    "pnr": "M97SDZ",
+    "ticketNumber": "220-2639400636",
+    "travelerRef": "TRV-OR28",
+    "serviceDate": "2026-11-18",
+    "amount": {
+      "amount": 8530,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-NYC-TLV, LH"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0026",
+    "pnr": "86KQ2F",
+    "ticketNumber": "724-2663223385",
+    "travelerRef": "TRV-OR30",
+    "serviceDate": "2026-11-09",
+    "amount": {
+      "amount": 1708,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-LON-TLV, LX"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0027",
+    "pnr": "86KQ2F",
+    "ticketNumber": "724-2663223385",
+    "travelerRef": "TRV-OR30",
+    "serviceDate": "2026-11-09",
+    "amount": {
+      "amount": 1708,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-LON-TLV, LX"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0028",
+    "pnr": "3RZ93Z",
+    "ticketNumber": "HTL-156579",
+    "travelerRef": "TRV-OR16",
+    "serviceDate": "2026-11-23",
+    "amount": {
+      "amount": 1970,
+      "currency": "ILS"
+    },
+    "description": "מלון Meridian Stays ניו יורק, 3 לילות"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0029",
+    "pnr": "ALPMM7",
+    "ticketNumber": "125-2640466772",
+    "travelerRef": "TRV-OR26",
+    "serviceDate": "2026-11-13",
+    "amount": {
+      "amount": 6894,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-NYC-TLV, BA"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0030",
+    "pnr": "WG4HDN",
+    "ticketNumber": "724-2647788385",
+    "travelerRef": "TRV-OR15",
+    "serviceDate": "2026-11-12",
+    "amount": {
+      "amount": 2530,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-PAR-TLV, LX"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0031",
+    "pnr": "5HTMDT",
+    "ticketNumber": "HTL-427788",
+    "travelerRef": "TRV-OR37",
+    "serviceDate": "2026-11-16",
+    "amount": {
+      "amount": 1250,
+      "currency": "ILS"
+    },
+    "description": "מלון Grand Halden לונדון, 2 לילות"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0032",
+    "pnr": "KGYTSR",
+    "ticketNumber": "114-2627949660",
+    "travelerRef": "TRV-OR20",
+    "serviceDate": "2026-11-19",
+    "amount": {
+      "amount": 5416,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-NYC-TLV, LY"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0033",
+    "pnr": "WMQBYJ",
+    "ticketNumber": "724-2687550891",
+    "travelerRef": "TRV-OR23",
+    "serviceDate": "2026-11-27",
+    "amount": {
+      "amount": 1735,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-ZRH-TLV, LX"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0034",
+    "pnr": "ABCZSX",
+    "ticketNumber": "HTL-222108",
+    "travelerRef": "TRV-OR12",
+    "serviceDate": "2026-11-10",
+    "amount": {
+      "amount": 1580,
+      "currency": "ILS"
+    },
+    "description": "מלון Grand Halden ניו יורק, 3 לילות"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0035",
+    "pnr": "G7VBTJ",
+    "ticketNumber": "125-2618672758",
+    "travelerRef": "TRV-OR29",
+    "serviceDate": "2026-11-22",
+    "amount": {
+      "amount": 5670,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-NYC-TLV, BA"
+  },
+  {
+    "companyCode": "ORAN",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0036",
+    "pnr": "GC65QY",
+    "ticketNumber": "016-2644465736",
+    "travelerRef": "TRV-OR18",
+    "serviceDate": "2026-11-07",
+    "amount": {
+      "amount": 8090,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-NYC-TLV, UA"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0037",
+    "pnr": "XXRSJE",
+    "ticketNumber": "220-2679378180",
+    "travelerRef": "TRV-BL11",
+    "serviceDate": "2026-11-25",
+    "amount": {
+      "amount": 2226,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-AMS-TLV, LH"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0038",
+    "pnr": "HX4YDQ",
+    "ticketNumber": "114-2691385523",
+    "travelerRef": "TRV-BL25",
+    "serviceDate": "2026-11-06",
+    "amount": {
+      "amount": 2745,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-BER-TLV, LY"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0039",
+    "pnr": "E85BXY",
+    "ticketNumber": "HTL-432335",
+    "travelerRef": "TRV-BL34",
+    "serviceDate": "2026-11-02",
+    "amount": {
+      "amount": 3240,
+      "currency": "ILS"
+    },
+    "description": "מלון Grand Halden ניו יורק, 4 לילות"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0040",
+    "pnr": "3ARJJ3",
+    "ticketNumber": "125-2666545582",
+    "travelerRef": "TRV-BL38",
+    "serviceDate": "2026-11-19",
+    "amount": {
+      "amount": 2858,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-MUC-TLV, BA"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0041",
+    "pnr": "8B9X2T",
+    "ticketNumber": "114-2683979995",
+    "travelerRef": "TRV-BL19",
+    "serviceDate": "2026-11-26",
+    "amount": {
+      "amount": 7106,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-BOS-TLV, LY"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0042",
+    "pnr": "9XEH6K",
+    "ticketNumber": "HTL-809627",
+    "travelerRef": "TRV-BL17",
+    "serviceDate": "2026-11-11",
+    "amount": {
+      "amount": 920,
+      "currency": "ILS"
+    },
+    "description": "מלון Meridian Stays מינכן, 3 לילות"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0043",
+    "pnr": "34DCF9",
+    "ticketNumber": "724-2622342929",
+    "travelerRef": "TRV-BL26",
+    "serviceDate": "2026-11-19",
+    "amount": {
+      "amount": 2472,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-BER-TLV, LX"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0044",
+    "pnr": "4T83RC",
+    "ticketNumber": "724-2679449265",
+    "travelerRef": "TRV-BL33",
+    "serviceDate": "2026-11-19",
+    "amount": {
+      "amount": 9090,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-BOS-TLV, LX"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0045",
+    "pnr": "XB827E",
+    "ticketNumber": "HTL-473491",
+    "travelerRef": "TRV-BL20",
+    "serviceDate": "2026-11-15",
+    "amount": {
+      "amount": 2280,
+      "currency": "ILS"
+    },
+    "description": "מלון Grand Halden מינכן, 4 לילות"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0046",
+    "pnr": "7JDULQ",
+    "ticketNumber": "114-2692457457",
+    "travelerRef": "TRV-BL26",
+    "serviceDate": "2026-11-23",
+    "amount": {
+      "amount": 4186,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-MUC-TLV, LY"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0047",
+    "pnr": "5H72U8",
+    "ticketNumber": "125-2658980827",
+    "travelerRef": "TRV-BL35",
+    "serviceDate": "2026-11-13",
+    "amount": {
+      "amount": 4242,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-BER-TLV, BA"
+  },
+  {
+    "companyCode": "BLUE",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0048",
+    "pnr": "5H72U8",
+    "ticketNumber": "125-2658980827",
+    "travelerRef": "TRV-BL35",
+    "serviceDate": "2026-11-13",
+    "amount": {
+      "amount": 4242,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-BER-TLV, BA"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0049",
+    "pnr": "JMZ5MV",
+    "ticketNumber": "220-2653824301",
+    "travelerRef": "TRV-HE23",
+    "serviceDate": "2026-11-24",
+    "amount": {
+      "amount": 2481,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-LON-TLV, LH"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0050",
+    "pnr": "2XSURX",
+    "ticketNumber": "114-2630203544",
+    "travelerRef": "TRV-HE34",
+    "serviceDate": "2026-11-27",
+    "amount": {
+      "amount": 4146,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-ZRH-TLV, LY"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0051",
+    "pnr": "8SSX2N",
+    "ticketNumber": "HTL-540094",
+    "travelerRef": "TRV-HE38",
+    "serviceDate": "2026-11-07",
+    "amount": {
+      "amount": 1710,
+      "currency": "ILS"
+    },
+    "description": "מלון Meridian Stays לונדון, 3 לילות"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0052",
+    "pnr": "MN2K54",
+    "ticketNumber": "114-2629828240",
+    "travelerRef": "TRV-HE31",
+    "serviceDate": "2026-11-24",
+    "amount": {
+      "amount": 6819,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-BOS-TLV, LY"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0053",
+    "pnr": "SH7DD7",
+    "ticketNumber": "220-2675686114",
+    "travelerRef": "TRV-HE19",
+    "serviceDate": "2026-11-18",
+    "amount": {
+      "amount": 2600,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-LON-TLV, LH"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0054",
+    "pnr": "6QXE86",
+    "ticketNumber": "HTL-954419",
+    "travelerRef": "TRV-HE34",
+    "serviceDate": "2026-11-15",
+    "amount": {
+      "amount": 1010,
+      "currency": "ILS"
+    },
+    "description": "מלון Grand Halden פריז, 2 לילות"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0055",
+    "pnr": "HXF9TY",
+    "ticketNumber": "114-2676026155",
+    "travelerRef": "TRV-HE29",
+    "serviceDate": "2026-11-07",
+    "amount": {
+      "amount": 3250,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-ZRH-TLV, LY"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0056",
+    "pnr": "5XJKN7",
+    "ticketNumber": "220-2669314432",
+    "travelerRef": "TRV-HE12",
+    "serviceDate": "2026-11-25",
+    "amount": {
+      "amount": 3471,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-LON-TLV, LH"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0057",
+    "pnr": "6RCSMP",
+    "ticketNumber": "HTL-732502",
+    "travelerRef": "TRV-HE34",
+    "serviceDate": "2026-11-12",
+    "amount": {
+      "amount": 1110,
+      "currency": "ILS"
+    },
+    "description": "מלון Grand Halden בוסטון, 2 לילות"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0058",
+    "pnr": "YB6AF9",
+    "ticketNumber": "724-2637871567",
+    "travelerRef": "TRV-HE20",
+    "serviceDate": "2026-11-12",
+    "amount": {
+      "amount": 3639,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-ZRH-TLV, LX"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0059",
+    "pnr": "XBN4FY",
+    "ticketNumber": "114-2633205261",
+    "travelerRef": "TRV-HE10",
+    "serviceDate": "2026-11-07",
+    "amount": {
+      "amount": 4994,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-BOS-TLV, LY"
+  },
+  {
+    "companyCode": "HELIX",
+    "period": "2026-11",
+    "invoiceNumber": "PR-2611-0060",
+    "pnr": "3XUKP3",
+    "ticketNumber": "220-2678685944",
+    "travelerRef": "TRV-HE31",
+    "serviceDate": "2026-11-26",
+    "amount": {
+      "amount": 2208,
+      "currency": "ILS"
+    },
+    "description": "כרטיס טיסה TLV-PAR-TLV, LH"
+  }
+]

@@ -1,0 +1,2495 @@
+[
+  {
+    "kind": "flight",
+    "externalRef": "FL-LON-01",
+    "airline": "LY",
+    "flightNumber": "LY 101",
+    "origin": "TLV",
+    "destination": "LON",
+    "departAt": "2027-01-11T06:30+02:00",
+    "arriveAt": "2027-01-11T10:00+00:00",
+    "durationHours": 5.5,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 435,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-LON-02",
+    "airline": "A3",
+    "flightNumber": "A3 401 / A3 601",
+    "origin": "TLV",
+    "destination": "LON",
+    "departAt": "2027-01-11T05:10+02:00",
+    "arriveAt": "2027-01-11T12:10+00:00",
+    "durationHours": 9,
+    "stops": 1,
+    "connectionAirport": "ATH",
+    "layoverHours": 2.5,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 298,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-LON-03",
+    "airline": "BA",
+    "flightNumber": "BA 102",
+    "origin": "TLV",
+    "destination": "LON",
+    "departAt": "2027-01-18T09:45+02:00",
+    "arriveAt": "2027-01-18T13:15+00:00",
+    "durationHours": 5.5,
+    "stops": 0,
+    "cabin": "premium_economy",
+    "fareName": "Premium Economy Flex",
+    "price": {
+      "amount": 788,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Premium Economy Flex: שינוי ללא עלות עד שעתיים לפני ההמראה (הפרש מחיר בלבד). ביטול בהחזר מלא עד 24 שעות לפני ההמראה; לאחר מכן דמי ביטול של 200 דולר. כולל 2 מזוודות של 23 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-LON-04",
+    "airline": "LY",
+    "flightNumber": "LY 103",
+    "origin": "TLV",
+    "destination": "LON",
+    "departAt": "2027-01-18T13:20+02:00",
+    "arriveAt": "2027-01-18T16:50+00:00",
+    "durationHours": 5.5,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 1277,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-LON-05",
+    "airline": "LY",
+    "flightNumber": "LY 104",
+    "origin": "LON",
+    "destination": "TLV",
+    "departAt": "2027-01-14T18:40+00:00",
+    "arriveAt": "2027-01-15T01:40+02:00",
+    "durationHours": 5,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 428,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-LON-06",
+    "airline": "A3",
+    "flightNumber": "A3 405 / A3 605",
+    "origin": "LON",
+    "destination": "TLV",
+    "departAt": "2027-01-14T11:15+00:00",
+    "arriveAt": "2027-01-14T21:45+02:00",
+    "durationHours": 8.5,
+    "stops": 1,
+    "connectionAirport": "ATH",
+    "layoverHours": 2.5,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 292,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-LON-07",
+    "airline": "BA",
+    "flightNumber": "BA 105",
+    "origin": "LON",
+    "destination": "TLV",
+    "departAt": "2027-01-21T15:30+00:00",
+    "arriveAt": "2027-01-21T22:30+02:00",
+    "durationHours": 5,
+    "stops": 0,
+    "cabin": "premium_economy",
+    "fareName": "Premium Economy Flex",
+    "price": {
+      "amount": 799,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Premium Economy Flex: שינוי ללא עלות עד שעתיים לפני ההמראה (הפרש מחיר בלבד). ביטול בהחזר מלא עד 24 שעות לפני ההמראה; לאחר מכן דמי ביטול של 200 דולר. כולל 2 מזוודות של 23 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-LON-08",
+    "airline": "LY",
+    "flightNumber": "LY 106",
+    "origin": "LON",
+    "destination": "TLV",
+    "departAt": "2027-01-21T21:10+00:00",
+    "arriveAt": "2027-01-22T04:10+02:00",
+    "durationHours": 5,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 1301,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-FRA-01",
+    "airline": "LY",
+    "flightNumber": "LY 107",
+    "origin": "TLV",
+    "destination": "FRA",
+    "departAt": "2027-01-05T06:30+02:00",
+    "arriveAt": "2027-01-05T10:00+01:00",
+    "durationHours": 4.5,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 351,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-FRA-02",
+    "airline": "A3",
+    "flightNumber": "A3 411 / A3 611",
+    "origin": "TLV",
+    "destination": "FRA",
+    "departAt": "2027-01-05T05:10+02:00",
+    "arriveAt": "2027-01-05T11:28+01:00",
+    "durationHours": 7.3,
+    "stops": 1,
+    "connectionAirport": "ATH",
+    "layoverHours": 1.8,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 233,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-FRA-03",
+    "airline": "LH",
+    "flightNumber": "LH 108",
+    "origin": "TLV",
+    "destination": "FRA",
+    "departAt": "2027-01-12T09:45+02:00",
+    "arriveAt": "2027-01-12T13:15+01:00",
+    "durationHours": 4.5,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Flex",
+    "price": {
+      "amount": 483,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Flex: שינוי ללא עלות עד 3 שעות לפני ההמראה (הפרש מחיר בלבד). ביטול עד 24 שעות לפני ההמראה בהחזר מלא; פחות מ-24 שעות לפני ההמראה: דמי ביטול של 150 דולר. אי-הופעה: דמי ביטול של 250 דולר והיתרה מוחזרת."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-FRA-04",
+    "airline": "LY",
+    "flightNumber": "LY 109",
+    "origin": "TLV",
+    "destination": "FRA",
+    "departAt": "2027-01-12T13:20+02:00",
+    "arriveAt": "2027-01-12T16:50+01:00",
+    "durationHours": 4.5,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 1063,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-FRA-05",
+    "airline": "LY",
+    "flightNumber": "LY 110",
+    "origin": "FRA",
+    "destination": "TLV",
+    "departAt": "2027-01-07T18:40+01:00",
+    "arriveAt": "2027-01-07T23:52+02:00",
+    "durationHours": 4.2,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 356,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-FRA-06",
+    "airline": "A3",
+    "flightNumber": "A3 415 / A3 615",
+    "origin": "FRA",
+    "destination": "TLV",
+    "departAt": "2027-01-07T11:15+01:00",
+    "arriveAt": "2027-01-07T19:15+02:00",
+    "durationHours": 7,
+    "stops": 1,
+    "connectionAirport": "ATH",
+    "layoverHours": 1.8,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 243,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-FRA-07",
+    "airline": "LH",
+    "flightNumber": "LH 111",
+    "origin": "FRA",
+    "destination": "TLV",
+    "departAt": "2027-01-14T15:30+01:00",
+    "arriveAt": "2027-01-14T20:42+02:00",
+    "durationHours": 4.2,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Flex",
+    "price": {
+      "amount": 503,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Flex: שינוי ללא עלות עד 3 שעות לפני ההמראה (הפרש מחיר בלבד). ביטול עד 24 שעות לפני ההמראה בהחזר מלא; פחות מ-24 שעות לפני ההמראה: דמי ביטול של 150 דולר. אי-הופעה: דמי ביטול של 250 דולר והיתרה מוחזרת."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-FRA-08",
+    "airline": "LY",
+    "flightNumber": "LY 112",
+    "origin": "FRA",
+    "destination": "TLV",
+    "departAt": "2027-01-14T21:10+01:00",
+    "arriveAt": "2027-01-15T02:22+02:00",
+    "durationHours": 4.2,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 1003,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-BER-01",
+    "airline": "LY",
+    "flightNumber": "LY 113",
+    "origin": "TLV",
+    "destination": "BER",
+    "departAt": "2027-01-12T06:30+02:00",
+    "arriveAt": "2027-01-12T09:42+01:00",
+    "durationHours": 4.2,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 286,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-BER-02",
+    "airline": "LH",
+    "flightNumber": "LH 421 / LH 621",
+    "origin": "TLV",
+    "destination": "BER",
+    "departAt": "2027-01-12T05:10+02:00",
+    "arriveAt": "2027-01-12T10:52+01:00",
+    "durationHours": 6.7,
+    "stops": 1,
+    "connectionAirport": "MUC",
+    "layoverHours": 1.5,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 200,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-BER-03",
+    "airline": "6H",
+    "flightNumber": "6H 114",
+    "origin": "TLV",
+    "destination": "BER",
+    "departAt": "2027-01-19T09:45+02:00",
+    "arriveAt": "2027-01-19T12:57+01:00",
+    "durationHours": 4.2,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Basic",
+    "price": {
+      "amount": 154,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 60,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Basic (לואו-קוסט): כבודת יד קטנה מתחת למושב בלבד; טרולי בתוספת 35 דולר ומזוודה בתוספת 45 דולר לכיוון. שינוי תאריך עד 7 ימים לפני הטיסה בתוספת 60 דולר לנוסע לכיוון ובתוספת הפרש מחיר. אין ביטול ואין החזר."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-BER-04",
+    "airline": "LY",
+    "flightNumber": "LY 115",
+    "origin": "TLV",
+    "destination": "BER",
+    "departAt": "2027-01-19T13:20+02:00",
+    "arriveAt": "2027-01-19T16:32+01:00",
+    "durationHours": 4.2,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 882,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-BER-05",
+    "airline": "LY",
+    "flightNumber": "LY 116",
+    "origin": "BER",
+    "destination": "TLV",
+    "departAt": "2027-01-14T18:40+01:00",
+    "arriveAt": "2027-01-14T23:34+02:00",
+    "durationHours": 3.9,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 290,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-BER-06",
+    "airline": "LH",
+    "flightNumber": "LH 425 / LH 625",
+    "origin": "BER",
+    "destination": "TLV",
+    "departAt": "2027-01-14T11:15+01:00",
+    "arriveAt": "2027-01-14T18:39+02:00",
+    "durationHours": 6.4,
+    "stops": 1,
+    "connectionAirport": "MUC",
+    "layoverHours": 1.5,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 208,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-BER-07",
+    "airline": "6H",
+    "flightNumber": "6H 117",
+    "origin": "BER",
+    "destination": "TLV",
+    "departAt": "2027-01-21T15:30+01:00",
+    "arriveAt": "2027-01-21T20:24+02:00",
+    "durationHours": 3.9,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Basic",
+    "price": {
+      "amount": 153,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 60,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Basic (לואו-קוסט): כבודת יד קטנה מתחת למושב בלבד; טרולי בתוספת 35 דולר ומזוודה בתוספת 45 דולר לכיוון. שינוי תאריך עד 7 ימים לפני הטיסה בתוספת 60 דולר לנוסע לכיוון ובתוספת הפרש מחיר. אין ביטול ואין החזר."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-BER-08",
+    "airline": "LY",
+    "flightNumber": "LY 118",
+    "origin": "BER",
+    "destination": "TLV",
+    "departAt": "2027-01-21T21:10+01:00",
+    "arriveAt": "2027-01-22T02:04+02:00",
+    "durationHours": 3.9,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 837,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-PAR-01",
+    "airline": "LY",
+    "flightNumber": "LY 119",
+    "origin": "TLV",
+    "destination": "PAR",
+    "departAt": "2027-01-17T06:30+02:00",
+    "arriveAt": "2027-01-17T10:30+01:00",
+    "durationHours": 5,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 417,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-PAR-02",
+    "airline": "A3",
+    "flightNumber": "A3 431 / A3 631",
+    "origin": "TLV",
+    "destination": "PAR",
+    "departAt": "2027-01-17T05:10+02:00",
+    "arriveAt": "2027-01-17T13:40+01:00",
+    "durationHours": 9.5,
+    "stops": 1,
+    "connectionAirport": "ATH",
+    "layoverHours": 3.5,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 279,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-PAR-03",
+    "airline": "AF",
+    "flightNumber": "AF 120",
+    "origin": "TLV",
+    "destination": "PAR",
+    "departAt": "2027-01-25T09:45+02:00",
+    "arriveAt": "2027-01-25T13:45+01:00",
+    "durationHours": 5,
+    "stops": 0,
+    "cabin": "premium_economy",
+    "fareName": "Premium Economy Flex",
+    "price": {
+      "amount": 776,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Premium Economy Flex: שינוי ללא עלות עד שעתיים לפני ההמראה (הפרש מחיר בלבד). ביטול בהחזר מלא עד 24 שעות לפני ההמראה; לאחר מכן דמי ביטול של 200 דולר. כולל 2 מזוודות של 23 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-PAR-04",
+    "airline": "LY",
+    "flightNumber": "LY 121",
+    "origin": "TLV",
+    "destination": "PAR",
+    "departAt": "2027-01-25T13:20+02:00",
+    "arriveAt": "2027-01-25T17:20+01:00",
+    "durationHours": 5,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 1249,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-PAR-05",
+    "airline": "LY",
+    "flightNumber": "LY 122",
+    "origin": "PAR",
+    "destination": "TLV",
+    "departAt": "2027-01-20T18:40+01:00",
+    "arriveAt": "2027-01-21T00:16+02:00",
+    "durationHours": 4.6,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 397,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-PAR-06",
+    "airline": "A3",
+    "flightNumber": "A3 435 / A3 635",
+    "origin": "PAR",
+    "destination": "TLV",
+    "departAt": "2027-01-20T11:15+01:00",
+    "arriveAt": "2027-01-20T21:21+02:00",
+    "durationHours": 9.1,
+    "stops": 1,
+    "connectionAirport": "ATH",
+    "layoverHours": 3.5,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 274,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-PAR-07",
+    "airline": "AF",
+    "flightNumber": "AF 123",
+    "origin": "PAR",
+    "destination": "TLV",
+    "departAt": "2027-01-28T15:30+01:00",
+    "arriveAt": "2027-01-28T21:06+02:00",
+    "durationHours": 4.6,
+    "stops": 0,
+    "cabin": "premium_economy",
+    "fareName": "Premium Economy Flex",
+    "price": {
+      "amount": 775,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Premium Economy Flex: שינוי ללא עלות עד שעתיים לפני ההמראה (הפרש מחיר בלבד). ביטול בהחזר מלא עד 24 שעות לפני ההמראה; לאחר מכן דמי ביטול של 200 דולר. כולל 2 מזוודות של 23 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-PAR-08",
+    "airline": "LY",
+    "flightNumber": "LY 124",
+    "origin": "PAR",
+    "destination": "TLV",
+    "departAt": "2027-01-28T21:10+01:00",
+    "arriveAt": "2027-01-29T02:46+02:00",
+    "durationHours": 4.6,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 1206,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-NYC-01",
+    "airline": "LY",
+    "flightNumber": "LY 125",
+    "origin": "TLV",
+    "destination": "NYC",
+    "departAt": "2027-01-10T06:30+02:00",
+    "arriveAt": "2027-01-10T11:30-05:00",
+    "durationHours": 12,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 789,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-NYC-02",
+    "airline": "LH",
+    "flightNumber": "LH 441 / LH 641",
+    "origin": "TLV",
+    "destination": "NYC",
+    "departAt": "2027-01-10T05:10+02:00",
+    "arriveAt": "2027-01-10T13:40-05:00",
+    "durationHours": 15.5,
+    "stops": 1,
+    "connectionAirport": "FRA",
+    "layoverHours": 2.5,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 520,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-NYC-03",
+    "airline": "UA",
+    "flightNumber": "UA 126",
+    "origin": "TLV",
+    "destination": "NYC",
+    "departAt": "2027-01-24T09:45+02:00",
+    "arriveAt": "2027-01-24T14:45-05:00",
+    "durationHours": 12,
+    "stops": 0,
+    "cabin": "premium_economy",
+    "fareName": "Premium Economy Flex",
+    "price": {
+      "amount": 1497,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Premium Economy Flex: שינוי ללא עלות עד שעתיים לפני ההמראה (הפרש מחיר בלבד). ביטול בהחזר מלא עד 24 שעות לפני ההמראה; לאחר מכן דמי ביטול של 200 דולר. כולל 2 מזוודות של 23 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-NYC-04",
+    "airline": "LY",
+    "flightNumber": "LY 127",
+    "origin": "TLV",
+    "destination": "NYC",
+    "departAt": "2027-01-24T13:20+02:00",
+    "arriveAt": "2027-01-24T18:20-05:00",
+    "durationHours": 12,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 3056,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-NYC-05",
+    "airline": "LY",
+    "flightNumber": "LY 128",
+    "origin": "NYC",
+    "destination": "TLV",
+    "departAt": "2027-01-15T18:40-05:00",
+    "arriveAt": "2027-01-16T12:10+02:00",
+    "durationHours": 10.5,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 727,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-NYC-06",
+    "airline": "LH",
+    "flightNumber": "LH 445 / LH 645",
+    "origin": "NYC",
+    "destination": "TLV",
+    "departAt": "2027-01-15T11:15-05:00",
+    "arriveAt": "2027-01-16T08:15+02:00",
+    "durationHours": 14,
+    "stops": 1,
+    "connectionAirport": "FRA",
+    "layoverHours": 2.5,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 508,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-NYC-07",
+    "airline": "UA",
+    "flightNumber": "UA 129",
+    "origin": "NYC",
+    "destination": "TLV",
+    "departAt": "2027-01-29T15:30-05:00",
+    "arriveAt": "2027-01-30T09:00+02:00",
+    "durationHours": 10.5,
+    "stops": 0,
+    "cabin": "premium_economy",
+    "fareName": "Premium Economy Flex",
+    "price": {
+      "amount": 1514,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Premium Economy Flex: שינוי ללא עלות עד שעתיים לפני ההמראה (הפרש מחיר בלבד). ביטול בהחזר מלא עד 24 שעות לפני ההמראה; לאחר מכן דמי ביטול של 200 דולר. כולל 2 מזוודות של 23 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-NYC-08",
+    "airline": "LY",
+    "flightNumber": "LY 130",
+    "origin": "NYC",
+    "destination": "TLV",
+    "departAt": "2027-01-29T21:10-05:00",
+    "arriveAt": "2027-01-30T14:40+02:00",
+    "durationHours": 10.5,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 2971,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-BOS-01",
+    "airline": "LY",
+    "flightNumber": "LY 131",
+    "origin": "TLV",
+    "destination": "BOS",
+    "departAt": "2027-01-17T06:30+02:00",
+    "arriveAt": "2027-01-17T11:48-05:00",
+    "durationHours": 12.3,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 807,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-BOS-02",
+    "airline": "BA",
+    "flightNumber": "BA 451 / BA 651",
+    "origin": "TLV",
+    "destination": "BOS",
+    "departAt": "2027-01-17T05:10+02:00",
+    "arriveAt": "2027-01-17T14:40-05:00",
+    "durationHours": 16.5,
+    "stops": 1,
+    "connectionAirport": "LON",
+    "layoverHours": 3.2,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 532,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-BOS-03",
+    "airline": "LY",
+    "flightNumber": "LY 132",
+    "origin": "TLV",
+    "destination": "BOS",
+    "departAt": "2027-01-31T09:45+02:00",
+    "arriveAt": "2027-01-31T15:03-05:00",
+    "durationHours": 12.3,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Flex",
+    "price": {
+      "amount": 1139,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Flex: שינוי ללא עלות עד 3 שעות לפני ההמראה (הפרש מחיר בלבד). ביטול עד 24 שעות לפני ההמראה בהחזר מלא; פחות מ-24 שעות לפני ההמראה: דמי ביטול של 150 דולר. אי-הופעה: דמי ביטול של 250 דולר והיתרה מוחזרת."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-BOS-04",
+    "airline": "LY",
+    "flightNumber": "LY 133",
+    "origin": "TLV",
+    "destination": "BOS",
+    "departAt": "2027-01-31T13:20+02:00",
+    "arriveAt": "2027-01-31T18:38-05:00",
+    "durationHours": 12.3,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 3237,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-BOS-05",
+    "airline": "LY",
+    "flightNumber": "LY 134",
+    "origin": "BOS",
+    "destination": "TLV",
+    "departAt": "2027-01-22T18:40-05:00",
+    "arriveAt": "2027-01-23T12:28+02:00",
+    "durationHours": 10.8,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 773,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-BOS-06",
+    "airline": "BA",
+    "flightNumber": "BA 455 / BA 655",
+    "origin": "BOS",
+    "destination": "TLV",
+    "departAt": "2027-01-22T11:15-05:00",
+    "arriveAt": "2027-01-23T09:15+02:00",
+    "durationHours": 15,
+    "stops": 1,
+    "connectionAirport": "LON",
+    "layoverHours": 3.2,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 535,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-BOS-07",
+    "airline": "LY",
+    "flightNumber": "LY 135",
+    "origin": "BOS",
+    "destination": "TLV",
+    "departAt": "2027-02-05T15:30-05:00",
+    "arriveAt": "2027-02-06T09:18+02:00",
+    "durationHours": 10.8,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Flex",
+    "price": {
+      "amount": 1141,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Flex: שינוי ללא עלות עד 3 שעות לפני ההמראה (הפרש מחיר בלבד). ביטול עד 24 שעות לפני ההמראה בהחזר מלא; פחות מ-24 שעות לפני ההמראה: דמי ביטול של 150 דולר. אי-הופעה: דמי ביטול של 250 דולר והיתרה מוחזרת."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-BOS-08",
+    "airline": "LY",
+    "flightNumber": "LY 136",
+    "origin": "BOS",
+    "destination": "TLV",
+    "departAt": "2027-02-05T21:10-05:00",
+    "arriveAt": "2027-02-06T14:58+02:00",
+    "durationHours": 10.8,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 3158,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-MUC-01",
+    "airline": "LY",
+    "flightNumber": "LY 137",
+    "origin": "TLV",
+    "destination": "MUC",
+    "departAt": "2027-01-26T06:30+02:00",
+    "arriveAt": "2027-01-26T09:30+01:00",
+    "durationHours": 4,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 346,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-MUC-02",
+    "airline": "LX",
+    "flightNumber": "LX 461 / LX 661",
+    "origin": "TLV",
+    "destination": "MUC",
+    "departAt": "2027-01-26T05:10+02:00",
+    "arriveAt": "2027-01-26T13:40+01:00",
+    "durationHours": 9.5,
+    "stops": 1,
+    "connectionAirport": "ZRH",
+    "layoverHours": 4.5,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 229,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-MUC-03",
+    "airline": "IZ",
+    "flightNumber": "IZ 138",
+    "origin": "TLV",
+    "destination": "MUC",
+    "departAt": "2027-02-01T09:45+02:00",
+    "arriveAt": "2027-02-01T12:45+01:00",
+    "durationHours": 4,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Basic",
+    "price": {
+      "amount": 192,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 60,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Basic (לואו-קוסט): כבודת יד קטנה מתחת למושב בלבד; טרולי בתוספת 35 דולר ומזוודה בתוספת 45 דולר לכיוון. שינוי תאריך עד 7 ימים לפני הטיסה בתוספת 60 דולר לנוסע לכיוון ובתוספת הפרש מחיר. אין ביטול ואין החזר."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-MUC-04",
+    "airline": "LY",
+    "flightNumber": "LY 139",
+    "origin": "TLV",
+    "destination": "MUC",
+    "departAt": "2027-02-01T13:20+02:00",
+    "arriveAt": "2027-02-01T16:20+01:00",
+    "durationHours": 4,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 1065,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-MUC-05",
+    "airline": "LY",
+    "flightNumber": "LY 140",
+    "origin": "MUC",
+    "destination": "TLV",
+    "departAt": "2027-01-28T18:40+01:00",
+    "arriveAt": "2027-01-28T23:22+02:00",
+    "durationHours": 3.7,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 354,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-MUC-06",
+    "airline": "LX",
+    "flightNumber": "LX 465 / LX 665",
+    "origin": "MUC",
+    "destination": "TLV",
+    "departAt": "2027-01-28T11:15+01:00",
+    "arriveAt": "2027-01-28T21:27+02:00",
+    "durationHours": 9.2,
+    "stops": 1,
+    "connectionAirport": "ZRH",
+    "layoverHours": 4.5,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 248,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-MUC-07",
+    "airline": "IZ",
+    "flightNumber": "IZ 141",
+    "origin": "MUC",
+    "destination": "TLV",
+    "departAt": "2027-02-04T15:30+01:00",
+    "arriveAt": "2027-02-04T20:12+02:00",
+    "durationHours": 3.7,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Basic",
+    "price": {
+      "amount": 189,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 60,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Basic (לואו-קוסט): כבודת יד קטנה מתחת למושב בלבד; טרולי בתוספת 35 דולר ומזוודה בתוספת 45 דולר לכיוון. שינוי תאריך עד 7 ימים לפני הטיסה בתוספת 60 דולר לנוסע לכיוון ובתוספת הפרש מחיר. אין ביטול ואין החזר."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-MUC-08",
+    "airline": "LY",
+    "flightNumber": "LY 142",
+    "origin": "MUC",
+    "destination": "TLV",
+    "departAt": "2027-02-04T21:10+01:00",
+    "arriveAt": "2027-02-05T01:52+02:00",
+    "durationHours": 3.7,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 1013,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-AMS-01",
+    "airline": "LY",
+    "flightNumber": "LY 143",
+    "origin": "TLV",
+    "destination": "AMS",
+    "departAt": "2027-01-19T06:30+02:00",
+    "arriveAt": "2027-01-19T10:30+01:00",
+    "durationHours": 5,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 398,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-AMS-02",
+    "airline": "LH",
+    "flightNumber": "LH 471 / LH 671",
+    "origin": "TLV",
+    "destination": "AMS",
+    "departAt": "2027-01-19T05:10+02:00",
+    "arriveAt": "2027-01-19T11:40+01:00",
+    "durationHours": 7.5,
+    "stops": 1,
+    "connectionAirport": "FRA",
+    "layoverHours": 1.5,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 257,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-AMS-03",
+    "airline": "KL",
+    "flightNumber": "KL 144",
+    "origin": "TLV",
+    "destination": "AMS",
+    "departAt": "2027-02-08T09:45+02:00",
+    "arriveAt": "2027-02-08T13:45+01:00",
+    "durationHours": 5,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Flex",
+    "price": {
+      "amount": 555,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Flex: שינוי ללא עלות עד 3 שעות לפני ההמראה (הפרש מחיר בלבד). ביטול עד 24 שעות לפני ההמראה בהחזר מלא; פחות מ-24 שעות לפני ההמראה: דמי ביטול של 150 דולר. אי-הופעה: דמי ביטול של 250 דולר והיתרה מוחזרת."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-AMS-04",
+    "airline": "LY",
+    "flightNumber": "LY 145",
+    "origin": "TLV",
+    "destination": "AMS",
+    "departAt": "2027-02-08T13:20+02:00",
+    "arriveAt": "2027-02-08T17:20+01:00",
+    "durationHours": 5,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 1164,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-AMS-05",
+    "airline": "LY",
+    "flightNumber": "LY 146",
+    "origin": "AMS",
+    "destination": "TLV",
+    "departAt": "2027-01-21T18:40+01:00",
+    "arriveAt": "2027-01-22T00:16+02:00",
+    "durationHours": 4.6,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 362,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-AMS-06",
+    "airline": "LH",
+    "flightNumber": "LH 475 / LH 675",
+    "origin": "AMS",
+    "destination": "TLV",
+    "departAt": "2027-01-21T11:15+01:00",
+    "arriveAt": "2027-01-21T19:21+02:00",
+    "durationHours": 7.1,
+    "stops": 1,
+    "connectionAirport": "FRA",
+    "layoverHours": 1.5,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 268,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-AMS-07",
+    "airline": "KL",
+    "flightNumber": "KL 147",
+    "origin": "AMS",
+    "destination": "TLV",
+    "departAt": "2027-02-11T15:30+01:00",
+    "arriveAt": "2027-02-11T21:06+02:00",
+    "durationHours": 4.6,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Flex",
+    "price": {
+      "amount": 537,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Flex: שינוי ללא עלות עד 3 שעות לפני ההמראה (הפרש מחיר בלבד). ביטול עד 24 שעות לפני ההמראה בהחזר מלא; פחות מ-24 שעות לפני ההמראה: דמי ביטול של 150 דולר. אי-הופעה: דמי ביטול של 250 דולר והיתרה מוחזרת."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-AMS-08",
+    "airline": "LY",
+    "flightNumber": "LY 148",
+    "origin": "AMS",
+    "destination": "TLV",
+    "departAt": "2027-02-11T21:10+01:00",
+    "arriveAt": "2027-02-12T02:46+02:00",
+    "durationHours": 4.6,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 1134,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-ZRH-01",
+    "airline": "LY",
+    "flightNumber": "LY 149",
+    "origin": "TLV",
+    "destination": "ZRH",
+    "departAt": "2027-01-12T06:30+02:00",
+    "arriveAt": "2027-01-12T09:48+01:00",
+    "durationHours": 4.3,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 408,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-ZRH-02",
+    "airline": "A3",
+    "flightNumber": "A3 481 / A3 681",
+    "origin": "TLV",
+    "destination": "ZRH",
+    "departAt": "2027-01-12T05:10+02:00",
+    "arriveAt": "2027-01-12T11:28+01:00",
+    "durationHours": 7.3,
+    "stops": 1,
+    "connectionAirport": "ATH",
+    "layoverHours": 2,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 286,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-ZRH-03",
+    "airline": "LX",
+    "flightNumber": "LX 150",
+    "origin": "TLV",
+    "destination": "ZRH",
+    "departAt": "2027-01-25T09:45+02:00",
+    "arriveAt": "2027-01-25T13:03+01:00",
+    "durationHours": 4.3,
+    "stops": 0,
+    "cabin": "premium_economy",
+    "fareName": "Premium Economy Flex",
+    "price": {
+      "amount": 795,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Premium Economy Flex: שינוי ללא עלות עד שעתיים לפני ההמראה (הפרש מחיר בלבד). ביטול בהחזר מלא עד 24 שעות לפני ההמראה; לאחר מכן דמי ביטול של 200 דולר. כולל 2 מזוודות של 23 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-ZRH-04",
+    "airline": "LY",
+    "flightNumber": "LY 151",
+    "origin": "TLV",
+    "destination": "ZRH",
+    "departAt": "2027-01-25T13:20+02:00",
+    "arriveAt": "2027-01-25T16:38+01:00",
+    "durationHours": 4.3,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 1228,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-ZRH-05",
+    "airline": "LY",
+    "flightNumber": "LY 152",
+    "origin": "ZRH",
+    "destination": "TLV",
+    "departAt": "2027-01-14T18:40+01:00",
+    "arriveAt": "2027-01-14T23:40+02:00",
+    "durationHours": 4,
+    "stops": 0,
+    "cabin": "economy",
+    "fareName": "Economy Classic",
+    "price": {
+      "amount": 435,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "changeFee": {
+      "amount": 100,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Economy Classic: שינוי תאריך או שעה מותר עד 3 שעות לפני ההמראה, בתוספת 100 דולר ובתוספת הפרש מחיר אם קיים. ביטול: אין החזר, למעט מיסי נמל. אי-הופעה לטיסה מבטלת את המשך הכרטיס, כולל טיסת החזור."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-ZRH-06",
+    "airline": "A3",
+    "flightNumber": "A3 485 / A3 685",
+    "origin": "ZRH",
+    "destination": "TLV",
+    "departAt": "2027-01-14T11:15+01:00",
+    "arriveAt": "2027-01-14T19:15+02:00",
+    "durationHours": 7,
+    "stops": 1,
+    "connectionAirport": "ATH",
+    "layoverHours": 2,
+    "cabin": "economy",
+    "fareName": "Economy Light",
+    "price": {
+      "amount": 282,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "Economy Light: הכרטיס אינו ניתן לשינוי או לביטול. אין החזר כספי, למעט מיסי נמל לפי בקשה בכתב. כבודת יד בלבד (8 ק״ג); מזוודה בתוספת 60 דולר לכיוון. אי-הופעה לטיסה הראשונה מבטלת גם את טיסת ההמשך."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-ZRH-07",
+    "airline": "LX",
+    "flightNumber": "LX 153",
+    "origin": "ZRH",
+    "destination": "TLV",
+    "departAt": "2027-01-27T15:30+01:00",
+    "arriveAt": "2027-01-27T20:30+02:00",
+    "durationHours": 4,
+    "stops": 0,
+    "cabin": "premium_economy",
+    "fareName": "Premium Economy Flex",
+    "price": {
+      "amount": 771,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Premium Economy Flex: שינוי ללא עלות עד שעתיים לפני ההמראה (הפרש מחיר בלבד). ביטול בהחזר מלא עד 24 שעות לפני ההמראה; לאחר מכן דמי ביטול של 200 דולר. כולל 2 מזוודות של 23 ק״ג."
+  },
+  {
+    "kind": "flight",
+    "externalRef": "FL-ZRH-08",
+    "airline": "LY",
+    "flightNumber": "LY 154",
+    "origin": "ZRH",
+    "destination": "TLV",
+    "departAt": "2027-01-27T21:10+01:00",
+    "arriveAt": "2027-01-28T02:10+02:00",
+    "durationHours": 4,
+    "stops": 0,
+    "cabin": "business",
+    "fareName": "Business Flex",
+    "price": {
+      "amount": 1254,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "changeFee": {
+      "amount": 0,
+      "currency": "USD"
+    },
+    "cancellationPolicy": "Business Flex: שינוי וביטול ללא עלות עד שעתיים לפני ההמראה. אי-הופעה: דמי טיפול של 300 דולר, ויתרת המחיר מוחזרת. כולל כניסה לטרקלין ו-2 מזוודות של 32 ק״ג."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-LON-01",
+    "city": "LON",
+    "hotelName": "CityPoint London Paddington",
+    "chain": "CityPoint",
+    "stars": 3,
+    "area": "Paddington",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 174,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-LON-02",
+    "city": "LON",
+    "hotelName": "Meridian Stays London City",
+    "chain": "Meridian Stays",
+    "stars": 4,
+    "area": "City of London",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 296,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-LON-03",
+    "city": "LON",
+    "hotelName": "The Thames Wharf Hotel",
+    "stars": 4,
+    "area": "Canary Wharf",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 320,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-LON-04",
+    "city": "LON",
+    "hotelName": "Grand Halden Mayfair",
+    "chain": "Grand Halden",
+    "stars": 5,
+    "area": "Mayfair",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 537,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-LON-05",
+    "city": "LON",
+    "hotelName": "Shoreditch Loft Hotel",
+    "stars": 4,
+    "area": "Shoreditch",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 274,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "תעריף מוזל ללא החזר: התשלום המלא נגבה בעת ההזמנה. אין שינוי תאריכים ואין ביטול. שינוי שם האורח מותר עד 24 שעות לפני ההגעה."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-FRA-01",
+    "city": "FRA",
+    "hotelName": "CityPoint Frankfurt Hauptbahnhof",
+    "chain": "CityPoint",
+    "stars": 3,
+    "area": "Bahnhofsviertel",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 118,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-FRA-02",
+    "city": "FRA",
+    "hotelName": "Meridian Stays Frankfurt Messe",
+    "chain": "Meridian Stays",
+    "stars": 4,
+    "area": "Messe",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 210,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-FRA-03",
+    "city": "FRA",
+    "hotelName": "Mainufer Hotel",
+    "stars": 4,
+    "area": "Sachsenhausen",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 224,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-FRA-04",
+    "city": "FRA",
+    "hotelName": "Grand Halden Frankfurt",
+    "chain": "Grand Halden",
+    "stars": 5,
+    "area": "Innenstadt",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 361,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-FRA-05",
+    "city": "FRA",
+    "hotelName": "Westend Boutique Hotel",
+    "stars": 4,
+    "area": "Westend",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 188,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "תעריף מוזל ללא החזר: התשלום המלא נגבה בעת ההזמנה. אין שינוי תאריכים ואין ביטול. שינוי שם האורח מותר עד 24 שעות לפני ההגעה."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-BER-01",
+    "city": "BER",
+    "hotelName": "CityPoint Berlin Mitte",
+    "chain": "CityPoint",
+    "stars": 3,
+    "area": "Mitte",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 115,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-BER-02",
+    "city": "BER",
+    "hotelName": "Meridian Stays Berlin Potsdamer Platz",
+    "chain": "Meridian Stays",
+    "stars": 4,
+    "area": "Potsdamer Platz",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 188,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-BER-03",
+    "city": "BER",
+    "hotelName": "Spree Quarter Hotel",
+    "stars": 4,
+    "area": "Friedrichshain",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 214,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-BER-04",
+    "city": "BER",
+    "hotelName": "Grand Halden Unter den Linden",
+    "chain": "Grand Halden",
+    "stars": 5,
+    "area": "Mitte",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 324,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-BER-05",
+    "city": "BER",
+    "hotelName": "Kreuzberg Studios Hotel",
+    "stars": 4,
+    "area": "Kreuzberg",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 175,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "תעריף מוזל ללא החזר: התשלום המלא נגבה בעת ההזמנה. אין שינוי תאריכים ואין ביטול. שינוי שם האורח מותר עד 24 שעות לפני ההגעה."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-PAR-01",
+    "city": "PAR",
+    "hotelName": "CityPoint Paris Gare du Nord",
+    "chain": "CityPoint",
+    "stars": 3,
+    "area": "Gare du Nord",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 200,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-PAR-02",
+    "city": "PAR",
+    "hotelName": "Meridian Stays Paris La Défense",
+    "chain": "Meridian Stays",
+    "stars": 4,
+    "area": "La Défense",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 326,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-PAR-03",
+    "city": "PAR",
+    "hotelName": "Hôtel Rive Gauche",
+    "stars": 4,
+    "area": "Saint-Germain",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 358,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-PAR-04",
+    "city": "PAR",
+    "hotelName": "Grand Halden Paris Opéra",
+    "chain": "Grand Halden",
+    "stars": 5,
+    "area": "Opéra",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 557,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-PAR-05",
+    "city": "PAR",
+    "hotelName": "Le Marais Boutique",
+    "stars": 4,
+    "area": "Le Marais",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 303,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "תעריף מוזל ללא החזר: התשלום המלא נגבה בעת ההזמנה. אין שינוי תאריכים ואין ביטול. שינוי שם האורח מותר עד 24 שעות לפני ההגעה."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-NYC-01",
+    "city": "NYC",
+    "hotelName": "CityPoint New York Midtown",
+    "chain": "CityPoint",
+    "stars": 3,
+    "area": "Midtown",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 213,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-NYC-02",
+    "city": "NYC",
+    "hotelName": "Meridian Stays Midtown Manhattan",
+    "chain": "Meridian Stays",
+    "stars": 4,
+    "area": "Midtown",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 369,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-NYC-03",
+    "city": "NYC",
+    "hotelName": "Hudson Yards Hotel",
+    "stars": 4,
+    "area": "Hudson Yards",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 403,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-NYC-04",
+    "city": "NYC",
+    "hotelName": "Grand Halden Wall Street",
+    "chain": "Grand Halden",
+    "stars": 5,
+    "area": "Financial District",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 633,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-NYC-05",
+    "city": "NYC",
+    "hotelName": "Brooklyn Bridge Lofts",
+    "stars": 4,
+    "area": "DUMBO",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 352,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "תעריף מוזל ללא החזר: התשלום המלא נגבה בעת ההזמנה. אין שינוי תאריכים ואין ביטול. שינוי שם האורח מותר עד 24 שעות לפני ההגעה."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-BOS-01",
+    "city": "BOS",
+    "hotelName": "CityPoint Boston Back Bay",
+    "chain": "CityPoint",
+    "stars": 3,
+    "area": "Back Bay",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 204,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-BOS-02",
+    "city": "BOS",
+    "hotelName": "Meridian Stays Boston Seaport",
+    "chain": "Meridian Stays",
+    "stars": 4,
+    "area": "Seaport",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 337,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-BOS-03",
+    "city": "BOS",
+    "hotelName": "Kendall Square Hotel",
+    "stars": 4,
+    "area": "Cambridge",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 372,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-BOS-04",
+    "city": "BOS",
+    "hotelName": "Grand Halden Boston Harbor",
+    "chain": "Grand Halden",
+    "stars": 5,
+    "area": "Seaport",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 606,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-BOS-05",
+    "city": "BOS",
+    "hotelName": "Fenway Boutique Inn",
+    "stars": 4,
+    "area": "Fenway",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 309,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "תעריף מוזל ללא החזר: התשלום המלא נגבה בעת ההזמנה. אין שינוי תאריכים ואין ביטול. שינוי שם האורח מותר עד 24 שעות לפני ההגעה."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-MUC-01",
+    "city": "MUC",
+    "hotelName": "CityPoint München Messe",
+    "chain": "CityPoint",
+    "stars": 3,
+    "area": "Messe Riem",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 134,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-MUC-02",
+    "city": "MUC",
+    "hotelName": "Meridian Stays München Zentrum",
+    "chain": "Meridian Stays",
+    "stars": 4,
+    "area": "Altstadt",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 206,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-MUC-03",
+    "city": "MUC",
+    "hotelName": "Isar Hotel",
+    "stars": 4,
+    "area": "Maxvorstadt",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 233,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-MUC-04",
+    "city": "MUC",
+    "hotelName": "Grand Halden München",
+    "chain": "Grand Halden",
+    "stars": 5,
+    "area": "Altstadt",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 372,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-MUC-05",
+    "city": "MUC",
+    "hotelName": "Schwabing Boutique Hotel",
+    "stars": 4,
+    "area": "Schwabing",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 197,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "תעריף מוזל ללא החזר: התשלום המלא נגבה בעת ההזמנה. אין שינוי תאריכים ואין ביטול. שינוי שם האורח מותר עד 24 שעות לפני ההגעה."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-AMS-01",
+    "city": "AMS",
+    "hotelName": "CityPoint Amsterdam Zuidas",
+    "chain": "CityPoint",
+    "stars": 3,
+    "area": "Zuidas",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 146,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-AMS-02",
+    "city": "AMS",
+    "hotelName": "Meridian Stays Amsterdam Zuidas",
+    "chain": "Meridian Stays",
+    "stars": 4,
+    "area": "Zuidas",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 243,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-AMS-03",
+    "city": "AMS",
+    "hotelName": "Canal House Hotel",
+    "stars": 4,
+    "area": "Grachtengordel",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 270,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-AMS-04",
+    "city": "AMS",
+    "hotelName": "Grand Halden Amsterdam",
+    "chain": "Grand Halden",
+    "stars": 5,
+    "area": "Centrum",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 439,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-AMS-05",
+    "city": "AMS",
+    "hotelName": "De Pijp Boutique Hotel",
+    "stars": 4,
+    "area": "De Pijp",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 226,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "תעריף מוזל ללא החזר: התשלום המלא נגבה בעת ההזמנה. אין שינוי תאריכים ואין ביטול. שינוי שם האורח מותר עד 24 שעות לפני ההגעה."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-ZRH-01",
+    "city": "ZRH",
+    "hotelName": "CityPoint Zürich West",
+    "chain": "CityPoint",
+    "stars": 3,
+    "area": "Zürich West",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 200,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-ZRH-02",
+    "city": "ZRH",
+    "hotelName": "Meridian Stays Zürich Paradeplatz",
+    "chain": "Meridian Stays",
+    "stars": 4,
+    "area": "Paradeplatz",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 334,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-ZRH-03",
+    "city": "ZRH",
+    "hotelName": "Limmat Hotel",
+    "stars": 4,
+    "area": "Altstadt",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 374,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 18:00 (שעון מקומי) יום לפני ההגעה. ביטול מאוחר יותר או אי-הגעה: חיוב של הלילה הראשון. שינוי תאריכים ללא עלות, בכפוף לזמינות."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-ZRH-04",
+    "city": "ZRH",
+    "hotelName": "Grand Halden Zürich",
+    "chain": "Grand Halden",
+    "stars": 5,
+    "area": "Bahnhofstrasse",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 595,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "ביטול חינם עד 48 שעות לפני ההגעה. לאחר מכן חיוב של 100% מהלילה הראשון. אי-הגעה: חיוב מלוא השהות. שינוי תאריכים נחשב ביטול והזמנה מחדש."
+  },
+  {
+    "kind": "hotel",
+    "externalRef": "HT-ZRH-05",
+    "city": "ZRH",
+    "hotelName": "Seefeld Boutique Hotel",
+    "stars": 4,
+    "area": "Seefeld",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 316,
+      "currency": "USD"
+    },
+    "refundable": false,
+    "cancellationPolicy": "תעריף מוזל ללא החזר: התשלום המלא נגבה בעת ההזמנה. אין שינוי תאריכים ואין ביטול. שינוי שם האורח מותר עד 24 שעות לפני ההגעה."
+  },
+  {
+    "kind": "hotel",
+    "companyCode": "NOVA",
+    "externalRef": "HT-CORP-NOVA-01",
+    "city": "LON",
+    "hotelName": "Meridian Stays London City",
+    "chain": "Meridian Stays",
+    "stars": 4,
+    "area": "City of London",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 285,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "תעריף חברה מוסכם: ביטול חינם עד 14:00 (שעון מקומי) ביום ההגעה. שינוי תאריכים ללא עלות. כולל ארוחת בוקר ו-Wi-Fi. התעריף תקף לעובדי החברה בלבד."
+  },
+  {
+    "kind": "hotel",
+    "companyCode": "ORAN",
+    "externalRef": "HT-CORP-ORAN-02",
+    "city": "PAR",
+    "hotelName": "Grand Halden Paris Opéra",
+    "chain": "Grand Halden",
+    "stars": 5,
+    "area": "Opéra",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 405,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "תעריף חברה מוסכם: ביטול חינם עד 14:00 (שעון מקומי) ביום ההגעה. שינוי תאריכים ללא עלות. כולל ארוחת בוקר ו-Wi-Fi. התעריף תקף לעובדי החברה בלבד."
+  },
+  {
+    "kind": "hotel",
+    "companyCode": "HELIX",
+    "externalRef": "HT-CORP-HELIX-03",
+    "city": "BOS",
+    "hotelName": "Grand Halden Boston Harbor",
+    "chain": "Grand Halden",
+    "stars": 5,
+    "area": "Seaport",
+    "validFrom": "2027-01-01",
+    "validTo": "2027-02-28",
+    "price": {
+      "amount": 365,
+      "currency": "USD"
+    },
+    "refundable": true,
+    "cancellationPolicy": "תעריף חברה מוסכם: ביטול חינם עד 14:00 (שעון מקומי) ביום ההגעה. שינוי תאריכים ללא עלות. כולל ארוחת בוקר ו-Wi-Fi. התעריף תקף לעובדי החברה בלבד."
+  }
+]
