@@ -121,19 +121,21 @@ export interface AmadeusAdapter {
 /components               UI components
 /convex
   schema.ts               Database schema (section 3)
-  convex.config.ts        Components (Convex Auth core)
+  convex.config.ts        Components (Convex Auth core) + typed env vars (section 7)
   auth.ts · auth.config.ts  Convex Auth setup (ADR-14)
   lib/tenant.ts           tenantQuery / tenantMutation wrappers + ownedBy()
   requests.ts · policies.ts  First tenant-scoped queries
   *.test.ts · test.setup.ts  Vitest + convex-test (tenant.test.ts = isolation test, blocks merge)
   lib/pii.ts              PII scrubber
   lib/rules.ts            Policy rule engine (deterministic)
+  lib/candidates.ts       Candidate builder: outbound × return × hotel, scored and ranked, max 30
   lib/validate.ts         AI output validation
   lib/match.ts            Reconciliation matcher (deterministic)
   ai/claude.ts            Claude client wrapper ("use node")
   ai/schemas.ts           Zod schemas for structured outputs
   ai/prompts/             System prompts (versioned)
   integrations/           Amadeus / Priority / WhatsApp / Graph adapters + simulators
+  candidates.ts           searchForRequest (internal): approved policy + adapter + candidate builder
   proposals.ts            Flow 1
   nightAssistant.ts       Flow 2
   reconciliation.ts       Flow 3
@@ -210,7 +212,7 @@ sequenceDiagram
 | ניקוי PII | `lib/pii.ts` | טקסט מנוקה + סוגי PII שהוסרו | — (תמיד רץ, לפני שמירה) |
 | סיווג | `ai/claude.ts` + Haiku | `intent` | ברירת מחדל `other` → סוכן |
 | חילוץ | `ai/claude.ts` + Sonnet | `TripRequest` | פלט לא תקין → ניסיון חוזר אחד → `needs_manual` |
-| איתור מועמדים | `AmadeusAdapter.search*` | עד 30 מועמדים | 0 מועמדים → טיוטת הודעה "אין זמינות" לסוכן |
+| איתור מועמדים | `candidates.searchForRequest` → `AmadeusAdapter.search*` + `lib/candidates.ts` | עד 30 מועמדים, מדורגים 🟢 → 🟡 → 🔴 ואז לפי מחיר כולל | 0 מועמדים → טיוטת הודעה "אין זמינות" לסוכן |
 | בדיקת נוהל | `lib/rules.ts` | 🟢 / 🟡 / 🔴 + הפרות עם ציטוט | אין נוהל מאושר → חסימה, התראה למנהלת |
 | בחירה והסבר | `ai/claude.ts` + Sonnet | 3 כינויים + נימוק + טיוטת מייל | — |
 | אימות | `lib/validate.ts` | עבר / נכשל + סיבות | ראה סעיף 4.4 |
