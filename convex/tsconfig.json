@@ -12,6 +12,7 @@
     "skipLibCheck": true,
     "allowSyntheticDefaultImports": true,
     "resolveJsonModule": true, // seed.ts imports the synthetic data from ../data/*.json
+    "allowImportingTsExtensions": true, // required by the Convex Auth test helper (@convex-dev/auth/test)
 
     /* These compiler options are required by Convex */
     "target": "ESNext",

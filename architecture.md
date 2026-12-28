@@ -121,7 +121,11 @@ export interface AmadeusAdapter {
 /components               UI components
 /convex
   schema.ts               Database schema (section 3)
-  lib/tenant.ts           tenantQuery / tenantMutation wrappers
+  convex.config.ts        Components (Convex Auth core)
+  auth.ts · auth.config.ts  Convex Auth setup (ADR-14)
+  lib/tenant.ts           tenantQuery / tenantMutation wrappers + ownedBy()
+  requests.ts · policies.ts  First tenant-scoped queries
+  *.test.ts · test.setup.ts  Vitest + convex-test (tenant.test.ts = isolation test, blocks merge)
   lib/pii.ts              PII scrubber
   lib/rules.ts            Policy rule engine (deterministic)
   lib/validate.ts         AI output validation
@@ -144,6 +148,9 @@ export interface AmadeusAdapter {
   reconciliation/         trip_lines.json · invoices.json · expense_lines.json (Nov 2026)
   expected/               Correct answers for evals (reconciliation.json)
 /evals                    Eval runner + expected results
+/.github/workflows/ci.yml typecheck + lint + tests on every PR
+eslint.config.mjs         Convex rules + tenant rules (section 3.3)
+vitest.config.mts         Test runner config (edge-runtime)
 spec.md · implementation-plan.md · architecture.md · README.md
 ```
 
@@ -663,16 +670,16 @@ export default defineSchema({
 | # | שכבה | מנגנון | איך נאכף |
 |---|------|--------|----------|
 | 1 | **מבנה נתונים** | לכל טבלה עסקית יש `companyId` חובה, וכל אינדקס שלה מתחיל ב-`companyId` | ה-schema למעלה |
-| 2 | **גישה לנתונים** | שאילתות ועדכונים עוברים רק דרך `tenantQuery` / `tenantMutation`, שבודקות שהמשתמש מורשה לחברה ומזריקות את `companyId` | עטיפה ב-`lib/tenant.ts`. סקירת קוד + בדיקת CI שמחפשת `query(`/`mutation(` ישירים בקבצי הרכיבים |
-| 3 | **שליפה** | כל שליפה מטבלה עסקית משתמשת ב-`withIndex` עם `companyId` | בדיקת CI (grep) על `ctx.db.query("...")` בלי `withIndex` |
+| 2 | **גישה לנתונים** | שאילתות ועדכונים עוברים רק דרך `tenantQuery` / `tenantMutation`, שבודקות שהמשתמש מורשה לחברה ומזריקות את `companyId` | עטיפה ב-`lib/tenant.ts`. כלל ESLint (`no-restricted-imports`) אוסר לייבא `query` / `mutation` מ-`_generated/server` בכל קובץ אחר. מסמך של חברה אחרת שנשלף לפי מזהה חוזר כ-`null` (`ownedBy()`), כדי לא לחשוף שהוא קיים |
+| 3 | **שליפה** | כל שליפה מטבלה עסקית משתמשת ב-`withIndex` עם `companyId` | כלל ESLint (`no-restricted-syntax`) אוסר `ctx.db.query("...")` שלא ממשיך ישר ל-`withIndex`. את זה שהאינדקס מתחיל ב-`companyId` בודקים בסקירת קוד |
 | 4 | **קריאה למודל** | הפרומפט נבנה מ-**נוהל אחד** שנשלף לפי `companyId` של הבקשה. אין חיפוש סמנטי משותף לנהלים של כמה חברות, ואין זיכרון בין קריאות | `buildProposalPrompt(companyId, ...)` בודקת שכל פריט שנכנס לפרומפט שייך לחברה או גלובלי, ואחרת זורקת שגיאה |
 | 5 | **Prompt cache** | רק ההנחיות הקבועות משותפות. בלוק הנוהל מופיע אחריהן, ולכן כל cache שמכיל נוהל שייך לחברה אחת | סדר בלוקים קבוע ב-`ai/claude.ts` |
 | 6 | **קטלוג** | מחירים מוסכמים (`flights_hotels.companyId`) נשלפים רק עם החברה שלהם. פריטים ציבוריים בלי `companyId` | פונקציית חיפוש אחת שמשלבת ציבורי + של החברה |
 | 7 | **הרשאות משתמש** | `staff.companyIds` קובע לאילו חברות לסוכן יש גישה | `tenantQuery` |
-| 8 | **בדיקות** | טסט חובה: משתמש של חברה A מנסה לקרוא בקשה, נוהל, הזמנה או חריג של חברה B ונכשל. בקשה של A לא מכילה אף כלל או מחיר מוסכם של B | `convex-test` + Vitest, רץ בכל Pull Request וחוסם מיזוג |
+| 8 | **בדיקות** | טסט חובה: משתמש של חברה A מנסה לקרוא בקשה, נוהל, הזמנה או חריג של חברה B ונכשל. בקשה של A לא מכילה אף כלל או מחיר מוסכם של B | `convex/tenant.test.ts` (convex-test + Vitest), עם התחברות אמיתית דרך Convex Auth. רץ ב-CI בכל Pull Request וחוסם מיזוג |
 
 ```ts
-// convex/lib/tenant.ts (sketch)
+// convex/lib/tenant.ts (core of the implementation; see the file for ownedBy())
 import { customQuery, customMutation } from "convex-helpers/server/customFunctions";
 import { query, mutation } from "../_generated/server";
 import { ConvexError, v } from "convex/values";
@@ -1039,5 +1046,6 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-13 | 2026-12-28 | **כינויים קצרים** (F1, H3) במקום מזהים אמיתיים בפרומפט | פחות טוקנים, וכינוי לא מוכר מתגלה מיד כהזיה | — |
 | ADR-14 | 2026-12-28 | **טבלת `users` ריקה בסכמה במקום `authTables`** | ב-Convex Auth 2.x החשבונות והסשנים נשמרים ברכיב (component) נפרד, ו-`authTables` כבר לא קיים. האפליקציה מחזיקה רק את `users`, וכל שדות ההרשאה נשארים ב-`staff` | מעבר ל-Microsoft Entra ID בייצור |
 | ADR-15 | 2026-12-28 | **הנתונים הסינתטיים כקובצי JSON ב-`data/`**, שנטענים רק דרך `convex/seed.ts` | אותם קבצים משמשים גם את ה-Evals. אי-ההתאמות לא נטענות ל-`discrepancies`: מנוע ההתאמות מחשב אותן, והתשובה הנכונה נמצאת ב-`data/expected/` | מעבר לנתוני פיילוט אמיתיים (ייבוא מ-Amadeus ומ-Priority) |
+| ADR-16 | 2026-12-28 | **בדיקות קוד: ESLint + Vitest/convex-test, ו-CI ב-GitHub Actions.** הפרדת הלקוחות נאכפת גם בכללי lint (אין `query`/`mutation` גולמיים מחוץ ל-`lib/tenant.ts`, אין `ctx.db.query` בלי `withIndex`). TypeScript נעול על 6.0 | ESLint עם הכללים הרשמיים של Convex תופס טעויות לפני ריצה. convex-test מריץ Backend בזיכרון, בלי סודות ובלי deployment. typescript-eslint תומך כרגע עד TypeScript 6.0, ולכן לא 7 | typescript-eslint יתמוך ב-TypeScript 7. ההרשאות יעברו ל-Row-Level Security של convex-helpers |
 
 </div>

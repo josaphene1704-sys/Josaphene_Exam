@@ -62,6 +62,16 @@ npm run dev                                      # starts the Next.js app
 
 רשימת משתני הסביבה נמצאת ב-`.env.example`. **אין לשמור מפתחות בקוד או בקובצי `.env` בריפו.**
 
+### בדיקות
+
+```bash
+npm run typecheck   # TypeScript type check of convex/
+npm run lint        # ESLint: Convex rules + tenant rules
+npm test            # Vitest + convex-test, incl. the tenant isolation test
+```
+
+שלוש הבדיקות רצות אוטומטית ב-GitHub Actions על כל Pull Request ([.github/workflows/ci.yml](.github/workflows/ci.yml)). **טסט הפרדת הלקוחות (`convex/tenant.test.ts`) חייב לעבור לפני כל מיזוג** ([practice.md](practice.md), שלב 5).
+
 ### הטענת הנתונים הסינתטיים
 
 ```bash

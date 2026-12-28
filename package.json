@@ -5,12 +5,23 @@
   "description": "Matzpen AI - travel proposals, night assistant and monthly reconciliation (Next.js + Convex + Claude API)",
   "scripts": {
     "convex": "convex dev",
-    "typecheck": "tsc --noEmit -p convex"
+    "typecheck": "tsc --noEmit -p convex",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
-    "convex": "^1.52.0"
+    "@convex-dev/auth": "^2.1.0",
+    "convex": "^1.52.0",
+    "convex-helpers": "^0.1.140"
   },
   "devDependencies": {
-    "typescript": "^7.1.2"
+    "@convex-dev/eslint-plugin": "^6.0.1",
+    "@edge-runtime/vm": "^5.0.0",
+    "convex-test": "^0.0.76",
+    "eslint": "^10.17.0",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
   }
 }
