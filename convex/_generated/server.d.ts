@@ -31,6 +31,10 @@ type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
   readonly AMADEUS_MODE: "simulator" | "api" | undefined;
+  readonly ANTHROPIC_API_KEY: string;
+  readonly MODEL_CLASSIFIER: string;
+  readonly MODEL_PROPOSALS_EXTRACT: string;
+  readonly MODEL_PROPOSALS_SELECT: string;
 };
 
 /**
