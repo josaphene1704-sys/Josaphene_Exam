@@ -92,6 +92,37 @@ describe("seed", () => {
     expect(expectedIds).toEqual(requestIds);
   });
 
+  test("request texts are stored scrubbed and pseudonymized", async () => {
+    const t = newTest();
+    await t.mutation(internal.seed.default, {});
+    const byRef = await t.run(async (ctx) => {
+      const out: Record<string, { text: string; piiRemoved: string[] }> = {};
+      const companies = await ctx.db.query("companies").withIndex("by_code").collect();
+      for (const c of companies) {
+        const requests = await ctx.db
+          .query("travel_requests")
+          .withIndex("by_company_status_received", (q) => q.eq("companyId", c._id))
+          .collect();
+        for (const r of requests) out[r.sourceRef!] = { text: r.scrubbedText, piiRemoved: r.piiRemoved };
+      }
+      return out;
+    });
+    // The synthetic texts hold no card, passport or ID numbers: nothing may be removed
+    for (const r of Object.values(byRef)) expect(r.piiRemoved).toEqual([]);
+    // Senders' signatures become TRV refs; the rest of the text is unchanged
+    expect(byRef["REQ-01"].text).toContain("תודה, TRV-NO10");
+    expect(byRef["REQ-01"].text).not.toContain("יואב");
+    expect(byRef["REQ-06"].text).toContain("Thanks, TRV-NO17");
+    expect(byRef["REQ-14"].text).toContain("תודה, TRV-GA27");
+    expect(byRef["REQ-33"].text).toContain("ד״ר TRV-HE10");
+    // "עמית" (colleague) in REQ-40 is a word, not the HELIX traveler עמית שגיא
+    expect(byRef["REQ-40"].text).toContain("אני ועוד עמית לברלין");
+    // Every name that appears in a request text is gone
+    for (const name of ["יואב", "מיכל", "Daniel", "אבי", "רונן", "שי,", "ענבל", "Tom", "ליאת", "נועה"]) {
+      for (const r of Object.values(byRef)) expect(r.text).not.toContain(name);
+    }
+  });
+
   test("does not pre-fill reconciliation results", async () => {
     const t = newTest();
     await t.mutation(internal.seed.default, {});

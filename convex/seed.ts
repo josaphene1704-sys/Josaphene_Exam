@@ -11,6 +11,7 @@ import type { Infer } from "convex/values";
 import { internalMutation, type MutationCtx } from "./_generated/server";
 import type { Id, TableNames } from "./_generated/dataModel";
 import { channel, money, policyRules } from "./schema";
+import { pseudonymize, scrubPii } from "./lib/pii";
 
 import companiesJson from "../data/companies.json";
 import novaPolicy from "../data/policies/nova.json";
@@ -195,6 +196,15 @@ function parseIsoToMs(iso: string, where: string): number {
   return ms;
 }
 
+function scrubAndPseudonymize(text: string, companyCode: string, senderRef: string) {
+  const scrubbed = scrubPii(text);
+  const companyTravelers = travelers.filter((t) => t.companyCode === companyCode);
+  return {
+    scrubbedText: pseudonymize(scrubbed.text, companyTravelers, senderRef).text,
+    piiRemoved: scrubbed.removed,
+  };
+}
+
 export default internalMutation({
   args: {},
   handler: async (ctx) => {
@@ -257,7 +267,10 @@ export default internalMutation({
 
     // ---------- 5. travelers (no passport or card data, spec.md §6.2) ----------
     // Senders are looked up by email or phone; each must be unique across all companies.
-    const travelerBySender = new Map<string, { travelerId: Id<"travelers">; companyCode: string }>();
+    const travelerBySender = new Map<
+      string,
+      { travelerId: Id<"travelers">; travelerRef: string; companyCode: string }
+    >();
     for (const { companyCode, ...traveler } of travelers) {
       const travelerId = await ctx.db.insert("travelers", {
         ...traveler,
@@ -266,13 +279,13 @@ export default internalMutation({
       for (const sender of [traveler.email, traveler.phone]) {
         if (sender === undefined) continue;
         if (travelerBySender.has(sender)) throw new Error(`Duplicate traveler email/phone ${sender}`);
-        travelerBySender.set(sender, { travelerId, companyCode });
+        travelerBySender.set(sender, { travelerId, travelerRef: traveler.travelerRef, companyCode });
       }
     }
 
     // ---------- 6. travel requests (status: received, not processed yet) ----------
-    // The synthetic texts hold no card, passport or ID numbers, so the scrubbed text
-    // equals the source text and piiRemoved is empty.
+    // Same path as a live request (spec.md §6.4): PII removed, then traveler names
+    // replaced with TRV refs (this company's travelers only). The raw text is not stored.
     for (const r of requests) {
       const sender = travelerBySender.get(r.from);
       if (!sender || sender.companyCode !== r.companyCode) {
@@ -284,8 +297,7 @@ export default internalMutation({
         channel: r.channel,
         sourceRef: r.id,
         receivedAt: parseIsoToMs(r.receivedAt, `request ${r.id}`),
-        scrubbedText: r.text,
-        piiRemoved: [],
+        ...scrubAndPseudonymize(r.text, r.companyCode, sender.travelerRef),
         ...(r.pnr ? { pnr: r.pnr } : {}),
         missingFields: [],
         status: "received",
