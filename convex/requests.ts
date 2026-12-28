@@ -48,8 +48,8 @@ export const getForProcessing = internalQuery({
   handler: async (ctx, { requestId }) => {
     const request = await ctx.db.get("travel_requests", requestId);
     if (!request) return null;
-    const { companyId, status, scrubbedText, receivedAt } = request;
-    return { companyId, status, scrubbedText, receivedAt };
+    const { companyId, status, scrubbedText, receivedAt, extracted } = request;
+    return { companyId, status, scrubbedText, receivedAt, extracted };
   },
 });
 

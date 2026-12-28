@@ -1,9 +1,12 @@
 "use node";
-// Flow 1: travel proposal agent (spec.md §3.2, architecture.md §2.1). Steps 3-5 for now:
-// classify → extract → clarification question. Proposal building (steps 6-9) comes in #19.
+// Flow 1: travel proposal agent (spec.md §3.2, architecture.md §2.1).
+// Steps 3-5 (processRequestWith): classify → extract → clarification question.
+// Steps 6-9 (buildProposalWith): candidates → rule engine → selection by alias → validation → proposal.
 //
-// - processRequest only works on a request in status `received`, and its outcome is one of
+// - processRequestWith only works on a request in status `received`, and its outcome is one of
 //   drafting / needs_clarification / needs_manual, set through requests.recordOutcome.
+// - buildProposalWith only works on a request in status `drafting`. Its outcome is a proposal in
+//   pending_review (proposalStore.saveForReview) or needs_manual. The model never writes a price (ADR-19).
 // - Change, cancel and other messages go to an agent: component 1 never touches an existing
 //   booking (spec.md §4).
 // - The client's (already scrubbed) text is wrapped in <client_message> and is data, not
@@ -14,11 +17,24 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalAction, type ActionCtx } from "./_generated/server";
 import { AiOutputError, callStructured, type ClaudeClient } from "./ai/claude";
+import { clientMessage } from "./ai/clientMessage";
 import { CLARIFY_V1 } from "./ai/prompts/clarify_v1";
 import { CLASSIFY_V1 } from "./ai/prompts/classify_v1";
 import { EXTRACT_V1 } from "./ai/prompts/extract_v1";
-import { ClarificationOutput, ExtractionOutput, IntentOutput } from "./ai/schemas";
+import { SELECT_V1 } from "./ai/prompts/select_v1";
+import { ClarificationOutput, ExtractionOutput, IntentOutput, SelectionOutput } from "./ai/schemas";
 import { localDay, resolveTrip, type RequiredField, type ResolvedTrip } from "./lib/dates";
+import { daysBetween } from "./lib/rules";
+import {
+  buildSelectionPrompt,
+  isHebrew,
+  noAvailabilityDraft,
+  renderEmail,
+  type TripForSelection,
+} from "./lib/selection";
+import { validateSelection, type ValidatedOption } from "./lib/validate";
+
+export { clientMessage };
 
 type Ctx = Pick<ActionCtx, "runQuery" | "runMutation">;
 
@@ -38,6 +54,8 @@ export const MANUAL_REASONS = {
   classifyFailed: "לא ניתן היה לסווג את ההודעה: לטיפול הסוכן",
   extractFailed: "לא ניתן היה לחלץ את פרטי הבקשה: לטיפול הסוכן",
   clarifyFailed: "חסרים פרטים, ולא נוצרה טיוטת שאלה ללקוח: לטיפול הסוכן",
+  noPolicy: "אין לחברה נוהל מאושר: אי אפשר לבנות הצעה עד שמנהלת מרכז השירות תאשר נוהל",
+  selectFailed: "בחירת האפשרויות לא עברה את הבדיקות פעמיים: לבניית הצעה ידנית",
 } as const;
 
 const FIELD_NAMES: Record<RequiredField, string> = {
@@ -45,12 +63,6 @@ const FIELD_NAMES: Record<RequiredField, string> = {
   departDate: "departure date",
   returnDate: "return date",
 };
-
-/** The client's text as data. Wrapper tags inside the text are removed, so it cannot close the wrapper. */
-export function clientMessage(text: string): string {
-  const inner = text.replace(/<\s*\/?\s*client_message\s*>/gi, "");
-  return `<client_message>\n${inner}\n</client_message>`;
-}
 
 function receivedLine(receivedAt: number): string {
   const { date, weekday } = localDay(receivedAt);
@@ -195,7 +207,137 @@ function recordArgs(args: {
   return args;
 }
 
+export type BuildOutcome = "skipped" | "pending_review" | "needs_manual";
+
+const NO_MODEL = "none (no availability)";
+
+/** Steps 6-9 for one request in `drafting`. API errors are thrown and leave the request in `drafting`. */
+export async function buildProposalWith(
+  ctx: Ctx,
+  requestId: Id<"travel_requests">,
+  client?: ClaudeClient,
+): Promise<BuildOutcome> {
+  const req = await ctx.runQuery(internal.requests.getForProcessing, { requestId });
+  const x = req?.extracted;
+  if (!req || req.status !== "drafting" || !x?.destination || !x.departDate) return "skipped";
+
+  const trip: TripForSelection = { ...x, destination: x.destination, departDate: x.departDate };
+  const receivedDate = localDay(req.receivedAt).date;
+  const lang = isHebrew(req.scrubbedText) ? "he" : "en";
+  const nights = trip.returnDate ? daysBetween(trip.departDate, trip.returnDate) : 0;
+
+  const search = await ctx.runQuery(internal.candidates.searchForRequest, {
+    companyId: req.companyId,
+    origin: trip.origin,
+    destination: trip.destination,
+    departDate: trip.departDate,
+    returnDate: trip.returnDate,
+    needsHotel: trip.needsHotel,
+    travelers: trip.travelerCount,
+    requestDate: receivedDate,
+  });
+
+  if (search.status === "no_policy") {
+    await ctx.runMutation(internal.requests.recordOutcome, {
+      requestId,
+      status: "needs_manual",
+      errorReason: MANUAL_REASONS.noPolicy,
+    });
+    return "needs_manual";
+  }
+
+  const save = (options: ValidatedOption[], emailDraft: string, model: string) =>
+    ctx.runMutation(internal.proposalStore.saveForReview, {
+      requestId,
+      policyId: search.policyId,
+      policyVersion: search.policyVersion,
+      options: options.map(({ candidate: c, rationale }) => ({
+        outboundFlightId: c.outbound._id,
+        ...(c.inbound ? { returnFlightId: c.inbound._id } : {}),
+        ...(c.hotel ? { hotelId: c.hotel._id } : {}),
+        total: c.evaluation.total, // code, from DB prices
+        compliance: c.evaluation.compliance, // rule engine
+        violations: c.evaluation.violations.map(({ ruleKey, message, sourceQuote }) => ({ ruleKey, message, sourceQuote })),
+        rationale,
+      })),
+      emailDraft,
+      model,
+    });
+
+  if (search.status === "no_availability") {
+    await save([], noAvailabilityDraft(trip, lang), NO_MODEL);
+    return "pending_review";
+  }
+
+  const prompt = buildSelectionPrompt({
+    companyId: req.companyId,
+    policy: {
+      companyId: search.policyCompanyId,
+      version: search.policyVersion,
+      rules: search.rules,
+      citations: search.citations,
+    },
+    trip,
+    receivedDate,
+    scrubbedText: req.scrubbedText,
+    candidates: search.candidates,
+  });
+
+  let errors: string[] = [];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const feedback = errors.length
+      ? `\n\nYour previous answer could not be used:\n${errors.map((e) => `- ${e}`).join("\n")}\nAnswer again.`
+      : "";
+    try {
+      const result = await callStructured(
+        ctx,
+        {
+          kind: "select",
+          companyId: req.companyId,
+          promptVersion: SELECT_V1.version,
+          system: SELECT_V1.system,
+          policyBlock: prompt.policyBlock,
+          userContent: prompt.userContent + feedback,
+          schema: SelectionOutput,
+        },
+        client,
+      );
+      const checked = validateSelection(result.data, prompt.context, trip);
+      if (checked.ok) {
+        const email = renderEmail(checked.emailDraft, checked.options.map((o) => o.candidate), nights, lang);
+        await save(checked.options, email, result.model);
+        return "pending_review";
+      }
+      errors = checked.errors;
+    } catch (error) {
+      if (!(error instanceof AiOutputError)) throw error;
+      errors = [error.message];
+    }
+  }
+
+  await ctx.runMutation(internal.requests.recordOutcome, {
+    requestId,
+    status: "needs_manual",
+    errorReason: `${MANUAL_REASONS.selectFailed}. ${errors.join(" ")}`,
+  });
+  return "needs_manual";
+}
+
+export type PipelineOutcome = Exclude<ProcessOutcome, "drafting"> | BuildOutcome;
+
+/** The whole flow for one request: steps 3-5, then 6-9 when the request is complete. */
+export async function runPipelineWith(
+  ctx: Ctx,
+  requestId: Id<"travel_requests">,
+  client?: ClaudeClient,
+): Promise<PipelineOutcome> {
+  const first = await processRequestWith(ctx, requestId, client);
+  if (first !== "drafting" && first !== "skipped") return first;
+  // "skipped" also covers a request already in drafting (e.g. a retry after an API error)
+  return buildProposalWith(ctx, requestId, client);
+}
+
 export const processRequest = internalAction({
   args: { requestId: v.id("travel_requests") },
-  handler: async (ctx, { requestId }): Promise<ProcessOutcome> => processRequestWith(ctx, requestId),
+  handler: async (ctx, { requestId }): Promise<PipelineOutcome> => runPipelineWith(ctx, requestId),
 });

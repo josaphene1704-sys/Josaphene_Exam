@@ -9,10 +9,12 @@
  */
 
 import type * as ai_claude from "../ai/claude.js";
+import type * as ai_clientMessage from "../ai/clientMessage.js";
 import type * as ai_pricing from "../ai/pricing.js";
 import type * as ai_prompts_clarify_v1 from "../ai/prompts/clarify_v1.js";
 import type * as ai_prompts_classify_v1 from "../ai/prompts/classify_v1.js";
 import type * as ai_prompts_extract_v1 from "../ai/prompts/extract_v1.js";
+import type * as ai_prompts_select_v1 from "../ai/prompts/select_v1.js";
 import type * as ai_schemas from "../ai/schemas.js";
 import type * as aiCalls from "../aiCalls.js";
 import type * as auth from "../auth.js";
@@ -23,8 +25,11 @@ import type * as lib_dates from "../lib/dates.js";
 import type * as lib_money from "../lib/money.js";
 import type * as lib_pii from "../lib/pii.js";
 import type * as lib_rules from "../lib/rules.js";
+import type * as lib_selection from "../lib/selection.js";
 import type * as lib_tenant from "../lib/tenant.js";
+import type * as lib_validate from "../lib/validate.js";
 import type * as policies from "../policies.js";
+import type * as proposalStore from "../proposalStore.js";
 import type * as proposals from "../proposals.js";
 import type * as requests from "../requests.js";
 import type * as seed from "../seed.js";
@@ -37,10 +42,12 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   "ai/claude": typeof ai_claude;
+  "ai/clientMessage": typeof ai_clientMessage;
   "ai/pricing": typeof ai_pricing;
   "ai/prompts/clarify_v1": typeof ai_prompts_clarify_v1;
   "ai/prompts/classify_v1": typeof ai_prompts_classify_v1;
   "ai/prompts/extract_v1": typeof ai_prompts_extract_v1;
+  "ai/prompts/select_v1": typeof ai_prompts_select_v1;
   "ai/schemas": typeof ai_schemas;
   aiCalls: typeof aiCalls;
   auth: typeof auth;
@@ -51,8 +58,11 @@ declare const fullApi: ApiFromModules<{
   "lib/money": typeof lib_money;
   "lib/pii": typeof lib_pii;
   "lib/rules": typeof lib_rules;
+  "lib/selection": typeof lib_selection;
   "lib/tenant": typeof lib_tenant;
+  "lib/validate": typeof lib_validate;
   policies: typeof policies;
+  proposalStore: typeof proposalStore;
   proposals: typeof proposals;
   requests: typeof requests;
   seed: typeof seed;

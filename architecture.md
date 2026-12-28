@@ -131,8 +131,10 @@ export interface AmadeusAdapter {
   lib/rules.ts            Policy rule engine (deterministic)
   lib/dates.ts            Date expressions from the model → yyyy-mm-dd from receivedAt (Asia/Jerusalem), required fields
   lib/candidates.ts       Candidate builder: outbound × return × hotel, scored and ranked, max 30
-  lib/validate.ts         AI output validation
+  lib/selection.ts        Aliases (F1, H1...) + selection prompt (one company only) + email options rendered in code
+  lib/validate.ts         Validation of the model's selection: aliases, candidate combos, sanity, no amounts (section 4.4)
   lib/match.ts            Reconciliation matcher (deterministic)
+  ai/clientMessage.ts     <client_message> wrapper for client text (prompt injection)
   ai/claude.ts            Claude client wrapper ("use node"): callStructured(), model per call kind from env
   ai/pricing.ts           Model prices + cost per call (section 6.5)
   aiCalls.ts              Internal mutation: ai_calls row + monthly usage_counters, failed calls too
@@ -140,7 +142,9 @@ export interface AmadeusAdapter {
   ai/prompts/             System prompts, one file per version (classify_v1.ts, extract_v1.ts, clarify_v1.ts)
   integrations/           Amadeus / Priority / WhatsApp / Graph adapters + simulators
   candidates.ts           searchForRequest (internal): approved policy + adapter + candidate builder
-  proposals.ts            Flow 1 ("use node"): processRequest = classify → extract → clarification question
+  proposals.ts            Flow 1 ("use node"): processRequest = classify → extract → clarification question,
+                          then candidates → selection → validation → proposal
+  proposalStore.ts        Internal mutation: saves a proposal (pending_review) + request → pending_review, one transaction
   nightAssistant.ts       Flow 2
   reconciliation.ts       Flow 3
   http.ts                 Webhooks
@@ -843,7 +847,7 @@ flowchart LR
 |-------|---------|----------------------|
 | 1. סכמה | מבנה JSON, טיפוסים, שדות חובה | ניסיון חוזר |
 | 2. הפניות | כל כינוי (F1, H3) קיים במיפוי של הקריאה הזו ושייך לחברה או לקטלוג הציבורי | ניסיון חוזר עם רשימת השגיאות |
-| 3. חישוב מחדש | המחיר הכולל נלקח מהמסד. הסימון 🟢/🟡/🔴 והחריגות נלקחים ממנוע הכללים. מה שהמודל כתב בשדות האלה נזרק | אין צורך בניסיון חוזר: הקוד מנצח |
+| 3. חישוב מחדש | האפשרות חייבת להיות אחת מהמועמדים. המחיר הכולל נלקח מהמסד, והסימון 🟢/🟡/🔴 והחריגות ממנוע הכללים. בפלט של המודל אין בכלל שדה מחיר, וכל סכום שהמודל כותב במילים שלו (בנימוק או בטיוטה) הוא שגיאה (ADR-19) | צירוף שאינו מועמד או סכום כתוב: ניסיון חוזר |
 | 4. שפיות עסקית | 3 אפשרויות שונות, תאריכים תואמים לבקשה, חזור אחרי הלוך, יעד תואם | ניסיון חוזר |
 | ציטוטים (רכיב 2, פענוח נהלים) | כל ציטוט מופיע מילה במילה בטקסט המקור (`fareRulesText` או `sourceText`) | ציטוט שלא נמצא נמחק. בנוהל: הכלל מסומן לבדיקה ידנית |
 
@@ -1066,5 +1070,6 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-16 | 2026-12-28 | **בדיקות קוד: ESLint + Vitest/convex-test, ו-CI ב-GitHub Actions.** הפרדת הלקוחות נאכפת גם בכללי lint (אין `query`/`mutation` גולמיים מחוץ ל-`lib/tenant.ts`, אין `ctx.db.query` בלי `withIndex`). TypeScript נעול על 6.0 | ESLint עם הכללים הרשמיים של Convex תופס טעויות לפני ריצה. convex-test מריץ Backend בזיכרון, בלי סודות ובלי deployment. typescript-eslint תומך כרגע עד TypeScript 6.0, ולכן לא 7 | typescript-eslint יתמוך ב-TypeScript 7. ההרשאות יעברו ל-Row-Level Security של convex-helpers |
 | ADR-17 | 2026-12-28 | **אין מודל גיבוי (fallback) לסירוב של Claude.** `refusal` נחשב לניסיון שנכשל, והבקשה עוברת לסוכן (`needs_manual`) | גיבוי אוטומטי עלול להריץ את הבקשה על מודל שמחייב שמירת נתונים ל-30 יום, בניגוד ל-ADR-04. ממילא יש אדם בלולאה שמטפל בבקשה | שיעור סירובים גבוה ב-Evals. מודל גיבוי שמאפשר Zero Data Retention |
 | ADR-18 | 2026-12-28 | **המודל מחזיר ביטויי תאריך, והקוד מחשב תאריכים** (`lib/dates.ts`) | מודלים טועים בחישובי לוח שנה ("שלישי הבא", מעבר שנה). הקוד נותן אותה תוצאה בכל פעם ואפשר לבדוק אותו (spec, סיכון R2). ביטוי לא חד-משמעי ("השבוע של ה-12", "מחר או מחרתיים") לא מנוחש: השדה מסומן כחסר ונשלחת שאלת הבהרה | בקשות עם ביטויים שהמבנה לא מכסה (למשל "יום העבודה הראשון בפברואר") |
+| ADR-19 | 2026-12-28 | **המודל לא כותב מחירים.** בטיוטת המייל הוא כותב רק `{{OPTION_1}}`…`{{OPTION_3}}`, והקוד ממלא אותם מהמסד: טיסות, שעות, מלון, סה״כ וסימון נוהל. סכום כתוב בנימוק או בטיוטה נדחה בבדיקה. "אין זמינות" נכתב בקוד, בלי קריאה למודל | הזיה במחיר היא הטעות היקרה ביותר מול הלקוח (spec, יעד הזיות 0). כך אין דרך שמחיר שלא מהמסד יגיע לטיוטה | צורך בניסוח חופשי יותר של האפשרויות, אז: בדיקה שכל סכום בטקסט זהה לסכום במסד |
 
 </div>

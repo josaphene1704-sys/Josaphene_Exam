@@ -20,15 +20,19 @@ export async function approvedPolicyOf(
   return policy;
 }
 
+/** The approved policy a search was checked against (also for the model's policy block). */
+export type SearchPolicy = {
+  policyId: Id<"policies">;
+  policyVersion: number;
+  policyCompanyId: Id<"companies">;
+  rules: Doc<"policies">["rules"];
+  citations: Doc<"policies">["citations"];
+};
+
 export type SearchResult =
   | { status: "no_policy" }
-  | { status: "no_availability" }
-  | {
-      status: "ok";
-      policyId: Id<"policies">;
-      policyVersion: number;
-      candidates: Candidate<FlightOffer, HotelOffer>[];
-    };
+  | ({ status: "no_availability" } & SearchPolicy)
+  | ({ status: "ok"; candidates: Candidate<FlightOffer, HotelOffer>[] } & SearchPolicy);
 
 const isoDate = v.string(); // yyyy-mm-dd
 
@@ -69,7 +73,14 @@ export const searchForRequest = internalQuery({
       requestDate: a.requestDate,
       policy,
     });
-    if (candidates.length === 0) return { status: "no_availability" };
-    return { status: "ok", policyId: policy._id, policyVersion: policy.version, candidates };
+    const checkedAgainst: SearchPolicy = {
+      policyId: policy._id,
+      policyVersion: policy.version,
+      policyCompanyId: policy.companyId,
+      rules: policy.rules,
+      citations: policy.citations,
+    };
+    if (candidates.length === 0) return { status: "no_availability", ...checkedAgainst };
+    return { status: "ok", candidates, ...checkedAgainst };
   },
 });

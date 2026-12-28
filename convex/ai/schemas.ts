@@ -36,6 +36,20 @@ export const ExtractionOutput = z.object({
 });
 export type ExtractionOutput = z.infer<typeof ExtractionOutput>;
 
+/** Selection: aliases only (F1, H2...), never prices (ADR-19). */
+export const SelectionOutput = z.object({
+  options: z.array(
+    z.object({
+      outbound: z.string(),
+      return: z.string().nullable(),
+      hotel: z.string().nullable(),
+      rationale: z.string(),
+    }),
+  ),
+  emailDraft: z.string(),
+});
+export type SelectionOutput = z.infer<typeof SelectionOutput>;
+
 export const ClarificationOutput = z.object({
   question: z.string(),
 });
