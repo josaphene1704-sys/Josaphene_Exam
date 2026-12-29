@@ -127,6 +127,7 @@ export interface AmadeusAdapter {
   lib/serverAuth.ts       setupConvexAuthServer: which functions may sign in (allowlist)
   lib/convexAuth.tsx      setupConvexAuthNextjs: proxy helpers, server token, provider
   lib/labels.ts           Hebrew labels (roles, statuses, channels, compliance, PII kinds) + Hebrew error messages
+  lib/textDir.ts          Direction of a client's text (English → ltr) inside the Hebrew rtl screen
   components/             AppShell (header, company picker, nav, sign-out), WorkScreen (queue · request + draft ·
                           the four buttons · copy-ready text), TestConsole, AuthForm
 proxy.ts                  Next.js proxy: session refresh, signed-out → /signin (not middleware.ts)

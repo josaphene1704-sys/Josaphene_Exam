@@ -22,6 +22,7 @@ import {
   STATUS_STYLES,
   errorMessage,
 } from "@/src/lib/labels";
+import { textDir } from "@/src/lib/textDir";
 
 export type Company = { _id: Id<"companies">; name: string; code: string };
 type Role = Doc<"staff">["role"];
@@ -87,7 +88,9 @@ function Queue({
               <span className="ms-auto text-slate-400">{formatReceived(item.receivedAt)}</span>
             </div>
             <div className="mt-1 text-sm font-medium">{item.travelerName ?? "שולח לא מזוהה"}</div>
-            <div className="mt-0.5 line-clamp-2 text-xs text-slate-600">{item.preview}</div>
+            <div dir={textDir(item.preview)} className="mt-0.5 line-clamp-2 text-start text-xs text-slate-600">
+              {item.preview}
+            </div>
           </button>
         </li>
       ))}
@@ -124,20 +127,25 @@ function RequestView({ company, requestId, role }: { company: Company; requestId
 
         <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2">
           <Panel title="ההודעה המקורית">
-            <p className="whitespace-pre-wrap text-sm leading-relaxed">{request.text}</p>
+            <p dir={textDir(request.text)} className="whitespace-pre-wrap text-sm leading-relaxed">
+              {request.text}
+            </p>
             {request.extracted ? <Extracted trip={request.extracted} /> : null}
           </Panel>
           {proposal ? (
             <Panel title={editing ? "עריכת הטיוטה" : "טיוטת התשובה ללקוח"}>
               {editing ? (
                 <textarea
+                  dir={textDir(editing.emailDraft)}
                   value={editing.emailDraft}
                   onChange={(e) => setEditing({ ...editing, emailDraft: e.target.value })}
                   rows={14}
                   className="w-full rounded-md border border-slate-300 p-2 text-sm leading-relaxed"
                 />
               ) : (
-                <p className="whitespace-pre-wrap text-sm leading-relaxed">{proposal.emailDraft}</p>
+                <p dir={textDir(proposal.emailDraft)} className="whitespace-pre-wrap text-sm leading-relaxed">
+                  {proposal.emailDraft}
+                </p>
               )}
               <p className="mt-3 text-xs text-slate-500">
                 נוצר ע״י {proposal.model} · נוהל גרסה {proposal.policyVersion}
@@ -230,7 +238,9 @@ function StatusNote({ request }: { request: RequestDetail["request"] }) {
         ) : null}
         {request.clarificationDraft ? (
           <>
-            <p className="mt-2 whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-sm">{request.clarificationDraft}</p>
+            <p dir={textDir(request.clarificationDraft)} className="mt-2 whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-sm">
+              {request.clarificationDraft}
+            </p>
             <div className="mt-2">
               <CopyButton text={request.clarificationDraft} label="העתקת השאלה" />
             </div>
@@ -276,7 +286,10 @@ function Extracted({ trip }: { trip: NonNullable<RequestDetail["request"]["extra
         .map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-slate-500">{label}</dt>
-            <dd>{value}</dd>
+            {/* notes and hotel wishes are the client's words, in their language */}
+            <dd dir={textDir(value ?? "")} className="text-start">
+              {value}
+            </dd>
           </div>
         ))}
     </dl>
@@ -318,7 +331,7 @@ function OptionCard({
             <li key={i} className="rounded-md bg-red-50 p-2 text-sm text-red-900">
               <p>{v.message}</p>
               <blockquote className="mt-1 border-s-2 border-red-300 ps-2 text-xs text-red-800">
-                מתוך הנוהל: ״{v.sourceQuote}״
+                מתוך הנוהל: <q dir={textDir(v.sourceQuote)}>{v.sourceQuote}</q>
               </blockquote>
             </li>
           ))}
@@ -326,13 +339,16 @@ function OptionCard({
       ) : null}
       {onRationale ? (
         <textarea
+          dir={textDir(rationale ?? "")}
           value={rationale}
           onChange={(e) => onRationale(e.target.value)}
           rows={3}
           className="mt-3 w-full rounded-md border border-slate-300 p-2 text-sm"
         />
       ) : (
-        <p className="mt-3 text-sm text-slate-700">{option.rationale}</p>
+        <p dir={textDir(option.rationale)} className="mt-3 text-sm text-slate-700">
+          {option.rationale}
+        </p>
       )}
     </section>
   );
@@ -478,7 +494,7 @@ function Actions({
             <label className="text-sm font-medium" htmlFor="note">
               {mode === "ask" ? "מה לשאול את הלקוח?" : "למה ההצעה נדחית?"}
             </label>
-            <textarea id="note" value={note} onChange={(e) => setNote(e.target.value)} rows={4} className="rounded-md border border-slate-300 p-2 text-sm" />
+            <textarea id="note" dir={textDir(note)} value={note} onChange={(e) => setNote(e.target.value)} rows={4} className="rounded-md border border-slate-300 p-2 text-sm" />
             <p className="text-xs text-slate-500">
               {mode === "ask"
                 ? "ההצעה תונח בצד והבקשה תעבור ל״חסרים פרטים״. את השאלה מעתיקים ושולחים ללקוח."
@@ -537,17 +553,23 @@ function SendDraftPanel({
         <div className="mt-3 flex flex-col gap-2">
           <div className="flex items-center gap-2 rounded-md bg-white p-2 text-sm">
             <span className="text-slate-500">נושא:</span>
-            <span className="flex-1">{draft.subject}</span>
+            <span dir={textDir(draft.subject)} className="flex-1 text-start">
+              {draft.subject}
+            </span>
             <CopyButton text={draft.subject} label="העתקת הנושא" />
           </div>
-          <p className="whitespace-pre-wrap rounded-md bg-white p-3 text-sm leading-relaxed">{draft.body}</p>
+          <p dir={textDir(draft.body)} className="whitespace-pre-wrap rounded-md bg-white p-3 text-sm leading-relaxed">
+            {draft.body}
+          </p>
           <div>
             <CopyButton text={draft.body} label="העתקת גוף המייל" />
           </div>
         </div>
       ) : (
         <div className="mt-3 flex flex-col gap-2">
-          <p className="whitespace-pre-wrap rounded-md bg-white p-3 text-sm leading-relaxed">{draft.text}</p>
+          <p dir={textDir(draft.text)} className="whitespace-pre-wrap rounded-md bg-white p-3 text-sm leading-relaxed">
+            {draft.text}
+          </p>
           <div>
             <CopyButton text={draft.text} label="העתקת ההודעה" />
           </div>
