@@ -41,6 +41,7 @@ import type * as requests from "../requests.js";
 import type * as seed from "../seed.js";
 import type * as staff from "../staff.js";
 import type * as users from "../users.js";
+import type * as workScreen from "../workScreen.js";
 
 import type {
   ApiFromModules,
@@ -82,6 +83,7 @@ declare const fullApi: ApiFromModules<{
   seed: typeof seed;
   staff: typeof staff;
   users: typeof users;
+  workScreen: typeof workScreen;
 }>;
 
 /**

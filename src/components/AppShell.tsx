@@ -1,24 +1,31 @@
 "use client";
 
-// The frame of the agent app: who is signed in, their role, the company they work on, and
-// sign-out. The work screen (queue, draft, approval buttons) comes in issue #23.
+// The frame of the agent app: who is signed in, their role, the company they work on, the
+// two pages (work screen, test console) and sign-out. The chosen company is in the URL
+// (?company=NOVA), so a link or a reload keeps it.
 import { useAuthActions } from "@convex-dev/auth/react";
 import { usePreloadedQuery, type Preloaded } from "convex/react";
-import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import type { ReactNode } from "react";
 import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
 import { OFFICE_LABELS, ROLE_LABELS } from "@/src/lib/labels";
+import { TestConsole } from "./TestConsole";
+import { WorkScreen } from "./WorkScreen";
 
-export function AppShell({ preloadedMe }: { preloadedMe: Preloaded<typeof api.staff.me> }) {
+export type View = "work" | "console";
+
+export function AppShell({ preloadedMe, view }: { preloadedMe: Preloaded<typeof api.staff.me>; view: View }) {
   const me = usePreloadedQuery(preloadedMe);
   const { signOut } = useAuthActions();
   const router = useRouter();
-  const [chosen, setChosen] = useState<Id<"companies"> | null>(null);
+  const pathname = usePathname();
+  const params = useSearchParams();
 
   const companies = me?.staff?.companies ?? [];
-  // The chosen company, or the first one while none is chosen (or the chosen one was removed).
-  const company = companies.find((c) => c._id === chosen) ?? companies[0] ?? null;
+  // The company in the URL, or the first one while none is chosen (or it is no longer assigned).
+  const company = companies.find((c) => c.code === params.get("company")) ?? companies[0] ?? null;
+  const withCompany = (path: string) => (company ? `${path}?company=${company.code}` : path);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -29,17 +36,29 @@ export function AppShell({ preloadedMe }: { preloadedMe: Preloaded<typeof api.st
           <label className="flex items-center gap-2 text-sm">
             <span className="text-slate-600">חברה:</span>
             <select
-              value={company._id}
-              onChange={(e) => setChosen(e.target.value as Id<"companies">)}
+              value={company.code}
+              // A new company starts with no request open
+              onChange={(e) => router.push(`${pathname}?company=${e.target.value}`)}
               className="rounded-md border border-slate-300 bg-white px-2 py-1"
             >
               {companies.map((c) => (
-                <option key={c._id} value={c._id}>
+                <option key={c._id} value={c.code}>
                   {c.name}
                 </option>
               ))}
             </select>
           </label>
+        ) : null}
+
+        {me?.staff ? (
+          <nav className="flex gap-1 text-sm">
+            <NavLink href={withCompany("/")} active={view === "work"}>
+              מסך עבודה
+            </NavLink>
+            <NavLink href={withCompany("/test-console")} active={view === "console"}>
+              קונסולת בדיקה
+            </NavLink>
+          </nav>
         ) : null}
 
         <div className="ms-auto flex items-center gap-3 text-sm">
@@ -69,22 +88,44 @@ export function AppShell({ preloadedMe }: { preloadedMe: Preloaded<typeof api.st
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center p-6">
-        {me?.staff === null ? (
+      {me?.staff === null ? (
+        <Centered>
           <Notice title="החשבון ממתין לשיוך תפקיד">
             החשבון נוצר, אבל עוד לא שויך לתפקיד ולחברות. מנהל/ת המערכת צריך/ה לשייך אותו, ואז המסך ייפתח.
           </Notice>
-        ) : company ? (
-          <Notice title={company.name}>מסך העבודה (תור הבקשות, הטיוטה וכפתורי האישור) ייבנה במשימה #23.</Notice>
-        ) : me?.staff ? (
+        </Centered>
+      ) : me?.staff && company ? (
+        view === "work" ? (
+          // key: a new company starts with a clean screen (no half-written edit carried over)
+          <WorkScreen key={company._id} company={company} role={me.staff.role} />
+        ) : (
+          <TestConsole key={company._id} company={company} role={me.staff.role} />
+        )
+      ) : me?.staff ? (
+        <Centered>
           <Notice title="אין חברות משויכות">לחשבון הזה לא שויכה אף חברה.</Notice>
-        ) : null}
-      </main>
+        </Centered>
+      ) : null}
     </div>
   );
 }
 
-function Notice({ title, children }: { title: string; children: ReactNode }) {
+function NavLink({ href, active, children }: { href: string; active: boolean; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className={`rounded-md px-3 py-1 ${active ? "bg-sky-100 font-medium text-sky-900" : "text-slate-600 hover:bg-slate-100"}`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+function Centered({ children }: { children: ReactNode }) {
+  return <main className="flex flex-1 items-center justify-center p-6">{children}</main>;
+}
+
+export function Notice({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
       <h1 className="text-xl font-semibold">{title}</h1>

@@ -4,16 +4,19 @@
 // `approved`; none of them is internal, so no AI flow or scheduled job can reach them.
 // Nothing here sends anything: the agent copies the text into Outlook or WhatsApp.
 //
-// - agent or manager only, only from pending_review, only within the caller's company.
+// - agent, manager or admin only (ADR-22), only from pending_review, only within the caller's company.
 // - an option with a red violation needs a separate acknowledgedRed: true (risk R15).
 // - every action is written to audit_logs; an edit keeps the text before and after (K4).
+// - the agent sees and edits real names; an edit is stored with TRV refs again (lib/pii.ts), so
+//   proposals never hold a traveler name (architecture.md §5.1).
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { buildSendDraft, type SendDraft } from "./lib/drafts";
+import { pseudonymize } from "./lib/pii";
 import { ownedBy, tenantMutation, tenantQuery } from "./lib/tenant";
 
-const REVIEW_ROLES: readonly Doc<"staff">["role"][] = ["agent", "manager"];
+export const REVIEW_ROLES: readonly Doc<"staff">["role"][] = ["agent", "manager", "admin"];
 
 /** Longest text an agent may write into a draft, a reason or a question. */
 export const MAX_EMAIL_CHARS = 20000;
@@ -94,8 +97,11 @@ export const edit = tenantMutation({
     const before: { emailDraft?: string; rationales?: string[] } = {};
     const after: { emailDraft?: string; rationales?: string[] } = {};
     const patch: Partial<Pick<Doc<"proposals">, "emailDraft" | "options">> = {};
+    // The agent writes real names; store them as TRV refs, like everything else.
+    const travelers = await companyTravelers(ctx, ctx.companyId);
+    const store = (text: string, max: number) => pseudonymize(checkText(text, max), travelers).text;
     if (emailDraft !== undefined) {
-      const text = checkText(emailDraft, MAX_EMAIL_CHARS);
+      const text = store(emailDraft, MAX_EMAIL_CHARS);
       if (text !== proposal.emailDraft) {
         before.emailDraft = proposal.emailDraft;
         after.emailDraft = text;
@@ -103,7 +109,7 @@ export const edit = tenantMutation({
       }
     }
     if (rationales !== undefined) {
-      const texts = rationales.map((r) => checkText(r, MAX_NOTE_CHARS));
+      const texts = rationales.map((r) => store(r, MAX_NOTE_CHARS));
       if (texts.some((r, i) => r !== proposal.options[i].rationale)) {
         before.rationales = proposal.options.map((o) => o.rationale);
         after.rationales = texts;
@@ -122,7 +128,7 @@ export const reject = tenantMutation({
   args: { proposalId: v.id("proposals"), reason: v.string() },
   handler: async (ctx, { proposalId, reason }) => {
     const { request } = await loadForReview(ctx, proposalId);
-    const text = checkText(reason, MAX_NOTE_CHARS);
+    const text = pseudonymize(checkText(reason, MAX_NOTE_CHARS), await companyTravelers(ctx, ctx.companyId)).text;
     const now = Date.now();
     await ctx.db.patch("proposals", proposalId, { status: "rejected", reviewedBy: ctx.staff.userId, reviewedAt: now });
     await ctx.db.patch("travel_requests", request._id, { status: "rejected", errorReason: text });
@@ -139,7 +145,7 @@ export const askClient = tenantMutation({
   args: { proposalId: v.id("proposals"), question: v.string() },
   handler: async (ctx, { proposalId, question }) => {
     const { request } = await loadForReview(ctx, proposalId);
-    const text = checkText(question, MAX_NOTE_CHARS);
+    const text = pseudonymize(checkText(question, MAX_NOTE_CHARS), await companyTravelers(ctx, ctx.companyId)).text;
     const now = Date.now();
     await ctx.db.patch("proposals", proposalId, { status: "rejected", reviewedBy: ctx.staff.userId, reviewedAt: now });
     await ctx.db.patch("travel_requests", request._id, { status: "needs_clarification", clarificationDraft: text });
@@ -148,7 +154,7 @@ export const askClient = tenantMutation({
   },
 });
 
-async function companyTravelers(ctx: QueryCtx, companyId: Id<"companies">) {
+export async function companyTravelers(ctx: QueryCtx, companyId: Id<"companies">) {
   return await ctx.db
     .query("travelers")
     .withIndex("by_company_ref", (q) => q.eq("companyId", companyId))
