@@ -32,7 +32,9 @@ type Env = {
   readonly CONVEX_SITE_URL: string;
   readonly AMADEUS_MODE: "simulator" | "api" | undefined;
   readonly ANTHROPIC_API_KEY: string;
+  readonly BUSINESS_HOURS: string | undefined;
   readonly MODEL_CLASSIFIER: string;
+  readonly MODEL_NIGHT_ASSISTANT: string;
   readonly MODEL_PROPOSALS_EXTRACT: string;
   readonly MODEL_PROPOSALS_SELECT: string;
   readonly WHATSAPP_ACCESS_TOKEN: string | undefined;

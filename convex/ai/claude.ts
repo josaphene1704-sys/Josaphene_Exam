@@ -24,6 +24,9 @@ export const CALL_KINDS = {
   extract: { modelEnv: "MODEL_PROPOSALS_EXTRACT", component: "proposals", effort: "low", maxTokens: 4000 },
   clarify: { modelEnv: "MODEL_PROPOSALS_EXTRACT", component: "proposals", effort: "low", maxTokens: 2000 },
   select: { modelEnv: "MODEL_PROPOSALS_SELECT", component: "proposals", effort: "medium", maxTokens: 8000 },
+  // Component 2 (night assistant): routing on Haiku, terms + on-call summary in ONE Opus call (ADR-25)
+  night_route: { modelEnv: "MODEL_CLASSIFIER", component: "night_assistant", effort: "low", maxTokens: 256 },
+  night_explain: { modelEnv: "MODEL_NIGHT_ASSISTANT", component: "night_assistant", effort: "medium", maxTokens: 4000 },
 } as const;
 
 export type CallKind = keyof typeof CALL_KINDS;

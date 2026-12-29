@@ -54,3 +54,26 @@ export const ClarificationOutput = z.object({
   question: z.string(),
 });
 export type ClarificationOutput = z.infer<typeof ClarificationOutput>;
+
+// ---------- component 2: night assistant ----------
+
+/** What the traveler wants. new_trip = a new booking: goes to component 1, not to the on-call agent. */
+export const NightRouteOutput = z.object({
+  action: z.enum(["change_date", "cancel", "alternative_flight", "hotel_night", "other", "new_trip"]),
+  infoOnly: z.boolean(), // only a question about the terms; nothing to be done
+});
+export type NightRouteOutput = z.infer<typeof NightRouteOutput>;
+
+/**
+ * Terms explanation for the traveler + summary for the on-call agent (one call, ADR-25).
+ * Quotes are checked word for word against the fare rules in code (lib/night.ts verifyQuotes).
+ */
+export const NightExplainOutput = z.object({
+  termsFound: z.boolean(),
+  answer: z.string(),
+  quotes: z.array(z.string()),
+  ticketSummary: z.string(),
+  urgency: z.enum(["normal", "urgent"]),
+  estimatedFee: z.object({ amount: z.number(), currency: z.string() }).nullable(),
+});
+export type NightExplainOutput = z.infer<typeof NightExplainOutput>;

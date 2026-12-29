@@ -6,6 +6,7 @@ import authTest from "@convex-dev/auth/test";
 import passwordTest from "@convex-dev/auth/components/password/test";
 import usernameTest from "@convex-dev/auth/components/username/test";
 import workpoolTest from "@convex-dev/workpool/test";
+import rateLimiterTest from "@convex-dev/rate-limiter/test";
 import schema from "./schema";
 import { components } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -25,6 +26,8 @@ export function newTest() {
   passwordTest.registerPassword(t);
   usernameTest.registerUsername(t);
   workpoolTest.register(t, "proposalsWorkpool");
+  workpoolTest.register(t, "nightWorkpool");
+  rateLimiterTest.register(t, "rateLimiter");
   return t;
 }
 

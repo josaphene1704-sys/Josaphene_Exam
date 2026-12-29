@@ -64,6 +64,24 @@ export const role = v.union(
 
 export const channel = v.union(v.literal("email"), v.literal("whatsapp"), v.literal("manual"));
 
+export const language = v.union(v.literal("he"), v.literal("en"));
+export const escalationReason = v.union(v.literal("emergency"), v.literal("failed_verification"));
+export const requestedAction = v.union(
+  v.literal("change_date"),
+  v.literal("cancel"),
+  v.literal("alternative_flight"),
+  v.literal("hotel_night"),
+  v.literal("other"),
+);
+// A message the bot sent: "simulated" = nothing left the system (WHATSAPP_MODE=simulator)
+export const whatsappDelivery = v.object({
+  mode: v.union(v.literal("simulator"), v.literal("api")),
+  status: v.union(v.literal("simulated"), v.literal("queued"), v.literal("accepted"), v.literal("failed")),
+  at: v.number(),
+  messageId: v.optional(v.string()), // Meta wamid, when accepted
+  error: v.optional(v.string()), // short, no PII
+});
+
 export default defineSchema({
   // Convex Auth 2.x keeps accounts and sessions in its own component.
   // The app owns only this table; app fields live in `staff`.
@@ -186,15 +204,7 @@ export default defineSchema({
     reviewedBy: v.optional(v.id("users")),
     reviewedAt: v.optional(v.number()),
     // "Send on WhatsApp" (ADR-23). status "simulated" = nothing left the system (WHATSAPP_MODE=simulator)
-    whatsappDelivery: v.optional(
-      v.object({
-        mode: v.union(v.literal("simulator"), v.literal("api")),
-        status: v.union(v.literal("simulated"), v.literal("queued"), v.literal("accepted"), v.literal("failed")),
-        at: v.number(),
-        messageId: v.optional(v.string()), // Meta wamid, when accepted
-        error: v.optional(v.string()), // short, no PII
-      }),
-    ),
+    whatsappDelivery: v.optional(whatsappDelivery),
   })
     .index("by_company_request", ["companyId", "requestId"])
     .index("by_company_status", ["companyId", "status"]),
@@ -245,17 +255,49 @@ export default defineSchema({
     .index("by_company_pnr", ["companyId", "pnr"])
     .index("by_company_traveler", ["companyId", "travelerId"]),
 
+  // Night assistant (component 2, architecture.md §2.2). One conversation per traveler at a time.
+  night_conversations: defineTable({
+    companyId: v.id("companies"),
+    travelerId: v.id("travelers"),
+    language,
+    state: v.union(
+      v.literal("awaiting_verification"),
+      v.literal("verified"), // booking details may be shown; no ticket yet
+      v.literal("ticket_open"), // the on-call agent has it
+      v.literal("completed"), // ticket resolved, handed to component 1, or idle too long
+    ),
+    askedForCode: v.boolean(),
+    failedAttempts: v.number(),
+    bookingId: v.optional(v.id("bookings")), // set only after verification
+    ticketId: v.optional(v.id("change_tickets")),
+    aiBusy: v.boolean(), // a Claude job of this conversation is queued or running
+    pendingTurn: v.boolean(), // a message came in while aiBusy: run another turn after it
+    startedAt: v.number(),
+    lastMessageAt: v.number(),
+  }).index("by_company_traveler_last", ["companyId", "travelerId", "lastMessageAt"]),
+
+  night_messages: defineTable({
+    companyId: v.id("companies"),
+    conversationId: v.id("night_conversations"),
+    direction: v.union(v.literal("in"), v.literal("out")),
+    text: v.string(), // in: scrubbed + TRV refs (spec.md §6.4); out: the bot's reply as sent
+    piiRemoved: v.optional(v.array(v.union(v.literal("card"), v.literal("passport"), v.literal("national_id")))),
+    sourceRef: v.optional(v.string()), // Meta wamid of an incoming message: one row per message
+    at: v.number(),
+    delivery: v.optional(whatsappDelivery), // out only
+  })
+    .index("by_company_conversation_at", ["companyId", "conversationId", "at"])
+    .index("by_company_source", ["companyId", "sourceRef"]),
+
   change_tickets: defineTable({
     companyId: v.id("companies"),
-    bookingId: v.id("bookings"),
+    bookingId: v.optional(v.id("bookings")), // none when escalated before verification
     travelerId: v.id("travelers"),
-    requestedAction: v.union(
-      v.literal("change_date"),
-      v.literal("cancel"),
-      v.literal("alternative_flight"),
-      v.literal("hotel_night"),
-      v.literal("other"),
-    ),
+    conversationId: v.optional(v.id("night_conversations")),
+    requestedAction,
+    escalationReason: v.optional(escalationReason), // set = straight to on-call, no model call
+    language: v.optional(language),
+    requestText: v.optional(v.string()), // the traveler's messages, scrubbed (spec.md §6.4)
     summary: v.string(),
     urgency: v.union(v.literal("normal"), v.literal("urgent")),
     verifiedQuotes: v.array(v.string()), // substrings of fareRulesText only

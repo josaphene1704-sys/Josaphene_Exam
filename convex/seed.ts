@@ -149,6 +149,8 @@ const RESET_TABLES = [
   "expense_lines",
   "invoices",
   "trip_lines",
+  "night_messages",
+  "night_conversations",
   "change_tickets",
   "bookings",
   "proposals",

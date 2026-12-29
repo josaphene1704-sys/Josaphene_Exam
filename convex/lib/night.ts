@@ -183,6 +183,23 @@ export function verifyQuotes(quotes: string[], fareRulesText: string): { kept: s
   return { kept, dropped };
 }
 
+/** Numbers in the model's answer (fees, dates, hours) that appear in none of the sources. */
+export function numbersNotIn(text: string, sources: string[]): string[] {
+  const all = sources.join("\n");
+  const missing: string[] = [];
+  for (const [n] of text.matchAll(/\d+(?:[.,:]\d+)*/g)) {
+    if (!all.includes(n) && !missing.includes(n)) missing.push(n);
+  }
+  return missing;
+}
+
+/** The model's explanation, then the verified quotes, rendered in code. */
+export function explanationReply(answer: string, quotes: string[], language: Language): string {
+  const heading = language === "he" ? "מתוך תנאי הכרטיס:" : "From your ticket conditions:";
+  const lines = quotes.map((q) => (language === "he" ? `«${q}»` : `"${q}"`));
+  return [answer.trim(), "", heading, ...lines].join("\n");
+}
+
 // ---------- the bot's fixed replies ----------
 
 /** On every bot reply (spec.md §3.3). */
@@ -215,6 +232,14 @@ export const BOT_TEXTS = {
   terms_not_found: {
     he: "התנאי הזה לא מופיע בתנאי הכרטיס. התורן יבדוק אותו ויחזור אליך.",
     en: "This is not covered in your ticket conditions. The on-call agent will check it and get back to you.",
+  },
+  message_added: {
+    he: "ההודעה נוספה לפנייה שלך. התורן יחזור אליך עד 20 דקות.",
+    en: "Your message was added to your request. The on-call agent will get back to you within 20 minutes.",
+  },
+  new_trip_handed_off: {
+    he: "הבקשה לנסיעה חדשה הועברה לסוכן הנסיעות, שיחזור אליך בשעות הפעילות.",
+    en: "Your new trip request was passed to a travel agent, who will get back to you during business hours.",
   },
   no_active_booking: {
     he: "לא נמצאה הזמנה פעילה. הפנייה הועברה לתורן, והוא יחזור אליך עד 20 דקות.",

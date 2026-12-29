@@ -12,11 +12,13 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "evals": "node evals/run.ts"
+    "evals": "node evals/run.ts",
+    "evals:night": "node evals/night.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
     "@convex-dev/auth": "^2.1.0",
+    "@convex-dev/rate-limiter": "^0.3.2",
     "@convex-dev/workpool": "^0.5.1",
     "convex": "^1.52.0",
     "convex-helpers": "^0.1.140",

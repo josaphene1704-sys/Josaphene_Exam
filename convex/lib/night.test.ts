@@ -12,10 +12,12 @@ import {
   botReply,
   detectLanguage,
   DISCLAIMER,
+  explanationReply,
   findPnrs,
   isEmergency,
   MAX_VERIFICATION_ATTEMPTS,
   nearestActiveBooking,
+  numbersNotIn,
   verificationStep,
   verifyQuotes,
   verifyTraveler,
@@ -203,6 +205,26 @@ describe("verifyQuotes", () => {
 
   test("a changed word is not the same quote", () => {
     expect(verifyQuotes(["the ticket is refundable"], rules).kept).toEqual([]);
+  });
+});
+
+describe("numbersNotIn", () => {
+  const rules = "שינוי תאריך: בתשלום דמי שינוי של 75 אירו לכיוון. מלון: 3 לילות.";
+  test("every number must come from the sources", () => {
+    expect(numbersNotIn("דמי השינוי הם 75 אירו לכיוון", [rules])).toEqual([]);
+    expect(numbersNotIn("החזר של 450 אירו תוך 3 ימים", [rules])).toEqual(["450"]);
+    expect(numbersNotIn("הטיסה ב-10.1 בשעה 00:50", [rules, "הטיסה שלי ב-10.1", "LY 001 00:50"])).toEqual([]);
+  });
+});
+
+describe("explanationReply", () => {
+  test("answer, then the quotes as they are, in the traveler's language", () => {
+    expect(explanationReply("אפשר.", ["ביטול: החזר בניכוי 150 אירו."], "he")).toBe(
+      "אפשר.\n\nמתוך תנאי הכרטיס:\n«ביטול: החזר בניכוי 150 אירו.»",
+    );
+    expect(explanationReply("Yes.", ["Changes: not permitted."], "en")).toBe(
+      'Yes.\n\nFrom your ticket conditions:\n"Changes: not permitted."',
+    );
   });
 });
 

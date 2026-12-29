@@ -78,6 +78,30 @@ describe("source scan (ADR-11)", () => {
   });
 });
 
+// Component 2: the night assistant only explains and opens tickets (spec.md §3.3, §9.3).
+describe("source scan: the night assistant (component 2)", () => {
+  test("nothing but the seed writes bookings: no code path changes or cancels a booking", () => {
+    const writers = allWrites().filter((w) => w.table === "bookings").map((w) => w.file);
+    expect([...new Set(writers)]).toEqual(["./seed.ts"]);
+    for (const [file, source] of Object.entries(sources)) {
+      if (file === "./seed.ts") continue;
+      expect(source, file).not.toMatch(/ctx\.db\.delete\(\s*"bookings"/);
+    }
+  });
+
+  test("the bot opens tickets only as open: in_progress / resolved are the on-call agent's", () => {
+    const botFiles = ["./nightAssistant.ts", "./nightAgent.ts"];
+    const ticketWrites = allWrites().filter((w) => botFiles.includes(w.file) && w.table === "change_tickets");
+    expect(ticketWrites.length).toBeGreaterThan(0);
+    for (const w of ticketWrites) expect(w.text, w.file).not.toMatch(/"(in_progress|resolved)"/);
+  });
+
+  test("the Claude side (nightAgent.ts) writes nothing itself: only through the checked mutations", () => {
+    expect(sources["./nightAgent.ts"]).toBeDefined();
+    expect(sources["./nightAgent.ts"]).not.toMatch(/ctx\.db\./);
+  });
+});
+
 describe("runtime guards of the internal functions", () => {
   let t: TestConvex;
   let requestId: Id<"travel_requests">;

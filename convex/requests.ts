@@ -130,10 +130,14 @@ export async function intakeRequest(
     pnr?: string;
     receivedAt?: number;
     actor: { type: "user"; id: Id<"users"> } | { type: "system" };
+    // The text was already scrubbed (the night assistant hands a new trip over): these kinds were removed
+    alreadyScrubbed?: { piiRemoved: Doc<"travel_requests">["piiRemoved"] };
   },
 ): Promise<{ requestId: Id<"travel_requests">; workId: WorkId }> {
   const { companyId, traveler, channel } = input;
-  const { scrubbedText, piiRemoved } = prepareRequestText(input.text, input.companyTravelers, traveler?.travelerRef);
+  const { scrubbedText, piiRemoved } = input.alreadyScrubbed
+    ? { scrubbedText: input.text, piiRemoved: input.alreadyScrubbed.piiRemoved }
+    : prepareRequestText(input.text, input.companyTravelers, traveler?.travelerRef);
   const requestId = await ctx.db.insert("travel_requests", {
     companyId,
     ...(traveler ? { travelerId: traveler._id } : {}),
