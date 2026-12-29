@@ -115,6 +115,31 @@ describe("callStructured: request", () => {
     ]);
   });
 
+  test("modelOverride (evals --select-model): used, logged and priced for its call kind only", async () => {
+    const { client, requests } = fakeClient({ text: '{"intent":"other"}' });
+    client.modelOverride = { select: "claude-opus-5-5" };
+    const select = await callStructured(
+      ctx,
+      { kind: "select", promptVersion: "select.v1", system: "s", userContent: "u", schema: IntentSchema },
+      client,
+    );
+    await classify(client);
+    expect(requests.map((r) => r.model)).toEqual(["claude-opus-5-5", "claude-haiku-5-5"]);
+    expect(select.model).toBe("claude-opus-5-5");
+    const logged = await aiCalls();
+    expect(logged.map((c) => c.model).sort()).toEqual(["claude-haiku-5-5", "claude-opus-5-5"]);
+    const opus = logged.find((c) => c.model === "claude-opus-5-5");
+    expect(opus?.costUsd).toBeCloseTo((1200 * 4 + 40 * 20) / 1_000_000);
+  });
+
+  test("modelOverride without a price is refused before any request", async () => {
+    const { client, requests } = fakeClient({ text: '{"intent":"other"}' });
+    client.modelOverride = { classify: "claude-unknown-1" };
+    await expect(classify(client)).rejects.toThrow(/claude-unknown-1.*model override.*no price/);
+    expect(requests).toHaveLength(0);
+    expect(await aiCalls()).toHaveLength(0);
+  });
+
   test("no policy block: only the shared system block", async () => {
     const { client, requests } = fakeClient({ text: '{"intent":"other"}' });
     await classify(client);

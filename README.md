@@ -65,12 +65,22 @@ npm run dev                                      # starts the Next.js app
 ### בדיקות
 
 ```bash
-npm run typecheck   # TypeScript type check of convex/
+npm run typecheck   # TypeScript type check of convex/ and evals/
 npm run lint        # ESLint: Convex rules + tenant rules
 npm test            # Vitest + convex-test, incl. the tenant isolation test
 ```
 
 שלוש הבדיקות רצות אוטומטית ב-GitHub Actions על כל Pull Request ([.github/workflows/ci.yml](.github/workflows/ci.yml)). **טסט הפרדת הלקוחות (`convex/tenant.test.ts`) חייב לעבור לפני כל מיזוג** ([practice.md](practice.md), שלב 5).
+
+### Evals (בדיקת איכות מול Claude, בתשלום)
+
+```bash
+npm run evals -- --only REQ-01,REQ-04,REQ-05     # 3 requests, a few cents
+npm run evals                                    # all 40 requests, up to ~$4
+npm run evals -- --select-model claude-opus-5-5  # compare the selection model
+```
+
+הפקודה טוענת מחדש את הנתונים הסינתטיים בסביבת הפיתוח, מריצה את הבקשות דרך הסוכן מול Claude, ומשווה ל-`data/expected/requests.json`. היא מדפיסה ציון מול היעדים של [spec.md](spec.md) סעיף 9.2. **כל הרצה עולה כסף**, ולכן היא לא רצה אוטומטית. פירוט המדדים: [architecture.md](architecture.md) סעיף 4.5.
 
 ### הטענת הנתונים הסינתטיים
 

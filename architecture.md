@@ -152,6 +152,8 @@ export interface AmadeusAdapter {
   proposals.ts            The agent's gates (tenant mutations only): approve / edit / reject / askClient,
                           getSendDraft (copy-ready text after approval). Nothing is sent from code
   proposalStore.ts        Internal mutation: saves a proposal (pending_review) + request → pending_review, one transaction
+  evals.ts · evalData.ts  Evals (section 4.5): runOne = one seeded request through the whole pipeline, with its own
+                          cost and latency; evalData = read-back queries, synthetic companies only
   nightAssistant.ts       Flow 2
   reconciliation.ts       Flow 3
   http.ts                 Webhooks
@@ -166,7 +168,8 @@ export interface AmadeusAdapter {
   inventory.json          120 flights and hotels
   reconciliation/         trip_lines.json · invoices.json · expense_lines.json (Nov 2026)
   expected/               Correct answers for evals (requests.json · reconciliation.json)
-/evals                    Eval runner + expected results
+/evals                    run.ts = runner (npm run evals, billed, not in CI) · score.ts = scoring vs data/expected/
+                          (pure, tested in CI) · results/ = saved reports, not committed
 /.github/workflows/ci.yml typecheck + lint + tests on every PR
 eslint.config.mjs         Convex rules + tenant rules (section 3.3)
 vitest.config.mts         Test runner config (edge-runtime)
@@ -868,6 +871,35 @@ flowchart LR
 - `evals/run.ts` מריץ את כל הסט ומדפיס ציון: דיוק חילוץ, חריגות שנתפסו, הזיות (אמור להיות 0), אי-התאמות שנמצאו, חריגים שגויים, עלות כוללת.
 - רץ לפני כל שינוי של פרומפט, מודל או `effort`. ירידה בציון חוסמת מיזוג.
 - באותו כלי מריצים את ההשוואה בין Sonnet 5.6 ל-Opus 5.5 בשלב הבחירה (ההחלטה הפתוחה ב-spec.md).
+
+**רכיב 1 (ממומש):**
+
+```bash
+npm run evals                                       # all 40 requests (billed, ~$0.10 per request at most)
+npm run evals -- --only REQ-01,REQ-04,REQ-05        # a few requests, a cheap check
+npm run evals -- --select-model claude-opus-5-5     # another model for the selection step only
+```
+
+| שלב | מה קורה |
+|-----|---------|
+| 1. הכנה | הרצה רק מול פריסת dev (`CONVEX_DEPLOYMENT=dev:...`). `seed:default` טוען מחדש את הנתונים, כך שכל בקשה מתחילה ב-`received` |
+| 2. הרצה | לכל בקשה, `evals:runOne` (internal action) מריץ את כל הזרימה (שלבים 3–9) עם client שסופר את הקריאות והעלות **של הבקשה הזו בלבד**, ומודד את הזמן. 4 בקשות במקביל (`--concurrency`) |
+| 3. ציון | `evals/score.ts` (פונקציות טהורות, בלי מסד ובלי מודל) משווה ל-`data/expected/requests.json`, מדפיס שורה לכל בקשה, את הבעיות שנמצאו ואת היעדים, ושומר דוח JSON ב-`evals/results/` (לא נכנס לריפו). קוד יציאה 1 אם יעד לא הושג |
+
+| מדד | הגדרה | יעד (spec.md §9.2) |
+|-----|-------|------|
+| דיוק חילוץ | הכוונה נכונה (או אחת מ-`acceptableIntents`), וכל שדה שמופיע ב-`extracted` זהה בדיוק | ≥ 90% |
+| שאלת הבהרה | בקשה עם `missingFields`: מסתיימת ב-`needs_clarification`, עם שאלה, ומסמנת לפחות את השדות החסרים | 100% |
+| חריגות שנתפסו | בכל אפשרות: כל כלל ב-`alwaysViolated` מסומן. אפשרות שכוללת פריט מ-`itemChecks` חמורה לפחות כמוהו ומסמנת את הכללים שלו. כל סימון כולל ציטוט מהנוהל | 100% |
+| הזיות | פריט שאינו בקטלוג של החברה, או מספר טיסה בטקסט של המודל (נימוק, מייל) שאינו בקטלוג | 0 |
+| בקשה שאינה נתמכת | `supported: false` מסתיימת ב-`needs_manual` או `needs_clarification`, בלי הצעה | 100% |
+| עלות | ממוצע לבקשה, מה-`usage` של כל קריאה ומ-`ai/pricing.ts` | ≤ $0.10 |
+| זמן | P50 / P95 של זמן הזרימה לבקשה, בתוך ה-action | ≤ 60s / ≤ 90s |
+
+בנוסף מודפסים (בלי יעד): כמה הצעות נבנו, והאם הוצעה אפשרות ירוקה כשבקטלוג יש כזו.
+
+- `--select-model` עובר ל-client כ-`modelOverride` (`ai/claude.ts`). רק שלב הבחירה משתמש בו, ו-`ai_calls` נרשם עם המודל שבאמת רץ ועם המחיר שלו. מודל שאין לו מחיר נדחה לפני כל קריאה.
+- ה-Evals לא רצים ב-CI. הטסטים של `evals/score.ts` ושל `convex/evals.ts` (עם client מדומה) כן רצים ב-CI, בלי עלות.
 
 ---
 

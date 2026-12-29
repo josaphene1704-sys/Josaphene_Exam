@@ -28,22 +28,32 @@ export const CALL_KINDS = {
 
 export type CallKind = keyof typeof CALL_KINDS;
 
-/** The model for a call kind, from its environment variable. Fails before any spend. */
-export function modelFor(kind: CallKind): string {
+/**
+ * The model for a call kind: the override if one is given, else its environment variable.
+ * Fails before any spend when the model has no price.
+ */
+export function modelFor(kind: CallKind, override?: string): string {
   const name = CALL_KINDS[kind].modelEnv;
-  const model = env[name];
+  const model = override ?? env[name];
+  const source = override ? "the model override" : name;
   if (!model) throw new Error(`Environment variable ${name} is not set (npx convex env set ${name} ...)`);
-  if (!hasPrice(model)) throw new Error(`Model "${model}" from ${name} has no price in convex/ai/pricing.ts`);
+  if (!hasPrice(model)) throw new Error(`Model "${model}" from ${source} has no price in convex/ai/pricing.ts`);
   return model;
 }
 
 /** The part of the Anthropic client the wrapper uses. Tests pass a fake with no key and no network. */
 export type ClaudeClient = {
   messages: { create(body: MessageCreateParamsNonStreaming): PromiseLike<Message> };
+  /**
+   * Evals only (evals/run.ts --select-model): a model per call kind instead of the environment
+   * variable. The call is logged and priced with the model actually used.
+   */
+  modelOverride?: Partial<Record<CallKind, string>>;
 };
 
 let defaultClient: Anthropic | undefined;
-function getDefaultClient(): ClaudeClient {
+/** The real Anthropic client, with the key from the Convex environment. */
+export function getDefaultClient(): ClaudeClient {
   defaultClient ??= new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   return defaultClient;
 }
@@ -79,7 +89,7 @@ export async function callStructured<S extends z.ZodType>(
   client: ClaudeClient = getDefaultClient(),
 ): Promise<CallResult<z.infer<S>>> {
   const kind = CALL_KINDS[opts.kind];
-  const model = modelFor(opts.kind);
+  const model = modelFor(opts.kind, client.modelOverride?.[opts.kind]);
   const started = Date.now();
 
   const log = (usage: TokenUsage, stopReason: string, passed: boolean) =>
@@ -120,17 +130,22 @@ export async function callStructured<S extends z.ZodType>(
     throw error;
   }
 
-  const usage: TokenUsage = {
-    inputTokens: response.usage.input_tokens,
-    outputTokens: response.usage.output_tokens,
-    cacheReadTokens: response.usage.cache_read_input_tokens ?? 0,
-    cacheWriteTokens: response.usage.cache_creation_input_tokens ?? 0,
-  };
+  const usage = tokenUsage(response);
   const stopReason = response.stop_reason ?? "unknown";
   const parsed = parseOutput(response, opts.schema);
   await log(usage, stopReason, parsed.ok);
   if (!parsed.ok) throw new AiOutputError(stopReason, parsed.detail);
   return { data: parsed.data, model, usage, costUsd: costUsd(model, usage) };
+}
+
+/** The token counts of a response, in the shape the price table uses. */
+export function tokenUsage(response: Message): TokenUsage {
+  return {
+    inputTokens: response.usage.input_tokens,
+    outputTokens: response.usage.output_tokens,
+    cacheReadTokens: response.usage.cache_read_input_tokens ?? 0,
+    cacheWriteTokens: response.usage.cache_creation_input_tokens ?? 0,
+  };
 }
 
 type Parsed<T> = { ok: true; data: T } | { ok: false; detail: string };
