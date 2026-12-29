@@ -1,8 +1,9 @@
 // Human approval gates for travel proposals (spec.md §3.2 step 10, ADR-11).
-// The agent's four buttons: approve / edit / reject / askClient, plus the copy-ready text
-// of an approved proposal. These are the only functions that set a proposal or request to
-// `approved`; none of them is internal, so no AI flow or scheduled job can reach them.
-// Nothing here sends anything: the agent copies the text into Outlook or WhatsApp.
+// The agent's four buttons: approve / edit / reject / askClient, the copy-ready text of an
+// approved proposal, and "send on WhatsApp" (ADR-23). These are the only functions that set a
+// proposal or request to `approved` or `sent`; none of them is internal, so no AI flow or
+// scheduled job can reach them. Email is never sent: the agent copies the text into Outlook.
+// WhatsApp is sent only by sendWhatsApp, and is simulated until WHATSAPP_MODE=api.
 //
 // - agent, manager or admin only (ADR-22), only from pending_review, only within the caller's company.
 // - an option with a red violation needs a separate acknowledgedRed: true (risk R15).
@@ -10,10 +11,13 @@
 // - the agent sees and edits real names; an edit is stored with TRV refs again (lib/pii.ts), so
 //   proposals never hold a traveler name (architecture.md §5.1).
 import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { whatsappApiConfig, whatsappMode, type WhatsAppMode } from "./integrations/whatsapp";
 import { buildSendDraft, type SendDraft } from "./lib/drafts";
 import { pseudonymize } from "./lib/pii";
+import { windowEndsAt } from "./lib/whatsapp";
 import { ownedBy, tenantMutation, tenantQuery } from "./lib/tenant";
 
 export const REVIEW_ROLES: readonly Doc<"staff">["role"][] = ["agent", "manager", "admin"];
@@ -162,7 +166,7 @@ export async function companyTravelers(ctx: QueryCtx, companyId: Id<"companies">
 }
 
 /**
- * Copy-ready text of an approved proposal, with real names. null until it is approved.
+ * Copy-ready text of an approved (or sent) proposal, with real names. null until it is approved.
  * channel defaults to the request's channel (a manual request → email).
  */
 export const getSendDraft = tenantQuery({
@@ -172,10 +176,47 @@ export const getSendDraft = tenantQuery({
   },
   handler: async (ctx, { proposalId, channel }): Promise<SendDraft | null> => {
     const proposal = ownedBy(await ctx.db.get("proposals", proposalId), ctx.companyId);
-    if (proposal === null || proposal.status !== "approved") return null;
+    if (proposal === null || (proposal.status !== "approved" && proposal.status !== "sent")) return null;
     const request = ownedBy(await ctx.db.get("travel_requests", proposal.requestId), ctx.companyId);
     if (request === null) return null;
     const target = channel ?? (request.channel === "whatsapp" ? "whatsapp" : "email");
     return buildSendDraft(target, proposal.emailDraft, request.extracted ?? {}, await companyTravelers(ctx, ctx.companyId));
+  },
+});
+
+/**
+ * Send the approved text to the traveler on WhatsApp (ADR-23). Only for a request that came by
+ * WhatsApp, to the identified traveler's number, within 24 hours of the message (Meta's free-form
+ * reply window; later needs an approved template, not built). Proposal and request → sent.
+ * WHATSAPP_MODE=simulator (default): nothing leaves the system, the send is only recorded.
+ * WHATSAPP_MODE=api: whatsapp.deliver sends it and records Meta's answer; a failed delivery
+ * may be sent again with this same button.
+ */
+export const sendWhatsApp = tenantMutation({
+  args: { proposalId: v.id("proposals") },
+  handler: async (ctx, { proposalId }): Promise<{ mode: WhatsAppMode }> => {
+    if (!REVIEW_ROLES.includes(ctx.staff.role)) throw new ConvexError("FORBIDDEN_ROLE");
+    const proposal = ownedBy(await ctx.db.get("proposals", proposalId), ctx.companyId);
+    if (proposal === null) throw new ConvexError("NOT_FOUND");
+    const request = ownedBy(await ctx.db.get("travel_requests", proposal.requestId), ctx.companyId);
+    if (request === null) throw new ConvexError("NOT_FOUND");
+    const retry = proposal.status === "sent" && proposal.whatsappDelivery?.status === "failed";
+    if (proposal.status !== "approved" && !retry) throw new ConvexError("NOT_APPROVED");
+    if (request.channel !== "whatsapp") throw new ConvexError("NOT_WHATSAPP");
+    const traveler = request.travelerId ? ownedBy(await ctx.db.get("travelers", request.travelerId), ctx.companyId) : null;
+    if (!traveler?.phone) throw new ConvexError("NO_RECIPIENT");
+    if (Date.now() > windowEndsAt(request.receivedAt)) throw new ConvexError("WINDOW_CLOSED");
+    const mode = whatsappMode();
+    if (mode === "api" && whatsappApiConfig() === null) throw new ConvexError("WHATSAPP_NOT_CONFIGURED");
+
+    const now = Date.now();
+    await ctx.db.patch("proposals", proposalId, {
+      status: "sent",
+      whatsappDelivery: { mode, status: mode === "api" ? "queued" : "simulated", at: now },
+    });
+    await ctx.db.patch("travel_requests", request._id, { status: "sent" });
+    await audit(ctx, "proposal.send_whatsapp", proposalId, { requestId: request._id, mode, retry });
+    if (mode === "api") await ctx.scheduler.runAfter(0, internal.whatsapp.deliver, { proposalId });
+    return { mode };
   },
 });

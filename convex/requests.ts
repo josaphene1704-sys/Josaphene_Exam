@@ -4,7 +4,7 @@
 // set approved / sent (ADR-11).
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
-import { internalMutation, internalQuery } from "./_generated/server";
+import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { WorkId } from "@convex-dev/workpool";
 import { MAX_REQUEST_CHARS, parseSender, prepareRequestText } from "./lib/intake";
@@ -49,8 +49,8 @@ export const listByStatus = tenantQuery({
 const SUBMIT_ROLES: readonly Doc<"staff">["role"][] = ["agent", "on_call", "manager", "admin"];
 
 /**
- * A new request, typed in or forwarded by staff (the test console; later also email / WhatsApp
- * webhooks through the same path). spec.md §3.2 steps 1-2:
+ * A new request, typed in or forwarded by staff (the test console). The WhatsApp webhook
+ * (convex/whatsapp.ts) stores through the same intakeRequest() below. spec.md §3.2 steps 1-2:
  * - the sender is looked up among this company's travelers (email, or phone in +972 form).
  *   A sender that belongs to another company is refused; an unknown sender is stored without a traveler.
  * - PII is removed and traveler names become TRV refs before the insert. The raw text is never stored.
@@ -100,33 +100,65 @@ export const submit = tenantMutation({
       if (!traveler && otherCompany) throw new ConvexError("SENDER_OTHER_COMPANY");
     }
 
-    const { scrubbedText, piiRemoved } = prepareRequestText(text, companyTravelers, traveler?.travelerRef);
-    const requestId = await ctx.db.insert("travel_requests", {
+    return await intakeRequest(ctx, {
       companyId: ctx.companyId,
-      ...(traveler ? { travelerId: traveler._id } : {}),
+      companyTravelers,
+      traveler,
       channel: args.channel,
-      ...(args.sourceRef ? { sourceRef: args.sourceRef } : {}),
-      receivedAt: Date.now(),
-      scrubbedText,
-      piiRemoved,
-      ...(args.pnr ? { pnr: args.pnr.trim().toUpperCase() } : {}),
-      missingFields: [],
-      status: "received",
+      text,
+      sourceRef: args.sourceRef,
+      pnr: args.pnr,
+      actor: { type: "user", id: ctx.staff.userId },
     });
-    await ctx.db.insert("audit_logs", {
-      companyId: ctx.companyId,
-      actorType: "user",
-      actorId: ctx.staff.userId,
-      action: "request.submit",
-      entityTable: "travel_requests",
-      entityId: requestId,
-      details: JSON.stringify({ channel: args.channel, travelerIdentified: traveler !== undefined, piiRemoved }),
-      at: Date.now(),
-    });
-    const workId: WorkId = await pipelinePool.enqueueAction(ctx, internal.pipeline.processRequest, { requestId });
-    return { requestId, workId };
   },
 });
+
+/**
+ * Store a new request and queue the pipeline: PII removed and names → TRV refs before the
+ * insert, an audit row, then the pipeline. Shared by submit (staff) and the WhatsApp webhook.
+ * The caller has already found the company and the traveler, and checked the text.
+ */
+export async function intakeRequest(
+  ctx: MutationCtx,
+  input: {
+    companyId: Id<"companies">;
+    companyTravelers: Doc<"travelers">[];
+    traveler: Doc<"travelers"> | undefined;
+    channel: Doc<"travel_requests">["channel"];
+    text: string;
+    sourceRef?: string;
+    pnr?: string;
+    receivedAt?: number;
+    actor: { type: "user"; id: Id<"users"> } | { type: "system" };
+  },
+): Promise<{ requestId: Id<"travel_requests">; workId: WorkId }> {
+  const { companyId, traveler, channel } = input;
+  const { scrubbedText, piiRemoved } = prepareRequestText(input.text, input.companyTravelers, traveler?.travelerRef);
+  const requestId = await ctx.db.insert("travel_requests", {
+    companyId,
+    ...(traveler ? { travelerId: traveler._id } : {}),
+    channel,
+    ...(input.sourceRef ? { sourceRef: input.sourceRef } : {}),
+    receivedAt: input.receivedAt ?? Date.now(),
+    scrubbedText,
+    piiRemoved,
+    ...(input.pnr?.trim() ? { pnr: input.pnr.trim().toUpperCase() } : {}),
+    missingFields: [],
+    status: "received",
+  });
+  await ctx.db.insert("audit_logs", {
+    companyId,
+    actorType: input.actor.type,
+    ...(input.actor.type === "user" ? { actorId: input.actor.id } : {}),
+    action: "request.submit",
+    entityTable: "travel_requests",
+    entityId: requestId,
+    details: JSON.stringify({ channel, travelerIdentified: traveler !== undefined, piiRemoved }),
+    at: Date.now(),
+  });
+  const workId: WorkId = await pipelinePool.enqueueAction(ctx, internal.pipeline.processRequest, { requestId });
+  return { requestId, workId };
+}
 
 // ---------- internal: processing pipeline ----------
 

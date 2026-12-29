@@ -17,6 +17,14 @@ const app = defineApp({
     MODEL_CLASSIFIER: v.string(),
     MODEL_PROPOSALS_EXTRACT: v.string(),
     MODEL_PROPOSALS_SELECT: v.string(),
+    // WhatsApp Business Cloud API (ADR-23). All optional: until they are set the webhook answers
+    // 503 and "send" is simulated. Secrets: set only with `npx convex env set`.
+    WHATSAPP_MODE: v.optional(v.union(v.literal("simulator"), v.literal("api"))), // sending; unset = simulator
+    WHATSAPP_VERIFY_TOKEN: v.optional(v.string()), // our own random string, typed into Meta's webhook setup
+    WHATSAPP_APP_SECRET: v.optional(v.string()), // Meta app secret: checks X-Hub-Signature-256
+    WHATSAPP_ACCESS_TOKEN: v.optional(v.string()), // system-user token: sends messages
+    WHATSAPP_PHONE_NUMBER_ID: v.optional(v.string()), // the business number's id in Meta
+    WHATSAPP_API_VERSION: v.optional(v.string()), // Graph API version, as Meta's app dashboard shows it
   },
 });
 

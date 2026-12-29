@@ -5,7 +5,9 @@
 // The buttons themselves are in proposals.ts (approve / edit / reject / askClient).
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
+import { whatsappMode, type WhatsAppMode } from "./integrations/whatsapp";
 import { rehydrate, type TravelerName } from "./lib/pii";
+import { windowEndsAt } from "./lib/whatsapp";
 import { ownedBy, tenantQuery } from "./lib/tenant";
 import { companyTravelers, REVIEW_ROLES } from "./proposals";
 
@@ -158,6 +160,15 @@ export type RequestDetail = {
   } | null;
   /** The caller may press approve / edit / reject / ask the client now. */
   canReview: boolean;
+  /** For a request that came by WhatsApp: what "send on WhatsApp" needs (ADR-23). null otherwise. */
+  whatsapp: {
+    mode: WhatsAppMode;
+    /** The traveler is identified and has a number to send to. */
+    recipient: boolean;
+    /** Meta's free-form reply window closes then (compared on the client: no Date.now() in a query). */
+    windowEndsAt: number;
+    delivery: Doc<"proposals">["whatsappDelivery"] | null;
+  } | null;
 };
 
 /** One request, with real names, and its latest proposal. null for another company's id. */
@@ -235,6 +246,15 @@ export const detail = tenantQuery({
         REVIEW_ROLES.includes(ctx.staff.role) &&
         proposal?.status === "pending_review" &&
         request.status === "pending_review",
+      whatsapp:
+        request.channel === "whatsapp"
+          ? {
+              mode: whatsappMode(),
+              recipient: travelers.some((t) => t._id === request.travelerId && t.phone !== undefined),
+              windowEndsAt: windowEndsAt(request.receivedAt),
+              delivery: proposal?.whatsappDelivery ?? null,
+            }
+          : null,
     };
   },
 });

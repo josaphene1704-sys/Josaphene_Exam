@@ -21,7 +21,9 @@ import type * as auth from "../auth.js";
 import type * as candidates from "../candidates.js";
 import type * as evalData from "../evalData.js";
 import type * as evals from "../evals.js";
+import type * as http from "../http.js";
 import type * as integrations_amadeus from "../integrations/amadeus.js";
+import type * as integrations_whatsapp from "../integrations/whatsapp.js";
 import type * as lib_candidates from "../lib/candidates.js";
 import type * as lib_dates from "../lib/dates.js";
 import type * as lib_drafts from "../lib/drafts.js";
@@ -32,6 +34,7 @@ import type * as lib_rules from "../lib/rules.js";
 import type * as lib_selection from "../lib/selection.js";
 import type * as lib_tenant from "../lib/tenant.js";
 import type * as lib_validate from "../lib/validate.js";
+import type * as lib_whatsapp from "../lib/whatsapp.js";
 import type * as lib_workpool from "../lib/workpool.js";
 import type * as pipeline from "../pipeline.js";
 import type * as policies from "../policies.js";
@@ -41,6 +44,7 @@ import type * as requests from "../requests.js";
 import type * as seed from "../seed.js";
 import type * as staff from "../staff.js";
 import type * as users from "../users.js";
+import type * as whatsapp from "../whatsapp.js";
 import type * as workScreen from "../workScreen.js";
 
 import type {
@@ -63,7 +67,9 @@ declare const fullApi: ApiFromModules<{
   candidates: typeof candidates;
   evalData: typeof evalData;
   evals: typeof evals;
+  http: typeof http;
   "integrations/amadeus": typeof integrations_amadeus;
+  "integrations/whatsapp": typeof integrations_whatsapp;
   "lib/candidates": typeof lib_candidates;
   "lib/dates": typeof lib_dates;
   "lib/drafts": typeof lib_drafts;
@@ -74,6 +80,7 @@ declare const fullApi: ApiFromModules<{
   "lib/selection": typeof lib_selection;
   "lib/tenant": typeof lib_tenant;
   "lib/validate": typeof lib_validate;
+  "lib/whatsapp": typeof lib_whatsapp;
   "lib/workpool": typeof lib_workpool;
   pipeline: typeof pipeline;
   policies: typeof policies;
@@ -83,6 +90,7 @@ declare const fullApi: ApiFromModules<{
   seed: typeof seed;
   staff: typeof staff;
   users: typeof users;
+  whatsapp: typeof whatsapp;
   workScreen: typeof workScreen;
 }>;
 

@@ -35,6 +35,12 @@ type Env = {
   readonly MODEL_CLASSIFIER: string;
   readonly MODEL_PROPOSALS_EXTRACT: string;
   readonly MODEL_PROPOSALS_SELECT: string;
+  readonly WHATSAPP_ACCESS_TOKEN: string | undefined;
+  readonly WHATSAPP_API_VERSION: string | undefined;
+  readonly WHATSAPP_APP_SECRET: string | undefined;
+  readonly WHATSAPP_MODE: "simulator" | "api" | undefined;
+  readonly WHATSAPP_PHONE_NUMBER_ID: string | undefined;
+  readonly WHATSAPP_VERIFY_TOKEN: string | undefined;
 };
 
 /**

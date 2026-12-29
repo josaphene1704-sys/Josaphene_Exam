@@ -66,9 +66,15 @@ describe("source scan (ADR-11)", () => {
     }
   });
 
-  test("nothing sets sent: there is no send button yet", () => {
+  test("sent is set only by the agent's WhatsApp button in proposals.ts (ADR-23)", () => {
     const writesSent = allWrites().filter((w) => GATED_TABLES.includes(w.table ?? "") && /"sent"/.test(w.text));
-    expect(writesSent).toEqual([]);
+    expect(writesSent.length).toBeGreaterThan(0);
+    expect([...new Set(writesSent.map((w) => w.file))]).toEqual(["./proposals.ts"]);
+    // in proposals.ts, only inside sendWhatsApp (the last function in the file)
+    const source = sources["./proposals.ts"];
+    const start = source.indexOf("export const sendWhatsApp");
+    expect(start).toBeGreaterThan(-1);
+    for (const w of writesSent) expect(source.indexOf(w.text)).toBeGreaterThan(start);
   });
 });
 

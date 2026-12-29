@@ -171,8 +171,15 @@ function RequestView({ company, requestId, role }: { company: Company; requestId
             ))
           : null}
 
-        {proposal?.status === "approved" ? (
-          <SendDraftPanel company={company} proposalId={proposal._id} defaultChannel={request.channel === "whatsapp" ? "whatsapp" : "email"} />
+        {proposal?.status === "approved" || proposal?.status === "sent" ? (
+          <SendDraftPanel
+            company={company}
+            proposalId={proposal._id}
+            sent={proposal.status === "sent"}
+            defaultChannel={request.channel === "whatsapp" ? "whatsapp" : "email"}
+            whatsapp={detail.whatsapp}
+            role={role}
+          />
         ) : null}
       </div>
 
@@ -520,18 +527,25 @@ function Actions({
 function SendDraftPanel({
   company,
   proposalId,
+  sent,
   defaultChannel,
+  whatsapp,
+  role,
 }: {
   company: Company;
   proposalId: Id<"proposals">;
+  sent: boolean;
   defaultChannel: "email" | "whatsapp";
+  whatsapp: RequestDetail["whatsapp"];
+  role: Role;
 }) {
   const [channel, setChannel] = useState(defaultChannel);
   const draft = useQuery(api.proposals.getSendDraft, { companyId: company._id, proposalId, channel });
   return (
     <section className="rounded-xl border border-emerald-300 bg-emerald-50 p-4">
+      {whatsapp ? <WhatsAppSend company={company} proposalId={proposalId} sent={sent} info={whatsapp} role={role} /> : null}
       <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-semibold text-emerald-900">ההצעה אושרה: הטקסט מוכן להעתקה</h3>
+        <h3 className="font-semibold text-emerald-900">{sent ? "ההצעה נשלחה: הטקסט שנשלח" : "ההצעה אושרה: הטקסט מוכן להעתקה"}</h3>
         <div className="ms-auto flex gap-1 text-sm">
           {(["email", "whatsapp"] as const).map((c) => (
             <button
@@ -577,6 +591,95 @@ function SendDraftPanel({
       )}
       <p className="mt-2 text-xs text-emerald-900">שום דבר לא נשלח מהמערכת: מדביקים ב-Outlook או ב-WhatsApp ושולחים משם.</p>
     </section>
+  );
+}
+
+/**
+ * "Send on WhatsApp" for a request that came by WhatsApp (ADR-23). In simulator mode nothing
+ * leaves the system: the proposal is only marked as sent.
+ */
+function WhatsAppSend({
+  company,
+  proposalId,
+  sent,
+  info,
+  role,
+}: {
+  company: Company;
+  proposalId: Id<"proposals">;
+  sent: boolean;
+  info: NonNullable<RequestDetail["whatsapp"]>;
+  role: Role;
+}) {
+  const send = useMutation(api.proposals.sendWhatsApp);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Fixed when the panel opens: the window is 24 hours, a few minutes do not matter here
+  const [openedAt] = useState(() => Date.now());
+  const simulated = info.mode === "simulator";
+  const delivery = info.delivery;
+  const canSend = ["agent", "manager", "admin"].includes(role);
+
+  const button = (label: string) => (
+    <Button
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        setError(null);
+        try {
+          await send({ companyId: company._id, proposalId });
+        } catch (e) {
+          setError(errorMessage(e));
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      {label}
+    </Button>
+  );
+
+  let body: ReactNode;
+  if (sent && delivery?.status === "simulated") {
+    body = <p>סומן כנשלח בוואטסאפ. <b>מצב מדומה:</b> שום הודעה לא יצאה בפועל, כי וואטסאפ עוד לא מחובר.</p>;
+  } else if (sent && delivery?.status === "queued") {
+    body = <p>נשלח לוואטסאפ, ממתין לאישור מ-Meta…</p>;
+  } else if (sent && delivery?.status === "accepted") {
+    body = <p>נשלח בוואטסאפ ✓</p>;
+  } else if (sent && delivery?.status === "failed") {
+    body = (
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="text-red-800">השליחה בוואטסאפ נכשלה ({delivery.error}).</p>
+        {canSend ? button("ניסיון נוסף") : null}
+      </div>
+    );
+  } else if (sent) {
+    body = <p>ההצעה סומנה כנשלחה.</p>;
+  } else if (!info.recipient) {
+    body = <p>אין מספר טלפון של נוסע מזוהה, ולכן אי אפשר לשלוח מכאן. יש להעתיק את הטקסט ולשלוח ידנית.</p>;
+  } else if (openedAt > info.windowEndsAt) {
+    body = (
+      <p>
+        עברו יותר מ-24 שעות מההודעה של הלקוח. Meta מאפשרת אחרי זה רק הודעת תבנית מאושרת, ולכן יש להעתיק את הטקסט ולשלוח
+        ידנית.
+      </p>
+    );
+  } else if (!canSend) {
+    body = <p>התפקיד שלך לא מאפשר שליחה.</p>;
+  } else {
+    body = (
+      <div className="flex flex-wrap items-center gap-3">
+        {button(simulated ? "שליחה בוואטסאפ (מדומה)" : "שליחה בוואטסאפ")}
+        {simulated ? <span className="text-xs">וואטסאפ עוד לא מחובר: ההצעה רק תסומן כנשלחה.</span> : null}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mb-4 flex flex-col gap-2 border-b border-emerald-200 pb-4 text-sm text-emerald-950">
+      {body}
+      <ErrorText error={error} />
+    </div>
   );
 }
 
