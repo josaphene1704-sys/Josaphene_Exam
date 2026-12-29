@@ -21,7 +21,7 @@ export default defineConfig({
   test: {
     // Closer to the Convex runtime than Node (convex-test docs)
     environment: "edge-runtime",
-    include: ["convex/**/*.test.ts", "evals/**/*.test.ts"],
+    include: ["convex/**/*.test.ts", "evals/**/*.test.ts", "src/**/*.test.ts"],
     // Transformed by Vite (not loaded by Node), so the .wasm import goes through the plugin above.
     server: { deps: { inline: ["password-hash-wasm"] } },
     // Convex Auth checks the token issuer against the deployment URL.

@@ -11,6 +11,7 @@ import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import samples from "@/data/requests.json";
 import { CHANNEL_LABELS, errorMessage } from "@/src/lib/labels";
+import { textDir } from "@/src/lib/textDir";
 import { Button, ErrorText, Panel, type Company } from "./WorkScreen";
 
 type Role = Doc<"staff">["role"];
@@ -97,7 +98,7 @@ export function TestConsole({ company, role }: { company: Company; role: Role })
 
           <label className="flex flex-col gap-1 text-sm">
             <span className="font-medium">תוכן ההודעה</span>
-            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} className="rounded-md border border-slate-300 p-2 leading-relaxed" />
+            <textarea dir={textDir(text)} value={text} onChange={(e) => setText(e.target.value)} rows={8} className="rounded-md border border-slate-300 p-2 leading-relaxed" />
           </label>
 
           <div className="flex items-center gap-3">
