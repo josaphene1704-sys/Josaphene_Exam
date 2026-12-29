@@ -152,7 +152,9 @@ export default defineSchema({
     ),
     assignedAgentId: v.optional(v.id("users")),
     errorReason: v.optional(v.string()),
-  }).index("by_company_status_received", ["companyId", "status", "receivedAt"]),
+  })
+    .index("by_company_status_received", ["companyId", "status", "receivedAt"])
+    .index("by_company_source", ["companyId", "sourceRef"]), // WhatsApp retries: one request per message id
 
   proposals: defineTable({
     companyId: v.id("companies"),
@@ -183,6 +185,16 @@ export default defineSchema({
     agentEdited: v.boolean(),
     reviewedBy: v.optional(v.id("users")),
     reviewedAt: v.optional(v.number()),
+    // "Send on WhatsApp" (ADR-23). status "simulated" = nothing left the system (WHATSAPP_MODE=simulator)
+    whatsappDelivery: v.optional(
+      v.object({
+        mode: v.union(v.literal("simulator"), v.literal("api")),
+        status: v.union(v.literal("simulated"), v.literal("queued"), v.literal("accepted"), v.literal("failed")),
+        at: v.number(),
+        messageId: v.optional(v.string()), // Meta wamid, when accepted
+        error: v.optional(v.string()), // short, no PII
+      }),
+    ),
   })
     .index("by_company_request", ["companyId", "requestId"])
     .index("by_company_status", ["companyId", "status"]),

@@ -111,7 +111,7 @@ export interface AmadeusAdapter {
 |-------|----------------------|----------------------|-------|
 | Amadeus | `data/inventory.json` (120 פריטים) + `data/bookings.json` | ייצוא קבצים, אחר כך API | קריאה בלבד |
 | Priority | `data/reconciliation/invoices.csv` | ייצוא חודשי, אחר כך REST API | קריאה בלבד |
-| WhatsApp | מסך צ׳אט בממשק הבדיקות | WhatsApp Business Cloud API | קבלה + שליחה אחרי אישור |
+| WhatsApp | קונסולת הבדיקה (ערוץ וואטסאפ) + שליחה מדומה (`WHATSAPP_MODE=simulator`). ה-webhook בנוי ועונה 503 עד שהסודות מוגדרים (ADR-23) | WhatsApp Business Cloud API (`WHATSAPP_MODE=api`) | קבלה + שליחה אחרי אישור |
 | Outlook | הדבקת מייל בממשק הבדיקות | Microsoft Graph (webhook + יצירת טיוטה) | קריאה + יצירת **טיוטה** בלבד |
 
 ### 1.5 מבנה הריפו (מוצע)
@@ -142,7 +142,8 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
                           the pipeline). requests.ts also has the pipeline's internal getForProcessing +
                           recordOutcome (only drafting / needs_clarification / needs_manual / pending_review)
   *.test.ts · test.setup.ts  Vitest + convex-test (tenant.test.ts = isolation test, blocks merge;
-                          humanGate.test.ts = no internal path to approved / sent, ADR-11)
+                          humanGate.test.ts = no internal path to approved / sent, ADR-11; sent only from
+                          proposals.sendWhatsApp)
   lib/workpool.ts         pipelinePool: @convex-dev/workpool, maxParallelism 10, no automatic retries
   lib/intake.ts           Sender parsing (email / +972 phone) + scrub → pseudonymize, shared by submit and seed
   lib/drafts.ts           Approved draft → Outlook (subject + body) or WhatsApp text, real names put back in code
@@ -159,7 +160,11 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
   aiCalls.ts              Internal mutation: ai_calls row + monthly usage_counters, failed calls too
   ai/schemas.ts           Zod schemas for structured outputs
   ai/prompts/             System prompts, one file per version (classify_v1.ts, extract_v1.ts, clarify_v1.ts)
-  integrations/           Amadeus / Priority / WhatsApp / Graph adapters + simulators
+  integrations/           Amadeus / Priority / WhatsApp / Graph adapters + simulators. whatsapp.ts: mode,
+                          credentials, Cloud API sendText (ADR-23)
+  whatsapp.ts             WhatsApp webhook handlers (signature check) + receive (phone → company, dedupe by
+                          message id, same intake as submit) + deliver / recordDelivery (api mode only)
+  lib/whatsapp.ts         Signature (HMAC-SHA256), Meta payload parsing, masked phone, 24-hour reply window
   candidates.ts           searchForRequest (internal): approved policy + adapter + candidate builder
   pipeline.ts             Flow 1 ("use node"): processRequest = classify → extract → clarification question,
                           then candidates → selection → validation → proposal
@@ -172,7 +177,7 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
                           cost and latency; evalData = read-back queries, synthetic companies only
   nightAssistant.ts       Flow 2
   reconciliation.ts       Flow 3
-  http.ts                 Webhooks
+  http.ts                 Webhooks: /whatsapp/webhook (GET = Meta's setup check, POST = messages)
   crons.ts                Monthly reconciliation
   seed.ts                 Clears business tables and loads /data (npx convex run seed:default)
 /data                     Synthetic data, loaded only by convex/seed.ts
@@ -244,7 +249,7 @@ sequenceDiagram
 
 | שלב | קובץ / פונקציה | פלט | טיפול בכשל |
 |-----|----------------|-----|------------|
-| קליטה | `requests.submit` (ובהמשך גם `http.ts`) | `travel_requests` + עבודה בתור | שולח של חברה אחרת → נדחה. שולח לא מוכר → נשמר בלי נוסע |
+| קליטה | `requests.submit` ו-`whatsapp.receive` (מ-`http.ts`), דרך `requests.intakeRequest` | `travel_requests` + עבודה בתור | שולח של חברה אחרת → נדחה. שולח לא מוכר → נשמר בלי נוסע |
 | ניקוי PII | `lib/pii.ts` | טקסט מנוקה + סוגי PII שהוסרו | — (תמיד רץ, לפני שמירה) |
 | סיווג | `ai/claude.ts` + Haiku | `intent` | ברירת מחדל `other` → סוכן |
 | חילוץ | `ai/claude.ts` + Sonnet | `TripRequest` | פלט לא תקין → ניסיון חוזר אחד → `needs_manual` |
@@ -504,7 +509,8 @@ export default defineSchema({
     ),
     assignedAgentId: v.optional(v.id("users")),
     errorReason: v.optional(v.string()),
-  }).index("by_company_status_received", ["companyId", "status", "receivedAt"]),
+  }).index("by_company_status_received", ["companyId", "status", "receivedAt"])
+    .index("by_company_source", ["companyId", "sourceRef"]), // WhatsApp retries: one request per message id
 
   proposals: defineTable({
     companyId: v.id("companies"),
@@ -529,6 +535,11 @@ export default defineSchema({
     agentEdited: v.boolean(),
     reviewedBy: v.optional(v.id("users")),
     reviewedAt: v.optional(v.number()),
+    whatsappDelivery: v.optional(v.object({ // ADR-23
+      mode: v.union(v.literal("simulator"), v.literal("api")),
+      status: v.union(v.literal("simulated"), v.literal("queued"), v.literal("accepted"), v.literal("failed")),
+      at: v.number(), messageId: v.optional(v.string()), error: v.optional(v.string()),
+    })),
   }).index("by_company_request", ["companyId", "requestId"])
     .index("by_company_status", ["companyId", "status"]),
 
@@ -1079,7 +1090,9 @@ export function scrubPii(text: string) {
 | `AMADEUS_MODE` / `PRIORITY_MODE` | Convex | לא | `simulator` או `api` |
 | `AMADEUS_API_KEY` / `AMADEUS_API_SECRET` | Convex | ✅ | שלב ההטמעה |
 | `PRIORITY_API_URL` / `PRIORITY_API_USER` / `PRIORITY_API_PASSWORD` | Convex | ✅ | שלב ההטמעה |
-| `WHATSAPP_TOKEN` / `WHATSAPP_APP_SECRET` / `WHATSAPP_VERIFY_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` | Convex | ✅ | שלב ההטמעה |
+| `WHATSAPP_MODE` | Convex | לא | `simulator` (ברירת מחדל: שליחה מדומה) או `api` (ADR-23) |
+| `WHATSAPP_VERIFY_TOKEN` / `WHATSAPP_APP_SECRET` | Convex | ✅ | קליטה: בלעדיהם ה-webhook עונה 503. ה-verify token הוא מחרוזת אקראית שלנו, ה-app secret מ-Meta |
+| `WHATSAPP_ACCESS_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` / `WHATSAPP_API_VERSION` | Convex | ✅ (הטוקן) | שליחה במצב `api`. מזהה המספר וגרסת ה-API מלוח האפליקציה ב-Meta |
 | `MS_GRAPH_TENANT_ID` / `MS_GRAPH_CLIENT_ID` / `MS_GRAPH_CLIENT_SECRET` | Convex | ✅ | שלב ההטמעה |
 | (אין) | — | — | Convex Auth 2.x לא צריך מפתחות: ה-deployment חותם בעצמו על הטוקנים (ADR-14). אין `JWT_PRIVATE_KEY` / `JWKS` |
 
@@ -1136,5 +1149,6 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-20 | 2026-12-28 | **הצינור רץ בתור `@convex-dev/workpool` בלי ניסיונות חוזרים אוטומטיים.** `requests.submit` שומר את הבקשה ומכניס אותה לתור (עד 10 במקביל). "לשאול את הלקוח" מניח את ההצעה בצד (`rejected`) ומחזיר את הבקשה ל-`needs_clarification` עם השאלה של הסוכן | התור מגן על מגבלות הקצב של Anthropic בעומס שיא (סעיף 6.3). ניסיון חוזר אוטומטי היה מכפיל עלות על תקלה שחוזרת; הצינור כבר מנסה פעם אחת שוב על תשובה לא תקינה, ובקשה שנתקעה נשארת גלויה לסוכן בסטטוס שלה. הצעה ישנה לא נשארת פתוחה לאישור אחרי שהלקוח נשאל | תקלות רשת חולפות תכופות: ניסיון חוזר אחד עם המתנה, רק לשגיאות 5xx |
 | ADR-21 | 2026-12-29 | **התחברות בשם משתמש וסיסמה (Convex Auth 2.x), ותפקיד ניתן רק מהשרת.** כל אחד יכול להירשם, אבל חשבון חדש נוצר בלי `staff` ולכן לא רואה שום נתון. תפקיד וחברות ניתנים ב-`npx convex run staff:grant` (internal mutation, נרשם ב-`audit_logs`). ב-Next.js ההתחברות עוברת בשרת (`app/auth/*`), וטוקן הרענון נשמר בעוגייה `httpOnly` | אין במערכת ממשק לניהול משתמשים, והריפו ציבורי, ולכן אין סיסמאות קבועות בקוד ואין משתמשי דמו. רק מי שיש לו גישה ל-deployment יכול לתת הרשאה. טוקן שלא נגיש ל-JavaScript מקטין נזק של XSS | מעבר לייצור: Microsoft Entra ID (SSO), והתפקיד נגזר מקבוצות ב-Entra. מסך ניהול משתמשים למנהל מערכת |
 | ADR-22 | 2026-12-29 | **מסך העבודה: גם מנהל/ת מערכת (`admin`) יכול/ה לאשר, לערוך, לדחות ולשאול את הלקוח.** הסוכן רואה ועורך שמות אמיתיים; כל טקסט שהסוכן כותב (טיוטה, הסבר, סיבת דחייה, שאלה ללקוח) נשמר שוב עם קוד הנוסע (`TRV-xxxx`). המסך מציג רק פריטי קטלוג משותפים או של החברה עצמה | בקשת בעלת המוצר: מנהל/ת מערכת מכסה סוכנים בעומס ובבדיקות. השמירה עם קודים שומרת על העיקרון שבמסד אין שמות נוסעים בטקסט חופשי (סעיף 5.1), גם אחרי עריכה ידנית | לבטל את ההרשאה ל-`admin` כשיהיו מספיק סוכנים ותפקידים מופרדים (SoD) |
+| ADR-23 | 2026-12-29 | **הכנה לוואטסאפ בלי חיבור.** webhook ב-`/whatsapp/webhook` שבודק חתימת Meta על כל הודעה ועונה 503 עד שהסודות מוגדרים. הודעת טקסט עוברת את אותה קליטה כמו הקונסולה (`intakeRequest`). החברה מזוהה לפי הטלפון; מספר לא מוכר או משויך ליותר מחברה אחת **לא נשמר**, רק שורת audit עם מספר מוסתר. כפילויות לפי מזהה ההודעה. כפתור "שליחה בוואטסאפ" (`proposals.sendWhatsApp`, tenant mutation) רק לבקשה שהגיעה בוואטסאפ, לנוסע המזוהה, תוך 24 שעות מההודעה. הלחיצה מסמנת `sent`; במצב `simulator` שום דבר לא יוצא, במצב `api` פעולה פנימית שולחת ורושמת רק את תוצאת המסירה | בלי חברה אין תור לשייך אליו, ושמירת טקסט של זרים היא סיכון פרטיות. `sent` נקבע רק בלחיצה של אדם (ADR-11), ולכן כישלון מסירה נרשם בנפרד ואפשר לשלוח שוב. מחוץ לחלון 24 השעות Meta מאפשרת רק הודעת תבנית | הודעות תבנית מאושרות (לשליחה אחרי 24 שעות ולעוזר הלילה). תמונות ומסמכים: הורדה דרך Media API |
 
 </div>

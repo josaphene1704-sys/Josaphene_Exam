@@ -82,6 +82,28 @@ npx convex run staff:grant '{"username":"admin","role":"admin","companies":[]}' 
 - **קונסולת בדיקה** (`/test-console`): הזנת בקשה כאילו הגיעה במייל או ב-WhatsApp, מתוך הדוגמאות ב-`data/requests.json` של החברה שנבחרה או כטקסט חופשי. **כל שליחה מפעילה את Claude ועולה כמה סנטים.**
 - החברה והבקשה הפתוחה נשמרות בכתובת (`/?company=NOVA&request=...`), כך שאפשר לשלוח קישור לבקשה.
 
+### וואטסאפ (מוכן, לא מחובר)
+
+הקוד לוואטסאפ בנוי ובדוק, אבל **לא מחובר**. עד שמגדירים את פרטי החשבון, הכתובת `https://<deployment>.convex.site/whatsapp/webhook` עונה "WhatsApp is not connected", והכפתור **שליחה בוואטסאפ** במסך העבודה רק מסמן את ההצעה כנשלחה (מצב מדומה). בקשות מוואטסאפ מדמים בקונסולת הבדיקה: ערוץ וואטסאפ, עם מספר הטלפון של הנוסע.
+
+כשמגיעים לחיבור (ADR-23):
+
+1. **מול Meta:** חשבון Meta Business ואימות עסקי, מספר טלפון ייעודי (לא מחובר לאפליקציית וואטסאפ רגילה), אפליקציה ב-Meta for Developers עם WhatsApp, וטוקן קבוע של system user. אפשר גם דרך ספק מתווך (BSP).
+2. **פרטים ל-Convex**, רק עם `npx convex env set` ולעולם לא בקוד:
+
+```bash
+npx convex env set WHATSAPP_VERIFY_TOKEN "<random string you choose>"
+npx convex env set WHATSAPP_APP_SECRET "<Meta app secret>"
+npx convex env set WHATSAPP_PHONE_NUMBER_ID "<phone number id>"
+npx convex env set WHATSAPP_ACCESS_TOKEN "<system user token>"
+npx convex env set WHATSAPP_API_VERSION "<Graph API version shown in the Meta app>"
+```
+
+3. **ב-Meta:** בהגדרות ה-webhook מזינים את הכתובת שלמעלה ואת אותו verify token, ונרשמים לשדה `messages`. מעכשיו הודעות נכנסות מופיעות בתור.
+4. **שליחה אמיתית:** רק אחרי בדיקה, `npx convex env set WHATSAPP_MODE api`. טקסט חופשי אפשר לשלוח רק תוך 24 שעות מההודעה של הנוסע. אחרי זה צריך הודעת תבנית מאושרת, שעוד לא נבנתה.
+
+מספר שלא שייך לאף נוסע או חברה לא נשמר: נרשמת רק שורה ביומן הפעולות, עם המספר מוסתר.
+
 ### בדיקות
 
 ```bash

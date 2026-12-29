@@ -98,6 +98,11 @@ const ERROR_MESSAGES: Record<string, string> = {
   RATIONALES_COUNT: "מספר ההסברים לא תואם למספר האפשרויות.",
   SENDER_INVALID: "כתובת המייל או הטלפון של השולח לא תקינים.",
   SENDER_OTHER_COMPANY: "השולח שייך לחברה אחרת.",
+  NOT_APPROVED: "אפשר לשלוח רק הצעה שאושרה.",
+  NOT_WHATSAPP: "הבקשה לא הגיעה בוואטסאפ, ולכן אי אפשר לשלוח אליה מכאן.",
+  NO_RECIPIENT: "אין מספר טלפון של נוסע מזוהה.",
+  WINDOW_CLOSED: "עברו 24 שעות מההודעה של הלקוח: אפשר לשלוח רק הודעת תבנית מאושרת.",
+  WHATSAPP_NOT_CONFIGURED: "וואטסאפ עוד לא מחובר (חסרים פרטי החשבון ב-Convex).",
 };
 
 /** A user-facing Hebrew message for an error from a Convex call. */
