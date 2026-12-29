@@ -27,3 +27,6 @@ Thumbs.db
 .agents/
 .claude/skills/
 skills-lock.json
+
+# eval results (evals/run.ts): local reports, compared by hand between runs
+evals/results/

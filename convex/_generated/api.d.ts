@@ -19,6 +19,8 @@ import type * as ai_schemas from "../ai/schemas.js";
 import type * as aiCalls from "../aiCalls.js";
 import type * as auth from "../auth.js";
 import type * as candidates from "../candidates.js";
+import type * as evalData from "../evalData.js";
+import type * as evals from "../evals.js";
 import type * as integrations_amadeus from "../integrations/amadeus.js";
 import type * as lib_candidates from "../lib/candidates.js";
 import type * as lib_dates from "../lib/dates.js";
@@ -56,6 +58,8 @@ declare const fullApi: ApiFromModules<{
   aiCalls: typeof aiCalls;
   auth: typeof auth;
   candidates: typeof candidates;
+  evalData: typeof evalData;
+  evals: typeof evals;
   "integrations/amadeus": typeof integrations_amadeus;
   "lib/candidates": typeof lib_candidates;
   "lib/dates": typeof lib_dates;
