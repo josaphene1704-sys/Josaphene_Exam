@@ -46,6 +46,18 @@ export function localDay(at: number): { date: string; weekday: Weekday } {
   };
 }
 
+/** Minutes since local midnight (0..1439) of a timestamp, in Israel time. */
+export function localMinutes(at: number): number {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(at));
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? "0");
+  return get("hour") * 60 + get("minute");
+}
+
 function toUtc(date: string): Date {
   return new Date(`${date}T00:00:00Z`);
 }

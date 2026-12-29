@@ -9,6 +9,7 @@ const EXPECTED = {
   companies: 5,
   company_contacts: 10,
   travelers: 53,
+  bookings: 15,
   policies: 5,
   travel_requests: 40,
   flights_hotels: 120,
@@ -82,6 +83,32 @@ describe("seed", () => {
           .withIndex("by_company_period", (q) => q.eq("companyId", c._id))
           .collect();
         for (const line of lines) expect(refs).toContain(line.travelerRef);
+      }
+    });
+  });
+
+  test("every booking belongs to a traveler of its own company, and every request PNR is a booking", async () => {
+    const t = newTest();
+    await t.mutation(internal.seed.default, {});
+    await t.run(async (ctx) => {
+      const companies = await ctx.db.query("companies").withIndex("by_code").collect();
+      for (const c of companies) {
+        const bookings = await ctx.db
+          .query("bookings")
+          .withIndex("by_company_pnr", (q) => q.eq("companyId", c._id))
+          .collect();
+        expect(bookings.length).toBeGreaterThan(0);
+        for (const b of bookings) {
+          const traveler = await ctx.db.get("travelers", b.travelerId);
+          expect(traveler?.companyId).toBe(c._id);
+        }
+        const requests = await ctx.db
+          .query("travel_requests")
+          .withIndex("by_company_status_received", (q) => q.eq("companyId", c._id))
+          .collect();
+        for (const r of requests.filter((x) => x.pnr)) {
+          expect(bookings.map((b) => b.pnr)).toContain(r.pnr);
+        }
       }
     });
   });

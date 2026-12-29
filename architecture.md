@@ -150,6 +150,9 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
   lib/pii.ts              PII scrubber
   lib/rules.ts            Policy rule engine (deterministic)
   lib/dates.ts            Date expressions from the model → yyyy-mm-dd from receivedAt (Asia/Jerusalem), required fields
+  lib/businessHours.ts    BUSINESS_HOURS parsing + isAfterHours (Israel time, Fri-Sat and holidays all day), holiday list
+  lib/night.ts            Night assistant hard rules (ADR-24): emergency words, verification (PNR / office phone, 2 attempts),
+                          nearest active booking, verbatim quote check, fixed bot replies + disclaimer (he / en)
   lib/candidates.ts       Candidate builder: outbound × return × hotel, scored and ranked, max 30
   lib/selection.ts        Aliases (F1, H1...) + selection prompt (one company only) + email options rendered in code
   lib/validate.ts         Validation of the model's selection: aliases, candidate combos, sanity, no amounts (section 4.4)
@@ -184,11 +187,12 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
   companies.json          5 companies
   company_contacts.json   Email domains and office phones (company identification)
   travelers.json          53 travelers (TRV-xxxx, contact, preferences), no passport or card data
+  bookings.json           15 bookings (PNR, segments, fare rules text) for the night assistant, incl. every PNR in requests.json
   policies/<code>.json    Source text + PolicyRules + citations, one file per company
   requests.json           40 travel requests (email / WhatsApp), with sender, tagged by type
   inventory.json          120 flights and hotels
   reconciliation/         trip_lines.json · invoices.json · expense_lines.json (Nov 2026)
-  expected/               Correct answers for evals (requests.json · reconciliation.json)
+  expected/               Correct answers for evals (requests.json · reconciliation.json · night.json = 16 night scenarios)
 /evals                    run.ts = runner (npm run evals, billed, not in CI) · score.ts = scoring vs data/expected/
                           (pure, tested in CI) · results/ = saved reports, not committed
 /.github/workflows/ci.yml typecheck + lint + tests on every PR
@@ -1086,7 +1090,7 @@ export function scrubPii(text: string) {
 | `MODEL_RECONCILIATION` | Convex | לא | `claude-opus-5-5` |
 | `AI_MONTHLY_BUDGET_ILS` | Convex | לא | תקציב AI חודשי לבקרה (סעיף 6) |
 | `USD_ILS_RATE` | Convex | לא | שער לחישוב עלות |
-| `BUSINESS_HOURS` | Convex | לא | למשל `SUN-THU 08:00-18:00`, אזור זמן `Asia/Jerusalem` |
+| `BUSINESS_HOURS` | Convex | לא | שעות הפעילות של מרכז השירות, שעון ישראל. ברירת מחדל `SUN-THU 08:00-18:00`; כמה חלונות מופרדים ב-`;` (למשל `SUN-THU 08:00-18:00; FRI 08:00-12:00`). שישי-שבת וחגים (`lib/businessHours.ts`) מחוץ לשעות כל היממה. ערך לא תקין = שגיאת הגדרה, לא ברירת מחדל שקטה. יחובר לעוזר הלילה ב-Issue #40 |
 | `AMADEUS_MODE` / `PRIORITY_MODE` | Convex | לא | `simulator` או `api` |
 | `AMADEUS_API_KEY` / `AMADEUS_API_SECRET` | Convex | ✅ | שלב ההטמעה |
 | `PRIORITY_API_URL` / `PRIORITY_API_USER` / `PRIORITY_API_PASSWORD` | Convex | ✅ | שלב ההטמעה |
@@ -1150,5 +1154,6 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-21 | 2026-12-29 | **התחברות בשם משתמש וסיסמה (Convex Auth 2.x), ותפקיד ניתן רק מהשרת.** כל אחד יכול להירשם, אבל חשבון חדש נוצר בלי `staff` ולכן לא רואה שום נתון. תפקיד וחברות ניתנים ב-`npx convex run staff:grant` (internal mutation, נרשם ב-`audit_logs`). ב-Next.js ההתחברות עוברת בשרת (`app/auth/*`), וטוקן הרענון נשמר בעוגייה `httpOnly` | אין במערכת ממשק לניהול משתמשים, והריפו ציבורי, ולכן אין סיסמאות קבועות בקוד ואין משתמשי דמו. רק מי שיש לו גישה ל-deployment יכול לתת הרשאה. טוקן שלא נגיש ל-JavaScript מקטין נזק של XSS | מעבר לייצור: Microsoft Entra ID (SSO), והתפקיד נגזר מקבוצות ב-Entra. מסך ניהול משתמשים למנהל מערכת |
 | ADR-22 | 2026-12-29 | **מסך העבודה: גם מנהל/ת מערכת (`admin`) יכול/ה לאשר, לערוך, לדחות ולשאול את הלקוח.** הסוכן רואה ועורך שמות אמיתיים; כל טקסט שהסוכן כותב (טיוטה, הסבר, סיבת דחייה, שאלה ללקוח) נשמר שוב עם קוד הנוסע (`TRV-xxxx`). המסך מציג רק פריטי קטלוג משותפים או של החברה עצמה | בקשת בעלת המוצר: מנהל/ת מערכת מכסה סוכנים בעומס ובבדיקות. השמירה עם קודים שומרת על העיקרון שבמסד אין שמות נוסעים בטקסט חופשי (סעיף 5.1), גם אחרי עריכה ידנית | לבטל את ההרשאה ל-`admin` כשיהיו מספיק סוכנים ותפקידים מופרדים (SoD) |
 | ADR-23 | 2026-12-29 | **הכנה לוואטסאפ בלי חיבור.** webhook ב-`/whatsapp/webhook` שבודק חתימת Meta על כל הודעה ועונה 503 עד שהסודות מוגדרים. הודעת טקסט עוברת את אותה קליטה כמו הקונסולה (`intakeRequest`). החברה מזוהה לפי הטלפון; מספר לא מוכר או משויך ליותר מחברה אחת **לא נשמר**, רק שורת audit עם מספר מוסתר. כפילויות לפי מזהה ההודעה. כפתור "שליחה בוואטסאפ" (`proposals.sendWhatsApp`, tenant mutation) רק לבקשה שהגיעה בוואטסאפ, לנוסע המזוהה, תוך 24 שעות מההודעה. הלחיצה מסמנת `sent`; במצב `simulator` שום דבר לא יוצא, במצב `api` פעולה פנימית שולחת ורושמת רק את תוצאת המסירה | בלי חברה אין תור לשייך אליו, ושמירת טקסט של זרים היא סיכון פרטיות. `sent` נקבע רק בלחיצה של אדם (ADR-11), ולכן כישלון מסירה נרשם בנפרד ואפשר לשלוח שוב. מחוץ לחלון 24 השעות Meta מאפשרת רק הודעת תבנית | הודעות תבנית מאושרות (לשליחה אחרי 24 שעות ולעוזר הלילה). תמונות ומסמכים: הורדה דרך Media API |
+| ADR-24 | 2026-12-29 | **הכללים הקשיחים של עוזר הלילה בקוד טהור** (`lib/night.ts`, `lib/businessHours.ts`), לא בפרומפט: שעות פעילות, מילות חירום, אימות (PNR של אותו נוסע באותה חברה, או 4 ספרות אחרונות של הטלפון המשרדי של החברה; שני ניסיונות שנכשלו → תורן), בחירת ההזמנה הקרובה, ובדיקה שכל ציטוט מופיע מילה במילה בתנאי הכרטיס. ההודעה הראשונה לא נספרת כניסיון אימות, כי הבוט עוד לא ביקש קוד. מילות חירום נבדקות בהרחבה ("זה לא חירום" גם מסלים). כל תשובה קבועה של הבוט נושאת את ההסתייגות | אלה הכללים שטעות בהם חושפת הזמנה לאדם הלא נכון או מבטיחה לנוסע משהו שלא בכרטיס (spec R4). בקוד הם נותנים אותה תוצאה בכל פעם, נבדקים בטסטים ולא תלויים במודל. התרחישים ב-`data/expected/night.json` רצים דרכם בטסטים. אזעקת שווא עולה לתורן מבט אחד; חירום שפוספס עולה הרבה יותר | אימות חזק יותר (קוד חד-פעמי ב-SMS) אם 4 הספרות של טלפון משרדי משותף יתבררו כחלשות מדי. רשימת חגים ממקור חיצוני במקום רשימה שנתית בקוד |
 
 </div>

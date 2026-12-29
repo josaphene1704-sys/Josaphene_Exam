@@ -26,6 +26,7 @@ import inventoryJson from "../data/inventory.json";
 import tripLinesJson from "../data/reconciliation/trip_lines.json";
 import invoicesJson from "../data/reconciliation/invoices.json";
 import expenseLinesJson from "../data/reconciliation/expense_lines.json";
+import bookingsJson from "../data/bookings.json";
 
 // ---------- shapes of the JSON files ----------
 type Money = Infer<typeof money>;
@@ -92,6 +93,15 @@ type SeedInventoryItem = {
   cancellationPolicy: string;
 };
 
+type SeedBooking = {
+  companyCode: string;
+  travelerRef: string;
+  pnr: string;
+  status: "active" | "changed" | "cancelled";
+  segments: { description: string; date: string }[];
+  fareRulesText: string; // the night assistant quotes only from this (architecture.md §2.2)
+};
+
 type SeedLine = {
   companyCode: string;
   period: string;
@@ -117,6 +127,7 @@ const inventory = inventoryJson as unknown as SeedInventoryItem[];
 const tripLines = tripLinesJson as SeedTripLine[];
 const invoices = invoicesJson as SeedInvoice[];
 const expenseLines = expenseLinesJson as SeedExpenseLine[];
+const bookings = bookingsJson as SeedBooking[];
 
 // Required sizes (spec.md §3.5). A mismatch means the data files were edited wrongly.
 const EXPECTED_COUNTS = {
@@ -127,6 +138,7 @@ const EXPECTED_COUNTS = {
   requests: 40,
   inventory: 120,
   invoices: 60,
+  bookings: 15,
 } as const;
 
 // Tables the seed owns. Children first, so no row is left pointing at a deleted parent.
@@ -182,6 +194,7 @@ function assertCounts() {
     requests: requests.length,
     inventory: inventory.length,
     invoices: invoices.length,
+    bookings: bookings.length,
   };
   for (const key of Object.keys(EXPECTED_COUNTS) as (keyof typeof EXPECTED_COUNTS)[]) {
     if (actual[key] !== EXPECTED_COUNTS[key]) {
@@ -267,16 +280,31 @@ export default internalMutation({
       string,
       { travelerId: Id<"travelers">; travelerRef: string; companyCode: string }
     >();
+    const travelerByRef = new Map<string, Id<"travelers">>(); // "NOVA/TRV-NO10"
     for (const { companyCode, ...traveler } of travelers) {
       const travelerId = await ctx.db.insert("travelers", {
         ...traveler,
         companyId: companyId(companyCode, `traveler ${traveler.travelerRef}`),
       });
+      travelerByRef.set(`${companyCode}/${traveler.travelerRef}`, travelerId);
       for (const sender of [traveler.email, traveler.phone]) {
         if (sender === undefined) continue;
         if (travelerBySender.has(sender)) throw new Error(`Duplicate traveler email/phone ${sender}`);
         travelerBySender.set(sender, { travelerId, travelerRef: traveler.travelerRef, companyCode });
       }
+    }
+
+    // ---------- 5b. bookings (night assistant, component 2) ----------
+    // One PNR per company: the same code may exist in another company (isolation, spec.md §6.5).
+    const pnrsByCompany = new Map<string, Set<string>>();
+    for (const { companyCode, travelerRef, ...booking } of bookings) {
+      const travelerId = travelerByRef.get(`${companyCode}/${travelerRef}`);
+      if (!travelerId) throw new Error(`Booking ${booking.pnr}: ${travelerRef} is not a traveler of ${companyCode}`);
+      const pnrs = pnrsByCompany.get(companyCode) ?? new Set<string>();
+      if (pnrs.has(booking.pnr)) throw new Error(`Booking ${booking.pnr}: duplicate PNR in ${companyCode}`);
+      pnrs.add(booking.pnr);
+      pnrsByCompany.set(companyCode, pnrs);
+      await ctx.db.insert("bookings", { ...booking, companyId: companyId(companyCode, `booking ${booking.pnr}`), travelerId });
     }
 
     // ---------- 6. travel requests (status: received, not processed yet) ----------
@@ -286,6 +314,9 @@ export default internalMutation({
       const sender = travelerBySender.get(r.from);
       if (!sender || sender.companyCode !== r.companyCode) {
         throw new Error(`Request ${r.id}: sender ${r.from} is not a traveler of ${r.companyCode}`);
+      }
+      if (r.pnr && !pnrsByCompany.get(r.companyCode)?.has(r.pnr)) {
+        throw new Error(`Request ${r.id}: PNR ${r.pnr} is not a booking of ${r.companyCode}`);
       }
       await ctx.db.insert("travel_requests", {
         companyId: companyId(r.companyCode, `request ${r.id}`),
@@ -326,6 +357,7 @@ export default internalMutation({
       companies: companies.length,
       company_contacts: companyContacts.length,
       travelers: travelers.length,
+      bookings: bookings.length,
       policies: policies.length,
       travel_requests: requests.length,
       flights_hotels: inventory.length,
