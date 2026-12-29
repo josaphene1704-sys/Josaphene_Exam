@@ -119,7 +119,8 @@ export interface AmadeusAdapter {
 ```
 /app                      Next.js App Router, Hebrew RTL (layout.tsx: lang="he" dir="rtl", Tailwind CSS v4)
   page.tsx                Work screen (?company=NOVA&request=…): role + companies preloaded on the server (staff.me)
-  test-console/           Enter a request by hand (samples from data/requests.json or free text) → requests.submit
+  test-console/           Two tabs: a request by hand (samples from data/requests.json or free text) →
+                          requests.submit; a night chat as a traveler at a simulated time (?tab=night)
   on-call/                On-call screen, mobile first (night tickets of all the agent's companies)
   signin/ · signup/       Username + password forms (src/components/AuthForm.tsx)
   auth/signin|refresh|signout/route.ts  Convex Auth route handlers (refresh token in an httpOnly cookie)
@@ -132,7 +133,8 @@ export interface AmadeusAdapter {
   lib/textDir.ts          Direction of a client's text (English → ltr) inside the Hebrew rtl screen
   components/             AppShell (header, company picker, nav, sign-out), WorkScreen (queue · request + draft ·
                           the four buttons · copy-ready text), TestConsole, AuthForm, OnCallScreen (tickets list ·
-                          traveler file · take / reply / resolved)
+                          traveler file · take / reply / resolved), NightChat (simulated WhatsApp + night.json
+                          scenarios with their expected result)
 proxy.ts                  Next.js proxy: session refresh, signed-out → /signin (not middleware.ts)
 /convex
   schema.ts               Database schema (section 3)
@@ -189,6 +191,8 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
                           state machine, verification, escalation) + tickets (always `open`) + bot replies
   nightAgent.ts           Flow 2, Claude side ("use node", nightPool jobs): routing (Haiku) + one Opus call for
                           the explanation and the on-call summary (ADR-25), checked in code before use
+  nightConsole.ts         The test console's night chat (tenant functions only, ADR-28): travelers, send (a message
+                          at a simulated time through whatsapp.receiveOne), conversation (live), newConversation
   changeTickets.ts        The on-call agent's screen (tenant functions only, on_call / manager / admin): queue +
                           detail (traveler file, policy rules for the action, conversation) + take / reply / resolve
   nightEvals.ts · nightEvalData.ts  Night evals (section 4.5): runScenario = one scenario of night.json through
@@ -360,6 +364,13 @@ sequenceDiagram
 - תיק הנוסע: שם וטלפון, ההזמנה ותנאי הכרטיס המלאים, הציטוטים שאומתו, עלות משוערת, כללי הנוהל שנוגעים לפעולה המבוקשת (עם הציטוט מהנוהל), והשיחה.
 - "לקחתי" → `in_progress` ושיוך לתורן (מנהל/ת יכול/ה להעביר אליו/ה). "שלח תשובה לנוסע" רק ממי שלקח, תוך 24 שעות מההודעה האחרונה של הנוסע. "טופל" → `resolved` + `resolvedAt` (K6), והשיחה מסתיימת. כל פעולה נרשמת ב-`audit_logs` בלי טקסט ההודעה.
 - תשובת התורן נשמרת עם קוד הנוסע במקום השם, והשם חוזר רק במסך ובשליחה (סעיף 5.1).
+
+**צ׳אט הלילה בקונסולת הבדיקה (`/test-console?tab=night`, `nightConsole.ts`, ADR-28):**
+- כותבים בשם נוסע של החברה, בזמן מדומה. ההודעה עוברת את `whatsapp.receiveOne`, אותו מסלול כמו הודעה מ-Meta: מחוץ לשעות לבוט, בתוך השעות לתור הסוכנים.
+- תרחיש מ-`data/expected/night.json` ממלא את הנוסע, הזמן וההודעות (דקה בין הודעה להודעה), ומציג מה צפוי לקרות.
+- עבודות Claude של הבוט רצות בתור האמיתי: הסבר תנאים בקונסולה עולה כסף כמו בשיחה אמיתית.
+- "שיחה חדשה" מסיימת את השיחה של הנוסע (`completed`). פנייה שנפתחה נשארת אצל התורן.
+- השיחה מוצגת (בקונסולה ובמסך התורן) לפי סדר השמירה, ולא לפי `at`, כי בקונסולה `at` הוא זמן מדומה.
 
 ### 2.3 זרימה 3: בודק התאמות חודשי
 
@@ -1257,5 +1268,6 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-25 | 2026-12-29 | **עוזר הלילה: קריאה אחת ל-Opus 5.5 להסבר ולסיכום לתורן**, במקום שתי קריאות (סעיף 2.2 המקורי). לפניה ניתוב קצר ב-Haiku. שאלת מידע בלבד שנענתה מתוך התנאים נסגרת בלי פנייה לתורן; כל בקשה לשינוי, ביטול או משהו אחר פותחת פנייה. בקשה לנסיעה חדשה בהודעה הראשונה עוברת לקליטה של רכיב 1, בלי אימות ובלי הזמנה | אותו קלט (תנאי הכרטיס וההודעות) משמש את שתי המטרות, כך שקריאה אחת חוסכת כמחצית מהעלות והזמן (יעד $0.17 לשיחה, K5). פנייה על שאלה שכבר נענתה הייתה מעמיסה על התורן בלילה (K7). נסיעה חדשה היא עבודה של סוכן ביום, לא של תורן | אם ה-Evals יראו שהסיכום לתורן נחלש בקריאה המשותפת: לפצל חזרה לשתי קריאות |
 | ADR-26 | 2026-12-29 | **מגבלת 20 הודעות לשעה לפי הנוסע** (`@convex-dev/rate-limiter`, חלון קבוע), לא לפי המספר הגולמי, כי המספר לא נשמר. ה-Evals של רכיב 2 מריצים את עבודות ה-AI בתוך ה-action (`inlineAi`) ולא דרך התור, כדי למדוד זמן ועלות לכל תרחיש | נוסע מזוהה כבר יש לו מזהה, ומספר לא מוכר ממילא לא נשמר (ADR-23). בתור אי אפשר לדעת מתי תרחיש הסתיים ומה עלה. הקוד שרץ זהה: אותה פונקציה (`runJobWith`) | אם יתחיל שימוש לרעה ממספרים לא מוכרים: מגבלה גם לפי מספר מגובב (hash) |
 | ADR-27 | 2026-12-29 | **מסך התורן מאחד את הפניות של כל החברות שלו בדפדפן**, משאילתת `changeTickets.queue` נפרדת לכל חברה (`useQueries`), ולא בשאילתה אחת שחוצה חברות. רק `on_call` / `manager` / `admin` רואים פניות; סוכן והנהלת חשבונות לא. תורן לוקח פנייה; רק מנהל/ת או מנהל/ת מערכת יכולים להעביר פנייה שכבר נלקחה | בלילה תורן אחד מכסה כמה חברות, ופנייה דחופה של חברה שלא נבחרה בתפריט לא יכולה להתפספס. כל שאילתה עוברת את בדיקת החברה של `tenantQuery`, כך שאין פונקציה שקוראת נתונים של כמה חברות יחד (סעיף 3.3). שיוך ברור מונע ששני תורנים יענו לאותו נוסע | תורן שמכסה עשרות חברות: שאילתה אחת לפי `staff.companyIds` עם בדיקה לכל שורה, או טבלת תור משותפת. התראות פוש לטלפון (Web Push) במקום כותרת הטאב |
+| ADR-28 | 2026-12-29 | **צ׳אט הלילה בקונסולה עובר בדיוק במסלול של הודעת וואטסאפ** (`whatsapp.receiveOne`), עם זמן מדומה בתור `receivedAt`, ועבודות Claude רצות בתור הרגיל ולא ב-`inlineAi`. ההודעות מוצגות לפי סדר השמירה (`_creationTime`), לא לפי `at` | כך בודקים את מה שבאמת ירוץ, כולל שעות פעילות, אימות, מגבלת קצב והתור, בלי חשבון Meta. הזמן המדומה קובע את שעות הפעילות ואת חלון 24 השעות, אבל תשובות הבוט נשמרות בזמן האמיתי, ולכן מיון לפי `at` היה מערבב את השיחה | אם יידרש לשחק תרחיש ישן ולענות לו מהמסך של התורן: להזיז את תאריך התרחיש לאותו יום בשבוע בשבוע הנוכחי |
 
 </div>

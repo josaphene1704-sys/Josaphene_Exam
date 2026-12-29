@@ -77,7 +77,7 @@ const incoming = v.object({
   text: v.union(v.string(), v.null()),
 });
 
-type Outcome = "stored" | "unsupported" | "duplicate" | "unknown_sender" | "ambiguous_sender" | "night" | "rate_limited";
+export type Outcome = "stored" | "unsupported" | "duplicate" | "unknown_sender" | "ambiguous_sender" | "night" | "rate_limited";
 
 /**
  * Store the messages of one webhook call, in one transaction.
@@ -97,11 +97,17 @@ export const receive = internalMutation({
   },
 });
 
-async function receiveOne(
+export type ReceiveResult = { outcome: Outcome; jobs: NightJob[]; requestId?: Id<"travel_requests"> };
+
+/**
+ * One incoming message. Also the path of the test console's night chat (convex/nightConsole.ts),
+ * so a simulated message is handled exactly like Meta's.
+ */
+export async function receiveOne(
   ctx: MutationCtx,
   m: { messageId: string; from: string; receivedAt: number; type: string; text: string | null },
   inlineAi: boolean,
-): Promise<{ outcome: Outcome; jobs: NightJob[] }> {
+): Promise<ReceiveResult> {
   const outcome = (o: Outcome) => ({ outcome: o, jobs: [] });
   const sender = parseSender(m.from);
   const phone = sender?.kind === "phone" ? sender.phone : null;
@@ -166,7 +172,7 @@ async function receiveOne(
     return outcome("unsupported");
   }
 
-  await intakeRequest(ctx, {
+  const { requestId } = await intakeRequest(ctx, {
     companyId: company._id,
     companyTravelers: await companyTravelers(ctx, company._id),
     traveler,
@@ -177,7 +183,7 @@ async function receiveOne(
     receivedAt: m.receivedAt,
     actor: { type: "system" },
   });
-  return outcome("stored");
+  return { outcome: "stored", jobs: [], requestId };
 }
 
 /** Not stored: no company to put it under. Only the fact, with a masked number, no text. */

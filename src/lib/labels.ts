@@ -126,6 +126,13 @@ export const DELIVERY_LABELS: Record<NonNullable<Doc<"night_messages">["delivery
   failed: "השליחה נכשלה",
 };
 
+export const CONVERSATION_STATE_LABELS: Record<Doc<"night_conversations">["state"], string> = {
+  awaiting_verification: "ממתין לאימות",
+  verified: "מאומת",
+  ticket_open: "פנייה פתוחה לתורן",
+  completed: "הושלם",
+};
+
 /** Policy rule keys (convex/schema.ts policyRules) as the on-call agent reads them. */
 export const POLICY_RULE_LABELS: Record<string, string> = {
   defaultCabin: "מחלקת ברירת מחדל",
@@ -166,6 +173,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   NOT_YOURS: "קודם צריך ללחוץ \"לקחתי\": רק מי שלקח/ה את הפנייה יכול/ה לענות או לסגור אותה.",
   NOT_TAKEN: "קודם צריך ללחוץ \"לקחתי\".",
   NO_CONVERSATION: "לפנייה הזו אין שיחת וואטסאפ לענות אליה.",
+  TIME_INVALID: "הזמן המדומה לא תקין (יותר משנתיים מהיום).",
 };
 
 /** A user-facing Hebrew message for an error from a Convex call. */
