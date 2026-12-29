@@ -1,0 +1,170 @@
+[
+  {
+    "companyCode": "NOVA",
+    "travelerRef": "TRV-NO10",
+    "pnr": "K7QX2M",
+    "status": "active",
+    "segments": [
+      { "description": "LY 315 TLV→LHR 07:40, economy", "date": "2027-01-11" },
+      { "description": "Hotel: Thames Court London (3 nights)", "date": "2027-01-11" },
+      { "description": "LY 316 LHR→TLV 15:10, economy", "date": "2027-01-14" }
+    ],
+    "fareRulesText": "תנאי כרטיס – אל על, מחלקת תיירים, תעריף Classic.\nשינוי תאריך: מותר עד 24 שעות לפני ההמראה, בתשלום דמי שינוי של 75 אירו לכיוון, בתוספת הפרש מחיר אם קיים.\nביטול: הכרטיס אינו ניתן להחזר. מיסי נמל יוחזרו לפי בקשה.\nאי-הופעה לטיסה: מבטלת את כל המקטעים שאחריה.\nמלון: ביטול ללא עלות עד 48 שעות לפני ההגעה. לאחר מכן יחויב לילה אחד."
+  },
+  {
+    "companyCode": "NOVA",
+    "travelerRef": "TRV-NO20",
+    "pnr": "RT4BN8",
+    "status": "active",
+    "segments": [
+      { "description": "LH 691 TLV→FRA, LH 182 FRA→BER, economy", "date": "2027-01-05" },
+      { "description": "LH 183 BER→FRA, LH 690 FRA→TLV, economy", "date": "2027-01-08" }
+    ],
+    "fareRulesText": "Fare rules – Lufthansa, Economy Flex.\nChanges: permitted at any time before departure without a change fee. Fare difference applies.\nCancellation: permitted before departure. Refund of the ticket price minus a cancellation fee of EUR 70.\nAfter departure: the unused return segment is non-refundable.\nBaggage: 1 checked bag up to 23 kg."
+  },
+  {
+    "companyCode": "NOVA",
+    "travelerRef": "TRV-NO11",
+    "pnr": "NV2BR1",
+    "status": "active",
+    "segments": [
+      { "description": "LY 353 TLV→BER 08:05, economy", "date": "2027-01-18" },
+      { "description": "Hotel: Meridian Stays Berlin Potsdamer Platz (3 nights)", "date": "2027-01-18" },
+      { "description": "LY 354 BER→TLV 16:30, economy", "date": "2027-01-21" }
+    ],
+    "fareRulesText": "תנאי כרטיס – אל על, מחלקת תיירים, תעריף Lite.\nשינוי תאריך: אינו מותר בתעריף זה.\nביטול: הכרטיס אינו ניתן להחזר. מיסי נמל יוחזרו לפי בקשה.\nכבודה: תיק יד עד 8 ק״ג בלבד. מזוודה בתשלום נוסף.\nמלון: ביטול ללא עלות עד 24 שעות לפני ההגעה."
+  },
+  {
+    "companyCode": "NOVA",
+    "travelerRef": "TRV-NO11",
+    "pnr": "NV7AM3",
+    "status": "active",
+    "segments": [
+      { "description": "KL 462 TLV→AMS 06:00, economy", "date": "2027-02-10" },
+      { "description": "KL 461 AMS→TLV 21:15, economy", "date": "2027-02-12" }
+    ],
+    "fareRulesText": "Fare rules – KLM, Economy Standard.\nChanges: permitted before departure for a fee of EUR 100 per direction, plus fare difference.\nCancellation: refund of the ticket price minus a fee of EUR 150.\nNo-show: the ticket is non-refundable."
+  },
+  {
+    "companyCode": "GALIL",
+    "travelerRef": "TRV-GA30",
+    "pnr": "GL5T9P",
+    "status": "active",
+    "segments": [
+      { "description": "LH 687 TLV→FRA 05:25, economy", "date": "2026-12-27" },
+      { "description": "LH 686 FRA→TLV 13:40, economy", "date": "2026-12-30" }
+    ],
+    "fareRulesText": "תנאי כרטיס – לופטהנזה, מחלקת תיירים, תעריף Classic.\nכבודה: מזוודה אחת עד 23 ק״ג, ובנוסף תיק יד עד 8 ק״ג ותיק אישי קטן.\nשינוי תאריך: מותר לפני ההמראה בתשלום דמי שינוי של 70 אירו לכיוון, בתוספת הפרש מחיר.\nביטול: החזר של מחיר הכרטיס בניכוי דמי ביטול של 120 אירו."
+  },
+  {
+    "companyCode": "GALIL",
+    "travelerRef": "TRV-GA11",
+    "pnr": "FR4NK1",
+    "status": "active",
+    "segments": [
+      { "description": "LH 691 TLV→FRA 16:10, economy", "date": "2027-01-04" },
+      { "description": "LH 686 FRA→TLV 13:40, economy", "date": "2027-01-09" }
+    ],
+    "fareRulesText": "Fare rules – Lufthansa, Economy Classic.\nFlight cancelled by the airline: rebooking on the next available Lufthansa Group flight free of charge, or a full refund of the unused segment.\nVoluntary changes: permitted before departure for a fee of EUR 70 per direction, plus fare difference.\nCancellation by the passenger: refund minus a fee of EUR 120.\nHotel accommodation after an airline cancellation is arranged by the airline at the airport service desk."
+  },
+  {
+    "companyCode": "ORAN",
+    "travelerRef": "TRV-OR15",
+    "pnr": "OR8MZ3",
+    "status": "active",
+    "segments": [
+      { "description": "AF 2971 TLV→CDG 06:35, premium economy", "date": "2027-01-25" },
+      { "description": "AF 2970 CDG→TLV 13:45, premium economy", "date": "2027-01-28" }
+    ],
+    "fareRulesText": "תנאי כרטיס – אייר פראנס, פרימיום אקונומי, תעריף Standard.\nשינוי תאריך: מותר לפני ההמראה בתשלום דמי שינוי של 90 אירו לכיוון, בתוספת הפרש מחיר.\nביטול: החזר של מחיר הכרטיס בניכוי דמי ביטול של 200 אירו.\nאי-הופעה לטיסה: הכרטיס אינו ניתן להחזר."
+  },
+  {
+    "companyCode": "ORAN",
+    "travelerRef": "TRV-OR16",
+    "pnr": "OR3LD9",
+    "status": "active",
+    "segments": [
+      { "description": "BA 164 TLV→LHR 15:05, economy", "date": "2027-01-17" },
+      { "description": "BA 165 LHR→TLV 22:30, economy", "date": "2027-01-21" }
+    ],
+    "fareRulesText": "תנאי כרטיס – בריטיש איירווייז, מחלקת תיירים, תעריף Standard.\nשינוי תאריך: מותר לפני ההמראה בתשלום דמי שינוי של 60 ליש״ט לכיוון, בתוספת הפרש מחיר.\nביטול: הכרטיס אינו ניתן להחזר. מיסים יוחזרו לפי בקשה."
+  },
+  {
+    "companyCode": "ORAN",
+    "travelerRef": "TRV-OR23",
+    "pnr": "OR6NC4",
+    "status": "active",
+    "segments": [
+      { "description": "LX 253 TLV→ZRH 06:30, economy", "date": "2027-01-24" },
+      { "description": "LX 252 ZRH→TLV 22:40, economy", "date": "2027-01-27" }
+    ],
+    "fareRulesText": "Ticket conditions – SWISS, Economy.\nBaggage: 1 checked bag up to 23 kg and 1 cabin bag up to 8 kg.\nSeat selection: free of charge at check-in.\nMeals: a snack and drinks are served on board."
+  },
+  {
+    "companyCode": "BLUE",
+    "travelerRef": "TRV-BL20",
+    "pnr": "BP2W7K",
+    "status": "active",
+    "segments": [
+      { "description": "LH 685 TLV→MUC 11:55, economy", "date": "2027-01-12" },
+      { "description": "LH 684 MUC→TLV 07:05, economy", "date": "2027-01-15" }
+    ],
+    "fareRulesText": "Fare rules – Lufthansa, Economy Light.\nChanges: not permitted.\nCancellation: the ticket is non-refundable. Airport taxes are refundable on request.\nBaggage: cabin bag up to 8 kg only."
+  },
+  {
+    "companyCode": "BLUE",
+    "travelerRef": "TRV-BL33",
+    "pnr": "BP9Q4D",
+    "status": "active",
+    "segments": [
+      { "description": "LY 001 TLV→JFK 00:50, economy", "date": "2027-01-10" },
+      { "description": "LY 002 JFK→TLV 23:30, economy", "date": "2027-01-17" }
+    ],
+    "fareRulesText": "תנאי כרטיס – אל על, מחלקת תיירים, תעריף Classic.\nשינוי תאריך: מותר עד 24 שעות לפני ההמראה בתשלום דמי שינוי של 200 דולר לכיוון, בתוספת הפרש מחיר.\nביטול: החזר של מחיר הכרטיס בניכוי דמי ביטול של 300 דולר.\nאי-הופעה לטיסה: הכרטיס אינו ניתן להחזר."
+  },
+  {
+    "companyCode": "BLUE",
+    "travelerRef": "TRV-BL15",
+    "pnr": "QW7ER2",
+    "status": "active",
+    "segments": [
+      { "description": "TK 785 TLV→IST 09:20, TK 1823 IST→LHR, economy", "date": "2027-01-19" },
+      { "description": "TK 1980 LHR→IST, TK 788 IST→TLV, economy", "date": "2027-01-22" }
+    ],
+    "fareRulesText": "Fare rules – Turkish Airlines, Economy EcoFly.\nChanges: permitted before departure for a fee of USD 50 per direction, plus fare difference.\nCancellation: refund minus a fee of USD 100."
+  },
+  {
+    "companyCode": "HELIX",
+    "travelerRef": "TRV-HE34",
+    "pnr": "QW7ER2",
+    "status": "active",
+    "segments": [
+      { "description": "LY 347 TLV→ZRH 07:50, economy", "date": "2027-04-25" },
+      { "description": "LY 348 ZRH→TLV 17:20, economy", "date": "2027-04-28" }
+    ],
+    "fareRulesText": "תנאי כרטיס – אל על, מחלקת תיירים, תעריף Classic.\nשינוי תאריך: מותר עד 24 שעות לפני ההמראה בתשלום דמי שינוי של 75 אירו לכיוון, בתוספת הפרש מחיר.\nביטול: החזר של מחיר הכרטיס בניכוי דמי ביטול של 150 אירו."
+  },
+  {
+    "companyCode": "HELIX",
+    "travelerRef": "TRV-HE23",
+    "pnr": "HX3KD8",
+    "status": "active",
+    "segments": [
+      { "description": "LX 257 TLV→ZRH 14:25, economy", "date": "2027-01-25" },
+      { "description": "Hotel: Limmat Business Hotel Zurich (1 night)", "date": "2027-01-25" },
+      { "description": "LX 256 ZRH→TLV 08:40, economy", "date": "2027-01-26" }
+    ],
+    "fareRulesText": "תנאי כרטיס – סוויס, מחלקת תיירים, תעריף Classic.\nשינוי תאריך: מותר לפני ההמראה בתשלום דמי שינוי של 80 פרנק לכיוון, בתוספת הפרש מחיר.\nביטול: החזר של מחיר הכרטיס בניכוי דמי ביטול של 150 פרנק.\nמלון: הארכת שהייה בכפוף לזמינות ולתעריף של אותו לילה. ביטול ללא עלות עד 24 שעות לפני ההגעה."
+  },
+  {
+    "companyCode": "HELIX",
+    "travelerRef": "TRV-HE12",
+    "pnr": "HE5CX2",
+    "status": "cancelled",
+    "segments": [
+      { "description": "LY 381 TLV→MAD 10:35, economy", "date": "2027-01-14" },
+      { "description": "LY 382 MAD→TLV 17:00, economy", "date": "2027-01-16" }
+    ],
+    "fareRulesText": "תנאי כרטיס – אל על, מחלקת תיירים, תעריף Classic.\nשינוי תאריך: מותר עד 24 שעות לפני ההמראה בתשלום דמי שינוי של 75 אירו לכיוון, בתוספת הפרש מחיר.\nביטול: החזר של מחיר הכרטיס בניכוי דמי ביטול של 150 אירו."
+  }
+]
