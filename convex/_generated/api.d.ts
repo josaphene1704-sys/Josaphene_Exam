@@ -32,6 +32,7 @@ import type * as lib_candidates from "../lib/candidates.js";
 import type * as lib_dates from "../lib/dates.js";
 import type * as lib_drafts from "../lib/drafts.js";
 import type * as lib_intake from "../lib/intake.js";
+import type * as lib_match from "../lib/match.js";
 import type * as lib_money from "../lib/money.js";
 import type * as lib_night from "../lib/night.js";
 import type * as lib_pii from "../lib/pii.js";
@@ -88,6 +89,7 @@ declare const fullApi: ApiFromModules<{
   "lib/dates": typeof lib_dates;
   "lib/drafts": typeof lib_drafts;
   "lib/intake": typeof lib_intake;
+  "lib/match": typeof lib_match;
   "lib/money": typeof lib_money;
   "lib/night": typeof lib_night;
   "lib/pii": typeof lib_pii;
