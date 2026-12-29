@@ -10,6 +10,9 @@
 //   PII removed, names → TRV refs, then the pipeline. Other types (image, audio…) → needs_manual.
 // - Meta retries a webhook it did not get a 200 for: one request per message id.
 //
+// After hours (or while a night conversation is going on), a known traveler's text goes to the
+// night assistant instead (component 2, convex/nightAssistant.ts). Everything else as above.
+//
 // Outgoing: only from the agent's button (proposals.sendWhatsApp, ADR-11). In api mode it
 // schedules deliver below, which records Meta's answer on the proposal. Nothing here sets a
 // proposal or a request to approved / sent.
@@ -21,6 +24,7 @@ import { sendText, whatsappApiConfig, whatsappWebhookConfig } from "./integratio
 import { buildSendDraft } from "./lib/drafts";
 import { MAX_REQUEST_CHARS, parseSender } from "./lib/intake";
 import { maskPhone, MAX_WEBHOOK_BYTES, parseWebhook, verifySignature } from "./lib/whatsapp";
+import { goesToNight, receiveNight, type NightJob } from "./nightAssistant";
 import { companyTravelers } from "./proposals";
 import { intakeRequest } from "./requests";
 
@@ -73,22 +77,32 @@ const incoming = v.object({
   text: v.union(v.string(), v.null()),
 });
 
-type Outcome = "stored" | "unsupported" | "duplicate" | "unknown_sender" | "ambiguous_sender";
+type Outcome = "stored" | "unsupported" | "duplicate" | "unknown_sender" | "ambiguous_sender" | "night" | "rate_limited";
 
-/** Store the messages of one webhook call, in one transaction. */
+/**
+ * Store the messages of one webhook call, in one transaction.
+ * `inlineAi` (evals only): the night assistant's Claude jobs are returned, not queued.
+ */
 export const receive = internalMutation({
-  args: { messages: v.array(incoming) },
-  handler: async (ctx, { messages }): Promise<Outcome[]> => {
+  args: { messages: v.array(incoming), inlineAi: v.optional(v.boolean()) },
+  handler: async (ctx, { messages, inlineAi }): Promise<{ outcomes: Outcome[]; jobs: NightJob[] }> => {
     const outcomes: Outcome[] = [];
-    for (const m of messages) outcomes.push(await receiveOne(ctx, m));
-    return outcomes;
+    const jobs: NightJob[] = [];
+    for (const m of messages) {
+      const result = await receiveOne(ctx, m, inlineAi ?? false);
+      outcomes.push(result.outcome);
+      jobs.push(...result.jobs);
+    }
+    return { outcomes, jobs };
   },
 });
 
 async function receiveOne(
   ctx: MutationCtx,
   m: { messageId: string; from: string; receivedAt: number; type: string; text: string | null },
-): Promise<Outcome> {
+  inlineAi: boolean,
+): Promise<{ outcome: Outcome; jobs: NightJob[] }> {
+  const outcome = (o: Outcome) => ({ outcome: o, jobs: [] });
   const sender = parseSender(m.from);
   const phone = sender?.kind === "phone" ? sender.phone : null;
 
@@ -100,7 +114,7 @@ async function receiveOne(
         .take(10)
     : [];
   const companies = new Set(byPhone.map((t) => t.companyId));
-  if (companies.size > 1) return await skipSender(ctx, m, "whatsapp.ambiguous_sender", "ambiguous_sender");
+  if (companies.size > 1) return outcome(await skipSender(ctx, m, "whatsapp.ambiguous_sender", "ambiguous_sender"));
   let traveler: Doc<"travelers"> | undefined = byPhone[0];
   let companyId: Id<"companies"> | undefined = traveler?.companyId;
   if (companyId === undefined && phone) {
@@ -111,16 +125,21 @@ async function receiveOne(
     companyId = office?.companyId;
   }
   const company = companyId ? await ctx.db.get("companies", companyId) : null;
-  if (company === null || !company.isActive) return await skipSender(ctx, m, "whatsapp.unknown_sender", "unknown_sender");
+  if (company === null || !company.isActive) return outcome(await skipSender(ctx, m, "whatsapp.unknown_sender", "unknown_sender"));
+
+  // A known traveler's text, after hours or in a night conversation → the night assistant
+  const text = m.text?.trim() ?? "";
+  if (traveler && text !== "" && (await goesToNight(ctx, company._id, traveler._id, m.receivedAt))) {
+    return await receiveNight(ctx, { company, traveler, messageId: m.messageId, text, receivedAt: m.receivedAt, inlineAi });
+  }
 
   // Meta's retry of a message we already stored
   const existing = await ctx.db
     .query("travel_requests")
     .withIndex("by_company_source", (q) => q.eq("companyId", company._id).eq("sourceRef", m.messageId))
     .first();
-  if (existing) return "duplicate";
+  if (existing) return outcome("duplicate");
 
-  const text = m.text?.trim() ?? "";
   if (text === "") {
     const type = /^[a-z_]{1,20}$/.test(m.type) ? m.type : "other";
     const requestId = await ctx.db.insert("travel_requests", {
@@ -144,7 +163,7 @@ async function receiveOne(
       details: JSON.stringify({ channel: "whatsapp", type, travelerIdentified: traveler !== undefined }),
       at: Date.now(),
     });
-    return "unsupported";
+    return outcome("unsupported");
   }
 
   await intakeRequest(ctx, {
@@ -158,7 +177,7 @@ async function receiveOne(
     receivedAt: m.receivedAt,
     actor: { type: "system" },
   });
-  return "stored";
+  return outcome("stored");
 }
 
 /** Not stored: no company to put it under. Only the fact, with a masked number, no text. */

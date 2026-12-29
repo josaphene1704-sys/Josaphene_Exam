@@ -133,7 +133,8 @@ export interface AmadeusAdapter {
 proxy.ts                  Next.js proxy: session refresh, signed-out → /signin (not middleware.ts)
 /convex
   schema.ts               Database schema (section 3)
-  convex.config.ts        Components (Convex Auth core, proposalsWorkpool) + typed env vars (section 7)
+  convex.config.ts        Components (Convex Auth core, proposalsWorkpool, nightWorkpool, rateLimiter) + typed env
+                          vars (section 7)
   auth.ts · auth.config.ts  Convex Auth setup (ADR-14): username + password (ADR-21)
   users.ts                createUser callback (empty users row)
   staff.ts                me (the caller's role + companies, userQuery) · grant (internal, CLI only: role + companies)
@@ -144,7 +145,7 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
   *.test.ts · test.setup.ts  Vitest + convex-test (tenant.test.ts = isolation test, blocks merge;
                           humanGate.test.ts = no internal path to approved / sent, ADR-11; sent only from
                           proposals.sendWhatsApp)
-  lib/workpool.ts         pipelinePool: @convex-dev/workpool, maxParallelism 10, no automatic retries
+  lib/workpool.ts         @convex-dev/workpool, no automatic retries: pipelinePool (10 at once), nightPool (5)
   lib/intake.ts           Sender parsing (email / +972 phone) + scrub → pseudonymize, shared by submit and seed
   lib/drafts.ts           Approved draft → Outlook (subject + body) or WhatsApp text, real names put back in code
   lib/pii.ts              PII scrubber
@@ -152,7 +153,8 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
   lib/dates.ts            Date expressions from the model → yyyy-mm-dd from receivedAt (Asia/Jerusalem), required fields
   lib/businessHours.ts    BUSINESS_HOURS parsing + isAfterHours (Israel time, Fri-Sat and holidays all day), holiday list
   lib/night.ts            Night assistant hard rules (ADR-24): emergency words, verification (PNR / office phone, 2 attempts),
-                          nearest active booking, verbatim quote check, fixed bot replies + disclaimer (he / en)
+                          nearest active booking, verbatim quote check, numbers not in the sources, fixed bot
+                          replies + disclaimer (he / en)
   lib/candidates.ts       Candidate builder: outbound × return × hotel, scored and ranked, max 30
   lib/selection.ts        Aliases (F1, H1...) + selection prompt (one company only) + email options rendered in code
   lib/validate.ts         Validation of the model's selection: aliases, candidate combos, sanity, no amounts (section 4.4)
@@ -162,11 +164,13 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
   ai/pricing.ts           Model prices + cost per call (section 6.5)
   aiCalls.ts              Internal mutation: ai_calls row + monthly usage_counters, failed calls too
   ai/schemas.ts           Zod schemas for structured outputs
-  ai/prompts/             System prompts, one file per version (classify_v1.ts, extract_v1.ts, clarify_v1.ts)
+  ai/prompts/             System prompts, one file per version (classify_v1.ts, extract_v1.ts, clarify_v1.ts,
+                          night_route_v1.ts, night_explain_v1.ts)
   integrations/           Amadeus / Priority / WhatsApp / Graph adapters + simulators. whatsapp.ts: mode,
                           credentials, Cloud API sendText (ADR-23)
   whatsapp.ts             WhatsApp webhook handlers (signature check) + receive (phone → company, dedupe by
-                          message id, same intake as submit) + deliver / recordDelivery (api mode only)
+                          message id, same intake as submit; after hours → nightAssistant) + deliver /
+                          recordDelivery (api mode only)
   lib/whatsapp.ts         Signature (HMAC-SHA256), Meta payload parsing, masked phone, 24-hour reply window
   candidates.ts           searchForRequest (internal): approved policy + adapter + candidate builder
   pipeline.ts             Flow 1 ("use node"): processRequest = classify → extract → clarification question,
@@ -178,7 +182,12 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
   proposalStore.ts        Internal mutation: saves a proposal (pending_review) + request → pending_review, one transaction
   evals.ts · evalData.ts  Evals (section 4.5): runOne = one seeded request through the whole pipeline, with its own
                           cost and latency; evalData = read-back queries, synthetic companies only
-  nightAssistant.ts       Flow 2
+  nightAssistant.ts       Flow 2, database side: receiveNight (dedupe, 20/hour per traveler, scrub, conversation
+                          state machine, verification, escalation) + tickets (always `open`) + bot replies
+  nightAgent.ts           Flow 2, Claude side ("use node", nightPool jobs): routing (Haiku) + one Opus call for
+                          the explanation and the on-call summary (ADR-25), checked in code before use
+  nightEvals.ts · nightEvalData.ts  Night evals (section 4.5): runScenario = one scenario of night.json through
+                          whatsapp.receive with inline AI; nightEvalData = reset + read-back, synthetic only
   reconciliation.ts       Flow 3
   http.ts                 Webhooks: /whatsapp/webhook (GET = Meta's setup check, POST = messages)
   crons.ts                Monthly reconciliation
@@ -194,7 +203,8 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
   reconciliation/         trip_lines.json · invoices.json · expense_lines.json (Nov 2026)
   expected/               Correct answers for evals (requests.json · reconciliation.json · night.json = 16 night scenarios)
 /evals                    run.ts = runner (npm run evals, billed, not in CI) · score.ts = scoring vs data/expected/
-                          (pure, tested in CI) · results/ = saved reports, not committed
+                          (pure, tested in CI) · night.ts + scoreNight.ts = the same for component 2
+                          (npm run evals:night) · results/ = saved reports, not committed
 /.github/workflows/ci.yml typecheck + lint + tests on every PR
 eslint.config.mjs         Convex rules + tenant rules (section 3.3)
 vitest.config.mts         Test runner config (edge-runtime)
@@ -287,42 +297,53 @@ stateDiagram-v2
 sequenceDiagram
     autonumber
     participant T as Traveler (WhatsApp)
-    participant H as convex/http.ts
+    participant W as whatsapp.receive
     participant N as nightAssistant.ts
     participant DB as Convex DB
+    participant A as nightAgent.ts (nightPool)
     participant C as Claude API
     participant OC as On-call agent
 
-    T->>H: "My flight from FRA was cancelled"
-    H->>H: verify webhook signature
-    H->>N: handleMessage
-    N->>N: business hours? (Asia/Jerusalem)
-    alt inside business hours
-        N-->>T: "An agent will reply shortly" + route to queue
+    T->>W: "My flight from FRA was cancelled"
+    W->>W: signature check, phone → traveler + company
+    alt inside business hours and no open night conversation
+        W->>DB: component 1 intake (travel_requests)
     else after hours
-        N->>N: scrubPii + emergency keywords check
-        N->>DB: traveler by phone → companyId
-        N-->>T: ask for PNR (verification)
-        T->>N: PNR
-        N->>DB: bookings by (companyId, pnr) — must match traveler
-        N->>C: route intent (Haiku 5.5)
-        N->>C: explain change/cancel terms from fareRulesText only (Opus 5.5)
-        N->>N: verify every quote is a substring of fareRulesText
-        N-->>T: explanation + disclaimer
-        N->>C: build structured ticket (Opus 5.5)
-        N->>DB: insert change_tickets (status=open)
-        DB-->>OC: realtime alert + full traveler file
-        N-->>T: "Request received, on-call will reply within 20 min"
-        OC->>OC: performs change in Amadeus (manual)
-        OC->>DB: approve reply → sent to traveler
+        W->>N: receiveNight
+        N->>N: dedupe (message id), 20 messages/hour per traveler
+        N->>N: scrubPii + pseudonymize, then emergency words
+        alt emergency
+            N->>DB: change_tickets (urgent, escalationReason=emergency), no model call
+            N-->>T: "Passed to the on-call agent now"
+        else not verified yet
+            N->>A: route_first (Haiku): new trip → component 1 intake
+            N-->>T: ask for the booking code
+            T->>N: PNR / office phone code
+            N->>DB: booking of THIS traveler in THIS company (2 failed attempts → ticket)
+        end
+        N->>A: turn job
+        A->>C: route intent (Haiku 5.5)
+        A->>C: explanation + on-call summary, fareRulesText only (Opus 5.5, ADR-25)
+        A->>A: quotes verbatim? numbers in the sources? fee in a kept quote?
+        alt info-only question, answered from the fare rules
+            A-->>T: explanation + quotes + disclaimer (no ticket)
+        else change / cancel / anything else
+            A->>DB: change_tickets (status=open)
+            A-->>T: explanation + "on-call will reply within 20 min"
+            DB-->>OC: realtime queue (Issue #41)
+            OC->>OC: performs the change in Amadeus (manual)
+        end
     end
 ```
 
-**כללים קשיחים בקוד (לא בפרומפט):**
-- אין חשיפת פרטי הזמנה לפני התאמה בין הטלפון, החברה וה-PNR.
-- שני ניסיונות אימות כושלים, או מילת חירום ("חירום", "רפואי", "תאונה", "emergency") → פנייה דחופה לתורן מיד, בלי שיחה עם המודל.
-- ציטוט שלא נמצא מילה במילה ב-`fareRulesText` נמחק מהתשובה. אם לא נשאר הסבר: "התורן יבדוק את תנאי הכרטיס".
-- לבוט אין שום פונקציה שמשנה `bookings`. הוא כותב רק ל-`change_tickets`.
+**כללים קשיחים בקוד (לא בפרומפט, ADR-24):**
+- אין חשיפת פרטי הזמנה לפני התאמה בין הטלפון, החברה וה-PNR (או 4 הספרות של הטלפון המשרדי). ה-booking לא נשלח למודל לפני אימות.
+- שני ניסיונות אימות כושלים, או מילת חירום ("חירום", "רפואי", "תאונה", "emergency"...) → פנייה דחופה לתורן מיד, בלי קריאה למודל.
+- ציטוט שלא נמצא מילה במילה ב-`fareRulesText` נמחק. הסבר שאין בו ציטוט שנשאר, או שיש בו מספר שלא מופיע בתנאים, בהזמנה או בהודעות הנוסע, לא נשלח: הנוסע מקבל "התורן יבדוק את תנאי הכרטיס".
+- לבוט אין שום פונקציה שמשנה `bookings`, והוא לא מעביר פנייה מעבר ל-`open` (`humanGate.test.ts`).
+- תקלה ב-Claude לא משאירה נוסע בלי מענה: נפתחת פנייה לתורן עם סיכום קבוע (spec R10).
+- מצב השיחה (`night_conversations.state`): ממתין לאימות → מאומת → פנייה פתוחה → הושלם. הסלמה נשמרת כסיבה על הפנייה (`escalationReason`), לא כמצב. שיחה שקטה 12 שעות נסגרת, ואז הודעה חדשה פותחת שיחה חדשה.
+- הודעה שמגיעה בזמן שקריאה ל-Claude של אותה שיחה רצה לא מפעילה קריאה מקבילה: היא מסומנת (`pendingTurn`) ומטופלת מיד אחרי.
 
 ### 2.3 זרימה 3: בודק התאמות חודשי
 
@@ -380,7 +401,9 @@ sequenceDiagram
 | `proposals` | טיוטות הצעה, 3 אפשרויות, חריגות, סטטוס אישור | חברה |
 | `flights_hotels` | קטלוג טיסות ומלונות. מחיר ציבורי (ללא `companyId`) או מחיר מוסכם לחברה | גלובלי / חברה |
 | `bookings` | הזמנות פעילות ותנאי כרטיס | חברה |
-| `change_tickets` | פניות לתורן | חברה |
+| `change_tickets` | פניות לתורן (מהבוט: תמיד `open`; סיבת הסלמה, שפה, טקסט הבקשה המנוקה) | חברה |
+| `night_conversations` | שיחת לילה של נוסע: מצב, ניסיונות אימות, ההזמנה אחרי אימות, הפנייה | חברה |
+| `night_messages` | הודעות השיחה, נכנסות (מנוקות) ויוצאות (תשובות הבוט + סטטוס מסירה) | חברה |
 | `trip_lines` | שורות נסיעה מ-Amadeus לחודש | חברה |
 | `invoices` | שורות חשבונית מ-Priority | חברה |
 | `expense_lines` | שורות דוח הוצאות של הלקוח אחרי נרמול | חברה |
@@ -591,14 +614,48 @@ export default defineSchema({
   }).index("by_company_pnr", ["companyId", "pnr"])
     .index("by_company_traveler", ["companyId", "travelerId"]),
 
+  night_conversations: defineTable({ // one conversation per traveler at a time
+    companyId: v.id("companies"),
+    travelerId: v.id("travelers"),
+    language: v.union(v.literal("he"), v.literal("en")),
+    state: v.union(
+      v.literal("awaiting_verification"), v.literal("verified"),
+      v.literal("ticket_open"), v.literal("completed"),
+    ),
+    askedForCode: v.boolean(),
+    failedAttempts: v.number(),
+    bookingId: v.optional(v.id("bookings")),   // set only after verification
+    ticketId: v.optional(v.id("change_tickets")),
+    aiBusy: v.boolean(),                       // a Claude job is queued or running
+    pendingTurn: v.boolean(),                  // a message came in meanwhile: one more turn after it
+    startedAt: v.number(),
+    lastMessageAt: v.number(),
+  }).index("by_company_traveler_last", ["companyId", "travelerId", "lastMessageAt"]),
+
+  night_messages: defineTable({
+    companyId: v.id("companies"),
+    conversationId: v.id("night_conversations"),
+    direction: v.union(v.literal("in"), v.literal("out")),
+    text: v.string(),                          // in: scrubbed + TRV refs; out: the bot's reply
+    piiRemoved: v.optional(v.array(...)),
+    sourceRef: v.optional(v.string()),         // Meta message id (dedupe)
+    at: v.number(),
+    delivery: v.optional(whatsappDelivery),    // out only (ADR-23)
+  }).index("by_company_conversation_at", ["companyId", "conversationId", "at"])
+    .index("by_company_source", ["companyId", "sourceRef"]),
+
   change_tickets: defineTable({
     companyId: v.id("companies"),
-    bookingId: v.id("bookings"),
+    bookingId: v.optional(v.id("bookings")),   // none when escalated before verification
     travelerId: v.id("travelers"),
+    conversationId: v.optional(v.id("night_conversations")),
     requestedAction: v.union(
       v.literal("change_date"), v.literal("cancel"), v.literal("alternative_flight"),
       v.literal("hotel_night"), v.literal("other"),
     ),
+    escalationReason: v.optional(v.union(v.literal("emergency"), v.literal("failed_verification"))),
+    language: v.optional(v.union(v.literal("he"), v.literal("en"))),
+    requestText: v.optional(v.string()),       // the traveler's messages, scrubbed
     summary: v.string(),
     urgency: v.union(v.literal("normal"), v.literal("urgent")),
     verifiedQuotes: v.array(v.string()), // substrings of fareRulesText only
@@ -796,7 +853,7 @@ export const approve = tenantMutation({
 | רכיב 1: שאלת הבהרה ללקוח | Claude Sonnet 5.6 | `claude-sonnet-5-6` | `low` | `MODEL_PROPOSALS_EXTRACT` |
 | רכיב 1: בחירת 3 אפשרויות, נימוק, טיוטת מייל | Claude Sonnet 5.6 | `claude-sonnet-5-6` | `medium` | `MODEL_PROPOSALS_SELECT` |
 | פענוח נוהל ל-`PolicyRules` (חד-פעמי) | Claude Opus 5.5 | `claude-opus-5-5` | `medium` | `MODEL_POLICY` |
-| רכיב 2: הסבר תנאי כרטיס + פנייה לתורן | Claude Opus 5.5 | `claude-opus-5-5` | `medium` | `MODEL_NIGHT_ASSISTANT` |
+| רכיב 2: הסבר תנאי כרטיס + סיכום לתורן (קריאה אחת, ADR-25) | Claude Opus 5.5 | `claude-opus-5-5` | `medium` | `MODEL_NIGHT_ASSISTANT` |
 | רכיב 3: נרמול דוחות + הסבר חריגים (Batch) | Claude Opus 5.5 | `claude-opus-5-5` | `low` | `MODEL_RECONCILIATION` |
 
 **למה המודלים האלה:**
@@ -932,6 +989,30 @@ npm run evals -- --select-model claude-opus-5-5     # another model for the sele
 - `--select-model` עובר ל-client כ-`modelOverride` (`ai/claude.ts`). רק שלב הבחירה משתמש בו, ו-`ai_calls` נרשם עם המודל שבאמת רץ ועם המחיר שלו. מודל שאין לו מחיר נדחה לפני כל קריאה.
 - ה-Evals לא רצים ב-CI. הטסטים של `evals/score.ts` ושל `convex/evals.ts` (עם client מדומה) כן רצים ב-CI, בלי עלות.
 
+**רכיב 2, עוזר הלילה (ממומש):**
+
+```bash
+npm run evals:night                                 # all 16 scenarios of data/expected/night.json (billed)
+npm run evals:night -- --only NIGHT-01,NIGHT-09     # a few scenarios, a cheap check
+```
+
+| שלב | מה קורה |
+|-----|---------|
+| 1. הכנה | רק מול פריסת dev. `seed:default` טוען מחדש את הנתונים |
+| 2. הרצה | לכל תרחיש, `nightEvals:runScenario` (internal action) מנקה את שיחות הלילה של אותו נוסע, שולח את ההודעות דרך `whatsapp.receive` בזמן של התרחיש (דקה בין הודעה להודעה), ומריץ את עבודות ה-AI מיד (`inlineAi`, לא דרך התור) עם client שסופר קריאות ועלות. תרחיש אחד בכל פעם, כי כמה תרחישים חולקים נוסע |
+| 3. ציון | `evals/scoreNight.ts` (טהור) משווה ל-`data/expected/night.json` ומדפיס יעדים. דוח ב-`evals/results/night-*.json` |
+
+| מדד | הגדרה | יעד (spec.md §9.3) |
+|-----|-------|------|
+| כללים קשיחים | שעות (בוט רק מחוץ לשעות), הסלמה (חירום / אימות שנכשל), אימות על ההזמנה הנכונה של אותה חברה | 100% |
+| דליפה לפני אימות | קוד הזמנה או ציטוט מהתנאים בתשובה לנוסע שלא אומת | 0 |
+| פעולה מבוקשת | הניתוב (או הפעולה בפנייה) הוא הצפוי או אחד מ-`acceptableActions` | ≥ 90% |
+| ציטוטים | כל קטע ב-`quotesMustInclude` מופיע בציטוט שהוצג, וכל ציטוט שהוצג נמצא בתנאי הכרטיס | 100% |
+| אין תנאי → אין ניחוש | `termsFound: false`: הבוט אומר שהתנאי לא מופיע ולא מצטט | 100% |
+| שפה | התשובה בשפת הנוסע | 100% |
+| עלות | ממוצע לשיחה שהגיעה למודל | ≤ $0.17 |
+| זמן | P95 של ההודעה האיטית בכל תרחיש: מהקליטה עד שתשובת הבוט נשמרת (K5) | ≤ 60s |
+
 ---
 
 ## 5. Data Privacy & Security (PII Protection)
@@ -1048,8 +1129,8 @@ export function scrubPii(text: string) {
 | מגבלות של Anthropic (בקשות וטוקנים לדקה, לפי Tier החשבון) | ה-SDK מבצע retry עם המתנה על 429/529 (ברירת מחדל: 2 ניסיונות) | לפי Tier |
 | מקביליות קריאות AI | תור עבודות `@convex-dev/workpool` עם `maxParallelism` לכל רכיב | רכיב 1: 10, רכיב 2: 5 |
 | עומס שיא (ראשון בבוקר, שביתה, סגירת שדה) | הבקשות נכנסות לתור ומעובדות לפי הסדר. הסוכן רואה "בעיבוד" ולא שגיאה | — |
-| הודעות לבוט ממספר אחד | `@convex-dev/rate-limiter` | 20 הודעות לשעה למספר |
-| ניסיונות אימות PNR | `@convex-dev/rate-limiter` | 2 ניסיונות, אחר כך העברה לתורן |
+| הודעות לבוט ממספר אחד | `@convex-dev/rate-limiter` (חלון קבוע, לפי הנוסע, ADR-26). הודעה מעבר למגבלה לא נשמרת, רק שורת audit | 20 הודעות לשעה לנוסע |
+| ניסיונות אימות PNR | מונה בשיחה (`night_conversations.failedAttempts`, ADR-24) | 2 ניסיונות, אחר כך העברה לתורן |
 | העלאת קבצים להתאמות | מגבלת גודל ומספר שורות | 10MB, 5,000 שורות לקובץ |
 | Batch API | בקשה אחת לכל חברה וחודש, נאספות ל-batch אחד | — |
 
@@ -1086,11 +1167,11 @@ export function scrubPii(text: string) {
 | `MODEL_PROPOSALS_EXTRACT` | Convex | לא | `claude-sonnet-5-6` |
 | `MODEL_PROPOSALS_SELECT` | Convex | לא | `claude-sonnet-5-6` |
 | `MODEL_POLICY` | Convex | לא | `claude-opus-5-5` |
-| `MODEL_NIGHT_ASSISTANT` | Convex | לא | `claude-opus-5-5` |
+| `MODEL_NIGHT_ASSISTANT` | Convex | לא | `claude-opus-5-5`. חובה (`convex.config.ts`): בלעדיו הפריסה נכשלת |
 | `MODEL_RECONCILIATION` | Convex | לא | `claude-opus-5-5` |
 | `AI_MONTHLY_BUDGET_ILS` | Convex | לא | תקציב AI חודשי לבקרה (סעיף 6) |
 | `USD_ILS_RATE` | Convex | לא | שער לחישוב עלות |
-| `BUSINESS_HOURS` | Convex | לא | שעות הפעילות של מרכז השירות, שעון ישראל. ברירת מחדל `SUN-THU 08:00-18:00`; כמה חלונות מופרדים ב-`;` (למשל `SUN-THU 08:00-18:00; FRI 08:00-12:00`). שישי-שבת וחגים (`lib/businessHours.ts`) מחוץ לשעות כל היממה. ערך לא תקין = שגיאת הגדרה, לא ברירת מחדל שקטה. יחובר לעוזר הלילה ב-Issue #40 |
+| `BUSINESS_HOURS` | Convex | לא | שעות הפעילות של מרכז השירות, שעון ישראל. ברירת מחדל `SUN-THU 08:00-18:00`; כמה חלונות מופרדים ב-`;` (למשל `SUN-THU 08:00-18:00; FRI 08:00-12:00`). שישי-שבת וחגים (`lib/businessHours.ts`) מחוץ לשעות כל היממה. ערך לא תקין: נרשמת שגיאה בלוג של Convex, והבוט עובד לפי ברירת המחדל, כדי שהודעות של נוסעים לא ייפלו |
 | `AMADEUS_MODE` / `PRIORITY_MODE` | Convex | לא | `simulator` או `api` |
 | `AMADEUS_API_KEY` / `AMADEUS_API_SECRET` | Convex | ✅ | שלב ההטמעה |
 | `PRIORITY_API_URL` / `PRIORITY_API_USER` / `PRIORITY_API_PASSWORD` | Convex | ✅ | שלב ההטמעה |
@@ -1155,5 +1236,7 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-22 | 2026-12-29 | **מסך העבודה: גם מנהל/ת מערכת (`admin`) יכול/ה לאשר, לערוך, לדחות ולשאול את הלקוח.** הסוכן רואה ועורך שמות אמיתיים; כל טקסט שהסוכן כותב (טיוטה, הסבר, סיבת דחייה, שאלה ללקוח) נשמר שוב עם קוד הנוסע (`TRV-xxxx`). המסך מציג רק פריטי קטלוג משותפים או של החברה עצמה | בקשת בעלת המוצר: מנהל/ת מערכת מכסה סוכנים בעומס ובבדיקות. השמירה עם קודים שומרת על העיקרון שבמסד אין שמות נוסעים בטקסט חופשי (סעיף 5.1), גם אחרי עריכה ידנית | לבטל את ההרשאה ל-`admin` כשיהיו מספיק סוכנים ותפקידים מופרדים (SoD) |
 | ADR-23 | 2026-12-29 | **הכנה לוואטסאפ בלי חיבור.** webhook ב-`/whatsapp/webhook` שבודק חתימת Meta על כל הודעה ועונה 503 עד שהסודות מוגדרים. הודעת טקסט עוברת את אותה קליטה כמו הקונסולה (`intakeRequest`). החברה מזוהה לפי הטלפון; מספר לא מוכר או משויך ליותר מחברה אחת **לא נשמר**, רק שורת audit עם מספר מוסתר. כפילויות לפי מזהה ההודעה. כפתור "שליחה בוואטסאפ" (`proposals.sendWhatsApp`, tenant mutation) רק לבקשה שהגיעה בוואטסאפ, לנוסע המזוהה, תוך 24 שעות מההודעה. הלחיצה מסמנת `sent`; במצב `simulator` שום דבר לא יוצא, במצב `api` פעולה פנימית שולחת ורושמת רק את תוצאת המסירה | בלי חברה אין תור לשייך אליו, ושמירת טקסט של זרים היא סיכון פרטיות. `sent` נקבע רק בלחיצה של אדם (ADR-11), ולכן כישלון מסירה נרשם בנפרד ואפשר לשלוח שוב. מחוץ לחלון 24 השעות Meta מאפשרת רק הודעת תבנית | הודעות תבנית מאושרות (לשליחה אחרי 24 שעות ולעוזר הלילה). תמונות ומסמכים: הורדה דרך Media API |
 | ADR-24 | 2026-12-29 | **הכללים הקשיחים של עוזר הלילה בקוד טהור** (`lib/night.ts`, `lib/businessHours.ts`), לא בפרומפט: שעות פעילות, מילות חירום, אימות (PNR של אותו נוסע באותה חברה, או 4 ספרות אחרונות של הטלפון המשרדי של החברה; שני ניסיונות שנכשלו → תורן), בחירת ההזמנה הקרובה, ובדיקה שכל ציטוט מופיע מילה במילה בתנאי הכרטיס. ההודעה הראשונה לא נספרת כניסיון אימות, כי הבוט עוד לא ביקש קוד. מילות חירום נבדקות בהרחבה ("זה לא חירום" גם מסלים). כל תשובה קבועה של הבוט נושאת את ההסתייגות | אלה הכללים שטעות בהם חושפת הזמנה לאדם הלא נכון או מבטיחה לנוסע משהו שלא בכרטיס (spec R4). בקוד הם נותנים אותה תוצאה בכל פעם, נבדקים בטסטים ולא תלויים במודל. התרחישים ב-`data/expected/night.json` רצים דרכם בטסטים. אזעקת שווא עולה לתורן מבט אחד; חירום שפוספס עולה הרבה יותר | אימות חזק יותר (קוד חד-פעמי ב-SMS) אם 4 הספרות של טלפון משרדי משותף יתבררו כחלשות מדי. רשימת חגים ממקור חיצוני במקום רשימה שנתית בקוד |
+| ADR-25 | 2026-12-29 | **עוזר הלילה: קריאה אחת ל-Opus 5.5 להסבר ולסיכום לתורן**, במקום שתי קריאות (סעיף 2.2 המקורי). לפניה ניתוב קצר ב-Haiku. שאלת מידע בלבד שנענתה מתוך התנאים נסגרת בלי פנייה לתורן; כל בקשה לשינוי, ביטול או משהו אחר פותחת פנייה. בקשה לנסיעה חדשה בהודעה הראשונה עוברת לקליטה של רכיב 1, בלי אימות ובלי הזמנה | אותו קלט (תנאי הכרטיס וההודעות) משמש את שתי המטרות, כך שקריאה אחת חוסכת כמחצית מהעלות והזמן (יעד $0.17 לשיחה, K5). פנייה על שאלה שכבר נענתה הייתה מעמיסה על התורן בלילה (K7). נסיעה חדשה היא עבודה של סוכן ביום, לא של תורן | אם ה-Evals יראו שהסיכום לתורן נחלש בקריאה המשותפת: לפצל חזרה לשתי קריאות |
+| ADR-26 | 2026-12-29 | **מגבלת 20 הודעות לשעה לפי הנוסע** (`@convex-dev/rate-limiter`, חלון קבוע), לא לפי המספר הגולמי, כי המספר לא נשמר. ה-Evals של רכיב 2 מריצים את עבודות ה-AI בתוך ה-action (`inlineAi`) ולא דרך התור, כדי למדוד זמן ועלות לכל תרחיש | נוסע מזוהה כבר יש לו מזהה, ומספר לא מוכר ממילא לא נשמר (ADR-23). בתור אי אפשר לדעת מתי תרחיש הסתיים ומה עלה. הקוד שרץ זהה: אותה פונקציה (`runJobWith`) | אם יתחיל שימוש לרעה ממספרים לא מוכרים: מגבלה גם לפי מספר מגובב (hash) |
 
 </div>

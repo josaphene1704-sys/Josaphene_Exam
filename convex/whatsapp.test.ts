@@ -65,8 +65,13 @@ async function auditOf(action: string) {
   );
 }
 
+// A Tuesday morning, inside business hours: these messages go to component 1, not to the
+// night assistant (nightAssistant.test.ts covers after hours).
+const BUSINESS_HOURS_NOW = new Date("2027-01-05T10:00:00+02:00");
+
 beforeEach(async () => {
   vi.useFakeTimers();
+  vi.setSystemTime(BUSINESS_HOURS_NOW);
   t = newTest();
   await t.mutation(internal.seed.default, {});
   const rows = await t.run((ctx) => ctx.db.query("companies").withIndex("by_code").collect());

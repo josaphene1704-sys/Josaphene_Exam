@@ -4,6 +4,7 @@ import auth from "@convex-dev/auth/convex.config.js";
 import authPassword from "@convex-dev/auth/components/password/convex.config.js";
 import authUsername from "@convex-dev/auth/components/username/convex.config.js";
 import workpool from "@convex-dev/workpool/convex.config.js";
+import rateLimiter from "@convex-dev/rate-limiter/convex.config.js";
 
 // Typed environment variables (architecture.md §7), validated at deploy time.
 // Secrets are set with `npx convex env set`, never in the repo.
@@ -17,6 +18,9 @@ const app = defineApp({
     MODEL_CLASSIFIER: v.string(),
     MODEL_PROPOSALS_EXTRACT: v.string(),
     MODEL_PROPOSALS_SELECT: v.string(),
+    MODEL_NIGHT_ASSISTANT: v.string(), // component 2: terms explanation + on-call summary (Opus 5.5)
+    // Night assistant hours (convex/lib/businessHours.ts). Unset = "SUN-THU 08:00-18:00", Israel time.
+    BUSINESS_HOURS: v.optional(v.string()),
     // WhatsApp Business Cloud API (ADR-23). All optional: until they are set the webhook answers
     // 503 and "send" is simulated. Secrets: set only with `npx convex env set`.
     WHATSAPP_MODE: v.optional(v.union(v.literal("simulator"), v.literal("api"))), // sending; unset = simulator
@@ -37,5 +41,10 @@ app.use(authUsername);
 // Background queue for the proposal pipeline (requests.submit → pipeline.processRequest),
 // at most 10 requests processed at once (architecture.md §6.3).
 app.use(workpool, { name: "proposalsWorkpool" });
+
+// Night assistant (component 2): its Claude jobs, at most 5 at once (architecture.md §6.3),
+// and the per-number message limit (20 an hour).
+app.use(workpool, { name: "nightWorkpool" });
+app.use(rateLimiter);
 
 export default app;
