@@ -109,6 +109,17 @@ describe("source scan: the night assistant (component 2)", () => {
     }
   });
 
+  test("the console's night chat (nightConsole.ts) is tenant functions only and never writes a ticket", () => {
+    const source = sources["./nightConsole.ts"];
+    expect(source).toBeDefined();
+    expect(source).not.toMatch(/internal(Mutation|Action|Query)\b/);
+    expect(source).not.toMatch(/"use node"/);
+    for (const m of source.matchAll(/export const (\w+) = (\w+)\(/g)) {
+      expect([m[1], m[2]]).toEqual([m[1], expect.stringMatching(/^tenant(Mutation|Query)$/)]);
+    }
+    expect(allWrites().filter((w) => w.file === "./nightConsole.ts" && w.table === "change_tickets")).toEqual([]);
+  });
+
   test("the Claude side (nightAgent.ts) writes nothing itself: only through the checked mutations", () => {
     expect(sources["./nightAgent.ts"]).toBeDefined();
     expect(sources["./nightAgent.ts"]).not.toMatch(/ctx\.db\./);

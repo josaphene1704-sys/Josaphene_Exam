@@ -1,17 +1,22 @@
 "use client";
 
-// Test console (issue #23): enter a request as if it came by email or WhatsApp, from the
-// synthetic samples in data/requests.json or as free text. It goes through the same path as
-// a real message (requests.submit: PII removal, names → TRV refs, then the pipeline).
-// Each submit runs the pipeline, which calls Claude and costs a few cents.
+// Test console, two tabs:
+// - request (issue #23): enter a request as if it came by email or WhatsApp, from the synthetic
+//   samples in data/requests.json or as free text. It goes through the same path as a real
+//   message (requests.submit: PII removal, names → TRV refs, then the pipeline).
+//   Each submit runs the pipeline, which calls Claude and costs a few cents.
+// - night chat (issue #42, NightChat.tsx): write as a traveler on WhatsApp at a simulated time.
+// The tab is in the URL (?tab=night), so a link opens it directly.
 import { useMutation } from "convex/react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import samples from "@/data/requests.json";
 import { CHANNEL_LABELS, errorMessage } from "@/src/lib/labels";
 import { textDir } from "@/src/lib/textDir";
+import { NightChat } from "./NightChat";
 import { Button, ErrorText, Panel, type Company } from "./WorkScreen";
 
 type Role = Doc<"staff">["role"];
@@ -21,6 +26,43 @@ type Sample = { id: string; companyCode: string; channel: string; from?: string;
 const SUBMIT_ROLES: readonly Role[] = ["agent", "on_call", "manager", "admin"];
 
 export function TestConsole({ company, role }: { company: Company; role: Role }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const tab = params.get("tab") === "night" ? "night" : "request";
+
+  if (!SUBMIT_ROLES.includes(role)) {
+    return (
+      <main className="flex flex-1 items-center justify-center p-6">
+        <Panel>התפקיד שלך לא מאפשר להזין בקשות.</Panel>
+      </main>
+    );
+  }
+
+  const tabs = [
+    { id: "request", label: "בקשה (רכיב 1)" },
+    { id: "night", label: "צ׳אט לילה (רכיב 2)" },
+  ] as const;
+  return (
+    <main className={`mx-auto flex w-full ${tab === "night" ? "max-w-6xl" : "max-w-3xl"} flex-1 flex-col gap-4 p-4 sm:p-6`}>
+      <nav className="flex gap-1 border-b border-slate-200 text-sm">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => router.push(`${pathname}?company=${company.code}${t.id === "night" ? "&tab=night" : ""}`)}
+            className={`-mb-px border-b-2 px-3 py-2 ${tab === t.id ? "border-sky-700 font-medium text-sky-800" : "border-transparent text-slate-600 hover:text-slate-900"}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
+      {tab === "night" ? <NightChat company={company} /> : <RequestForm company={company} />}
+    </main>
+  );
+}
+
+function RequestForm({ company }: { company: Company }) {
   const submit = useMutation(api.requests.submit);
   const mine = (samples as Sample[]).filter((s) => s.companyCode === company.code);
   const [sampleId, setSampleId] = useState("");
@@ -42,20 +84,12 @@ export function TestConsole({ company, role }: { company: Company; role: Role })
     setPnr(s.pnr ?? "");
   };
 
-  if (!SUBMIT_ROLES.includes(role)) {
-    return (
-      <main className="flex flex-1 items-center justify-center p-6">
-        <Panel>התפקיד שלך לא מאפשר להזין בקשות.</Panel>
-      </main>
-    );
-  }
-
   // A sample keeps its id (console-REQ-01) so its result can be found later; edited text is free text
   const sample = mine.find((s) => s.id === sampleId);
   const sourceRef = sample && sample.text === text ? `console-${sample.id}` : undefined;
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-6">
+    <>
       <Panel title={`קונסולת בדיקה · ${company.name}`}>
         <p className="text-sm text-slate-600">
           הזנת בקשה כאילו הגיעה במייל או ב-WhatsApp. הבקשה עוברת את אותו מסלול כמו הודעה אמיתית: הסרת מידע רגיש, החלפת שמות
@@ -144,6 +178,6 @@ export function TestConsole({ company, role }: { company: Company; role: Role })
           ) : null}
         </div>
       </Panel>
-    </main>
+    </>
   );
 }

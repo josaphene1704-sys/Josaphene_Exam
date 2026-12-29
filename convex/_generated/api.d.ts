@@ -43,6 +43,7 @@ import type * as lib_whatsapp from "../lib/whatsapp.js";
 import type * as lib_workpool from "../lib/workpool.js";
 import type * as nightAgent from "../nightAgent.js";
 import type * as nightAssistant from "../nightAssistant.js";
+import type * as nightConsole from "../nightConsole.js";
 import type * as nightEvalData from "../nightEvalData.js";
 import type * as nightEvals from "../nightEvals.js";
 import type * as pipeline from "../pipeline.js";
@@ -98,6 +99,7 @@ declare const fullApi: ApiFromModules<{
   "lib/workpool": typeof lib_workpool;
   nightAgent: typeof nightAgent;
   nightAssistant: typeof nightAssistant;
+  nightConsole: typeof nightConsole;
   nightEvalData: typeof nightEvalData;
   nightEvals: typeof nightEvals;
   pipeline: typeof pipeline;

@@ -169,16 +169,21 @@ export type TicketDetail = {
   };
 };
 
+/**
+ * The conversation in the order it happened (when stored). Not by `at`: a message's `at` is the
+ * traveler's time, and in the test console that time is simulated (nightConsole.ts, ADR-28).
+ */
 async function conversationMessages(ctx: QueryCtx, ticket: Ticket) {
   if (!ticket.conversationId) return [];
   const conversation = ownedBy(await ctx.db.get("night_conversations", ticket.conversationId), ticket.companyId);
   if (!conversation) return [];
-  return await ctx.db
+  const messages = await ctx.db
     .query("night_messages")
     .withIndex("by_company_conversation_at", (q) =>
       q.eq("companyId", ticket.companyId).eq("conversationId", conversation._id),
     )
     .take(MAX_MESSAGES);
+  return messages.sort((a, b) => a._creationTime - b._creationTime);
 }
 
 /** The full traveler file of one ticket, with real names. null for another company's ticket. */
