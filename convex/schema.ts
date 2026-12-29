@@ -280,7 +280,10 @@ export default defineSchema({
     companyId: v.id("companies"),
     conversationId: v.id("night_conversations"),
     direction: v.union(v.literal("in"), v.literal("out")),
-    text: v.string(), // in: scrubbed + TRV refs (spec.md §6.4); out: the bot's reply as sent
+    text: v.string(), // in: scrubbed + TRV refs (spec.md §6.4); out: the reply, names as TRV refs
+    // out only: who wrote the reply. The on-call agent's replies carry sentBy (convex/changeTickets.ts)
+    author: v.optional(v.union(v.literal("bot"), v.literal("agent"))),
+    sentBy: v.optional(v.id("users")),
     piiRemoved: v.optional(v.array(v.union(v.literal("card"), v.literal("passport"), v.literal("national_id")))),
     sourceRef: v.optional(v.string()), // Meta wamid of an incoming message: one row per message
     at: v.number(),

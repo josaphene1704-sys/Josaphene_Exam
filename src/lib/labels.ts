@@ -84,12 +84,69 @@ export const PII_LABELS: Record<Request["piiRemoved"][number], string> = {
   national_id: "מספר תעודת זהות",
 };
 
+// ---------- the on-call screen (component 2) ----------
+
+type Ticket = Doc<"change_tickets">;
+
+export const TICKET_STATUS_LABELS: Record<Ticket["status"], string> = {
+  open: "פתוחה",
+  in_progress: "בטיפול",
+  resolved: "טופלה",
+};
+
+export const TICKET_STATUS_STYLES: Record<Ticket["status"], string> = {
+  open: "bg-amber-100 text-amber-900",
+  in_progress: "bg-sky-100 text-sky-900",
+  resolved: "bg-slate-100 text-slate-600",
+};
+
+export const ACTION_LABELS: Record<Ticket["requestedAction"], string> = {
+  change_date: "שינוי תאריך",
+  cancel: "ביטול",
+  alternative_flight: "טיסה חלופית",
+  hotel_night: "לילה במלון",
+  other: "אחר",
+};
+
+export const ESCALATION_LABELS: Record<NonNullable<Ticket["escalationReason"]>, string> = {
+  emergency: "מילת חירום",
+  failed_verification: "אימות נכשל פעמיים",
+};
+
+export const BOOKING_STATUS_LABELS: Record<Doc<"bookings">["status"], string> = {
+  active: "פעילה",
+  changed: "שונתה",
+  cancelled: "בוטלה",
+};
+
+export const DELIVERY_LABELS: Record<NonNullable<Doc<"night_messages">["delivery"]>["status"], string> = {
+  simulated: "שליחה מדומה",
+  queued: "בתור לשליחה",
+  accepted: "נשלחה",
+  failed: "השליחה נכשלה",
+};
+
+/** Policy rule keys (convex/schema.ts policyRules) as the on-call agent reads them. */
+export const POLICY_RULE_LABELS: Record<string, string> = {
+  defaultCabin: "מחלקת ברירת מחדל",
+  businessAllowedAboveFlightHours: "מחלקת עסקים לפי משך טיסה",
+  maxFlightPrice: "מחיר מרבי לטיסה",
+  maxFlightPriceBusiness: "מחיר מרבי במחלקת עסקים",
+  flightRouting: "טיסה ישירה או עם עצירה",
+  maxLayoverHours: "עצירת ביניים מרבית",
+  preferredAirlines: "חברות תעופה מועדפות",
+  hotelMaxNightly: "מחיר מרבי ללילה במלון",
+  hotelStars: "דירוג מלון",
+  preferredHotelChains: "רשתות מלונות מועדפות",
+  approvalRequiredAbove: "סכום שמחייב אישור",
+};
+
 /** Hebrew text for the ConvexError codes the server throws. */
 const ERROR_MESSAGES: Record<string, string> = {
   UNAUTHENTICATED: "פג תוקף הכניסה. צריך להיכנס שוב.",
   FORBIDDEN: "אין לך הרשאה לחברה הזו.",
   FORBIDDEN_ROLE: "התפקיד שלך לא מאפשר את הפעולה הזו.",
-  NOT_FOUND: "הבקשה או ההצעה לא נמצאו.",
+  NOT_FOUND: "הבקשה, ההצעה או הפנייה לא נמצאו.",
   NOT_PENDING_REVIEW: "ההצעה כבר טופלה (אושרה, נדחתה או נשלחה שאלה ללקוח).",
   RED_NOT_ACKNOWLEDGED: "יש אפשרות עם חריגה מהנוהל: צריך לסמן שראית את החריגה לפני האישור.",
   TEXT_EMPTY: "הטקסט ריק.",
@@ -103,6 +160,12 @@ const ERROR_MESSAGES: Record<string, string> = {
   NO_RECIPIENT: "אין מספר טלפון של נוסע מזוהה.",
   WINDOW_CLOSED: "עברו 24 שעות מההודעה של הלקוח: אפשר לשלוח רק הודעת תבנית מאושרת.",
   WHATSAPP_NOT_CONFIGURED: "וואטסאפ עוד לא מחובר (חסרים פרטי החשבון ב-Convex).",
+  TICKET_RESOLVED: "הפנייה כבר טופלה.",
+  ALREADY_YOURS: "הפנייה כבר אצלך.",
+  TAKEN_BY_OTHER: "תורן/ית אחר/ת כבר לקח/ה את הפנייה. רק מנהל/ת יכול/ה להעביר אותה.",
+  NOT_YOURS: "קודם צריך ללחוץ \"לקחתי\": רק מי שלקח/ה את הפנייה יכול/ה לענות או לסגור אותה.",
+  NOT_TAKEN: "קודם צריך ללחוץ \"לקחתי\".",
+  NO_CONVERSATION: "לפנייה הזו אין שיחת וואטסאפ לענות אליה.",
 };
 
 /** A user-facing Hebrew message for an error from a Convex call. */

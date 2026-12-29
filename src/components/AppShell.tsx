@@ -1,8 +1,9 @@
 "use client";
 
 // The frame of the agent app: who is signed in, their role, the company they work on, the
-// two pages (work screen, test console) and sign-out. The chosen company is in the URL
-// (?company=NOVA), so a link or a reload keeps it.
+// pages (work screen, test console, on-call) and sign-out. The chosen company is in the URL
+// (?company=NOVA), so a link or a reload keeps it. The on-call screen covers all the agent's
+// companies at once, so it has no company picker.
 import { useAuthActions } from "@convex-dev/auth/react";
 import { usePreloadedQuery, type Preloaded } from "convex/react";
 import Link from "next/link";
@@ -10,10 +11,13 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { api } from "@/convex/_generated/api";
 import { OFFICE_LABELS, ROLE_LABELS } from "@/src/lib/labels";
+import { OnCallScreen } from "./OnCallScreen";
 import { TestConsole } from "./TestConsole";
 import { WorkScreen } from "./WorkScreen";
 
-export type View = "work" | "console";
+export type View = "work" | "console" | "on_call";
+
+const ON_CALL_ROLES = ["on_call", "manager", "admin"];
 
 export function AppShell({ preloadedMe, view }: { preloadedMe: Preloaded<typeof api.staff.me>; view: View }) {
   const me = usePreloadedQuery(preloadedMe);
@@ -32,7 +36,7 @@ export function AppShell({ preloadedMe, view }: { preloadedMe: Preloaded<typeof 
       <header className="flex flex-wrap items-center gap-4 border-b border-slate-200 bg-white px-6 py-3">
         <span className="text-lg font-semibold text-sky-800">מצפן AI</span>
 
-        {company ? (
+        {company && view !== "on_call" ? (
           <label className="flex items-center gap-2 text-sm">
             <span className="text-slate-600">חברה:</span>
             <select
@@ -58,6 +62,11 @@ export function AppShell({ preloadedMe, view }: { preloadedMe: Preloaded<typeof 
             <NavLink href={withCompany("/test-console")} active={view === "console"}>
               קונסולת בדיקה
             </NavLink>
+            {ON_CALL_ROLES.includes(me.staff.role) ? (
+              <NavLink href="/on-call" active={view === "on_call"}>
+                תורנות
+              </NavLink>
+            ) : null}
           </nav>
         ) : null}
 
@@ -95,7 +104,9 @@ export function AppShell({ preloadedMe, view }: { preloadedMe: Preloaded<typeof 
           </Notice>
         </Centered>
       ) : me?.staff && company ? (
-        view === "work" ? (
+        view === "on_call" ? (
+          <OnCallScreen companies={companies} role={me.staff.role} />
+        ) : view === "work" ? (
           // key: a new company starts with a clean screen (no half-written edit carried over)
           <WorkScreen key={company._id} company={company} role={me.staff.role} />
         ) : (

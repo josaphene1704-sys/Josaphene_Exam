@@ -120,16 +120,19 @@ export interface AmadeusAdapter {
 /app                      Next.js App Router, Hebrew RTL (layout.tsx: lang="he" dir="rtl", Tailwind CSS v4)
   page.tsx                Work screen (?company=NOVA&request=…): role + companies preloaded on the server (staff.me)
   test-console/           Enter a request by hand (samples from data/requests.json or free text) → requests.submit
+  on-call/                On-call screen, mobile first (night tickets of all the agent's companies)
   signin/ · signup/       Username + password forms (src/components/AuthForm.tsx)
   auth/signin|refresh|signout/route.ts  Convex Auth route handlers (refresh token in an httpOnly cookie)
-  (next: on-call, recon, policies, metrics)
+  (next: recon, policies, metrics)
 /src
   lib/serverAuth.ts       setupConvexAuthServer: which functions may sign in (allowlist)
   lib/convexAuth.tsx      setupConvexAuthNextjs: proxy helpers, server token, provider
-  lib/labels.ts           Hebrew labels (roles, statuses, channels, compliance, PII kinds) + Hebrew error messages
+  lib/labels.ts           Hebrew labels (roles, statuses, channels, compliance, PII kinds, ticket statuses,
+                          actions, policy rules) + Hebrew error messages
   lib/textDir.ts          Direction of a client's text (English → ltr) inside the Hebrew rtl screen
   components/             AppShell (header, company picker, nav, sign-out), WorkScreen (queue · request + draft ·
-                          the four buttons · copy-ready text), TestConsole, AuthForm
+                          the four buttons · copy-ready text), TestConsole, AuthForm, OnCallScreen (tickets list ·
+                          traveler file · take / reply / resolved)
 proxy.ts                  Next.js proxy: session refresh, signed-out → /signin (not middleware.ts)
 /convex
   schema.ts               Database schema (section 3)
@@ -144,7 +147,7 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
                           recordOutcome (only drafting / needs_clarification / needs_manual / pending_review)
   *.test.ts · test.setup.ts  Vitest + convex-test (tenant.test.ts = isolation test, blocks merge;
                           humanGate.test.ts = no internal path to approved / sent, ADR-11; sent only from
-                          proposals.sendWhatsApp)
+                          proposals.sendWhatsApp; ticket in_progress / resolved only from changeTickets.ts)
   lib/workpool.ts         @convex-dev/workpool, no automatic retries: pipelinePool (10 at once), nightPool (5)
   lib/intake.ts           Sender parsing (email / +972 phone) + scrub → pseudonymize, shared by submit and seed
   lib/drafts.ts           Approved draft → Outlook (subject + body) or WhatsApp text, real names put back in code
@@ -186,6 +189,8 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
                           state machine, verification, escalation) + tickets (always `open`) + bot replies
   nightAgent.ts           Flow 2, Claude side ("use node", nightPool jobs): routing (Haiku) + one Opus call for
                           the explanation and the on-call summary (ADR-25), checked in code before use
+  changeTickets.ts        The on-call agent's screen (tenant functions only, on_call / manager / admin): queue +
+                          detail (traveler file, policy rules for the action, conversation) + take / reply / resolve
   nightEvals.ts · nightEvalData.ts  Night evals (section 4.5): runScenario = one scenario of night.json through
                           whatsapp.receive with inline AI; nightEvalData = reset + read-back, synthetic only
   reconciliation.ts       Flow 3
@@ -330,8 +335,12 @@ sequenceDiagram
         else change / cancel / anything else
             A->>DB: change_tickets (status=open)
             A-->>T: explanation + "on-call will reply within 20 min"
-            DB-->>OC: realtime queue (Issue #41)
+            DB-->>OC: realtime queue (changeTickets.queue, urgent first)
+            OC->>DB: take (in_progress, assignedTo)
             OC->>OC: performs the change in Amadeus (manual)
+            OC->>DB: reply (night_messages, author=agent)
+            DB-->>T: WhatsApp (simulated until WHATSAPP_MODE=api)
+            OC->>DB: resolve (resolvedAt, conversation completed)
         end
     end
 ```
@@ -344,6 +353,13 @@ sequenceDiagram
 - תקלה ב-Claude לא משאירה נוסע בלי מענה: נפתחת פנייה לתורן עם סיכום קבוע (spec R10).
 - מצב השיחה (`night_conversations.state`): ממתין לאימות → מאומת → פנייה פתוחה → הושלם. הסלמה נשמרת כסיבה על הפנייה (`escalationReason`), לא כמצב. שיחה שקטה 12 שעות נסגרת, ואז הודעה חדשה פותחת שיחה חדשה.
 - הודעה שמגיעה בזמן שקריאה ל-Claude של אותה שיחה רצה לא מפעילה קריאה מקבילה: היא מסומנת (`pendingTurn`) ומטופלת מיד אחרי.
+
+**מסך התורן (`/on-call`, `changeTickets.ts`):**
+- רק `on_call`, `manager` ו-`admin`, ורק בחברות שלהם. פנייה של חברה אחרת נקראת "לא נמצאה".
+- רשימה אחת לכל החברות של התורן: המסך מריץ שאילתת `tenantQuery` נפרדת לכל חברה ומאחד בדפדפן (ADR-27).
+- תיק הנוסע: שם וטלפון, ההזמנה ותנאי הכרטיס המלאים, הציטוטים שאומתו, עלות משוערת, כללי הנוהל שנוגעים לפעולה המבוקשת (עם הציטוט מהנוהל), והשיחה.
+- "לקחתי" → `in_progress` ושיוך לתורן (מנהל/ת יכול/ה להעביר אליו/ה). "שלח תשובה לנוסע" רק ממי שלקח, תוך 24 שעות מההודעה האחרונה של הנוסע. "טופל" → `resolved` + `resolvedAt` (K6), והשיחה מסתיימת. כל פעולה נרשמת ב-`audit_logs` בלי טקסט ההודעה.
+- תשובת התורן נשמרת עם קוד הנוסע במקום השם, והשם חוזר רק במסך ובשליחה (סעיף 5.1).
 
 ### 2.3 זרימה 3: בודק התאמות חודשי
 
@@ -640,6 +656,8 @@ export default defineSchema({
     piiRemoved: v.optional(v.array(...)),
     sourceRef: v.optional(v.string()),         // Meta message id (dedupe)
     at: v.number(),
+    author: v.optional(v.union(v.literal("bot"), v.literal("agent"))), // out only: who wrote it
+    sentBy: v.optional(v.id("users")),        // the on-call agent of an "agent" reply
     delivery: v.optional(whatsappDelivery),    // out only (ADR-23)
   }).index("by_company_conversation_at", ["companyId", "conversationId", "at"])
     .index("by_company_source", ["companyId", "sourceRef"]),
@@ -1238,5 +1256,6 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-24 | 2026-12-29 | **הכללים הקשיחים של עוזר הלילה בקוד טהור** (`lib/night.ts`, `lib/businessHours.ts`), לא בפרומפט: שעות פעילות, מילות חירום, אימות (PNR של אותו נוסע באותה חברה, או 4 ספרות אחרונות של הטלפון המשרדי של החברה; שני ניסיונות שנכשלו → תורן), בחירת ההזמנה הקרובה, ובדיקה שכל ציטוט מופיע מילה במילה בתנאי הכרטיס. ההודעה הראשונה לא נספרת כניסיון אימות, כי הבוט עוד לא ביקש קוד. מילות חירום נבדקות בהרחבה ("זה לא חירום" גם מסלים). כל תשובה קבועה של הבוט נושאת את ההסתייגות | אלה הכללים שטעות בהם חושפת הזמנה לאדם הלא נכון או מבטיחה לנוסע משהו שלא בכרטיס (spec R4). בקוד הם נותנים אותה תוצאה בכל פעם, נבדקים בטסטים ולא תלויים במודל. התרחישים ב-`data/expected/night.json` רצים דרכם בטסטים. אזעקת שווא עולה לתורן מבט אחד; חירום שפוספס עולה הרבה יותר | אימות חזק יותר (קוד חד-פעמי ב-SMS) אם 4 הספרות של טלפון משרדי משותף יתבררו כחלשות מדי. רשימת חגים ממקור חיצוני במקום רשימה שנתית בקוד |
 | ADR-25 | 2026-12-29 | **עוזר הלילה: קריאה אחת ל-Opus 5.5 להסבר ולסיכום לתורן**, במקום שתי קריאות (סעיף 2.2 המקורי). לפניה ניתוב קצר ב-Haiku. שאלת מידע בלבד שנענתה מתוך התנאים נסגרת בלי פנייה לתורן; כל בקשה לשינוי, ביטול או משהו אחר פותחת פנייה. בקשה לנסיעה חדשה בהודעה הראשונה עוברת לקליטה של רכיב 1, בלי אימות ובלי הזמנה | אותו קלט (תנאי הכרטיס וההודעות) משמש את שתי המטרות, כך שקריאה אחת חוסכת כמחצית מהעלות והזמן (יעד $0.17 לשיחה, K5). פנייה על שאלה שכבר נענתה הייתה מעמיסה על התורן בלילה (K7). נסיעה חדשה היא עבודה של סוכן ביום, לא של תורן | אם ה-Evals יראו שהסיכום לתורן נחלש בקריאה המשותפת: לפצל חזרה לשתי קריאות |
 | ADR-26 | 2026-12-29 | **מגבלת 20 הודעות לשעה לפי הנוסע** (`@convex-dev/rate-limiter`, חלון קבוע), לא לפי המספר הגולמי, כי המספר לא נשמר. ה-Evals של רכיב 2 מריצים את עבודות ה-AI בתוך ה-action (`inlineAi`) ולא דרך התור, כדי למדוד זמן ועלות לכל תרחיש | נוסע מזוהה כבר יש לו מזהה, ומספר לא מוכר ממילא לא נשמר (ADR-23). בתור אי אפשר לדעת מתי תרחיש הסתיים ומה עלה. הקוד שרץ זהה: אותה פונקציה (`runJobWith`) | אם יתחיל שימוש לרעה ממספרים לא מוכרים: מגבלה גם לפי מספר מגובב (hash) |
+| ADR-27 | 2026-12-29 | **מסך התורן מאחד את הפניות של כל החברות שלו בדפדפן**, משאילתת `changeTickets.queue` נפרדת לכל חברה (`useQueries`), ולא בשאילתה אחת שחוצה חברות. רק `on_call` / `manager` / `admin` רואים פניות; סוכן והנהלת חשבונות לא. תורן לוקח פנייה; רק מנהל/ת או מנהל/ת מערכת יכולים להעביר פנייה שכבר נלקחה | בלילה תורן אחד מכסה כמה חברות, ופנייה דחופה של חברה שלא נבחרה בתפריט לא יכולה להתפספס. כל שאילתה עוברת את בדיקת החברה של `tenantQuery`, כך שאין פונקציה שקוראת נתונים של כמה חברות יחד (סעיף 3.3). שיוך ברור מונע ששני תורנים יענו לאותו נוסע | תורן שמכסה עשרות חברות: שאילתה אחת לפי `staff.companyIds` עם בדיקה לכל שורה, או טבלת תור משותפת. התראות פוש לטלפון (Web Push) במקום כותרת הטאב |
 
 </div>
