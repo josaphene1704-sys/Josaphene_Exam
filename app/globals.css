@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+/* Hebrew first: system fonts that render Hebrew well on Windows, macOS and Android. */
+@theme {
+  --font-sans: "Segoe UI", system-ui, -apple-system, Arial, "Noto Sans Hebrew", sans-serif;
+}
+
+body {
+  @apply bg-slate-50 font-sans text-slate-900 antialiased;
+}

@@ -1,6 +1,8 @@
 import { defineApp } from "convex/server";
 import { v } from "convex/values";
 import auth from "@convex-dev/auth/convex.config.js";
+import authPassword from "@convex-dev/auth/components/password/convex.config.js";
+import authUsername from "@convex-dev/auth/components/username/convex.config.js";
 import workpool from "@convex-dev/workpool/convex.config.js";
 
 // Typed environment variables (architecture.md §7), validated at deploy time.
@@ -19,8 +21,10 @@ const app = defineApp({
 });
 
 // Convex Auth core: sessions and tokens live in this component (ADR-14).
-// A sign-in method is added with the login screen.
+// Sign-in method: username + password (hashes in authPassword, usernames in authUsername).
 app.use(auth);
+app.use(authPassword);
+app.use(authUsername);
 
 // Background queue for the proposal pipeline (requests.submit → pipeline.processRequest),
 // at most 10 requests processed at once (architecture.md §6.3).

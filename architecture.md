@@ -117,13 +117,24 @@ export interface AmadeusAdapter {
 ### 1.5 מבנה הריפו (מוצע)
 
 ```
-/app                      Next.js routes (queue, requests/[id], on-call, recon, policies, metrics, test-console)
-/components               UI components
+/app                      Next.js App Router, Hebrew RTL (layout.tsx: lang="he" dir="rtl", Tailwind CSS v4)
+  page.tsx                Signed-in home: role + companies preloaded on the server (staff.me), app frame
+  signin/ · signup/       Username + password forms (src/components/AuthForm.tsx)
+  auth/signin|refresh|signout/route.ts  Convex Auth route handlers (refresh token in an httpOnly cookie)
+  (next: queue, requests/[id], on-call, recon, policies, metrics, test-console)
+/src
+  lib/serverAuth.ts       setupConvexAuthServer: which functions may sign in (allowlist)
+  lib/convexAuth.tsx      setupConvexAuthNextjs: proxy helpers, server token, provider
+  lib/labels.ts           Hebrew labels for roles and offices
+  components/             AppShell (header, company picker, sign-out), AuthForm
+proxy.ts                  Next.js proxy: session refresh, signed-out → /signin (not middleware.ts)
 /convex
   schema.ts               Database schema (section 3)
   convex.config.ts        Components (Convex Auth core, proposalsWorkpool) + typed env vars (section 7)
-  auth.ts · auth.config.ts  Convex Auth setup (ADR-14)
-  lib/tenant.ts           tenantQuery / tenantMutation wrappers + ownedBy()
+  auth.ts · auth.config.ts  Convex Auth setup (ADR-14): username + password (ADR-21)
+  users.ts                createUser callback (empty users row)
+  staff.ts                me (the caller's role + companies, userQuery) · grant (internal, CLI only: role + companies)
+  lib/tenant.ts           tenantQuery / tenantMutation wrappers + ownedBy() + userQuery (staff.me only)
   requests.ts · policies.ts  Tenant-scoped queries. requests.submit = intake (sender lookup, scrub, store, queue
                           the pipeline). requests.ts also has the pipeline's internal getForProcessing +
                           recordOutcome (only drafting / needs_clarification / needs_manual / pending_review)
@@ -701,7 +712,7 @@ export default defineSchema({
 | 4 | **קריאה למודל** | הפרומפט נבנה מ-**נוהל אחד** שנשלף לפי `companyId` של הבקשה. אין חיפוש סמנטי משותף לנהלים של כמה חברות, ואין זיכרון בין קריאות | `buildProposalPrompt(companyId, ...)` בודקת שכל פריט שנכנס לפרומפט שייך לחברה או גלובלי, ואחרת זורקת שגיאה |
 | 5 | **Prompt cache** | רק ההנחיות הקבועות משותפות. בלוק הנוהל מופיע אחריהן, ולכן כל cache שמכיל נוהל שייך לחברה אחת | סדר בלוקים קבוע ב-`ai/claude.ts` |
 | 6 | **קטלוג** | מחירים מוסכמים (`flights_hotels.companyId`) נשלפים רק עם החברה שלהם. פריטים ציבוריים בלי `companyId` | פונקציית חיפוש אחת שמשלבת ציבורי + של החברה |
-| 7 | **הרשאות משתמש** | `staff.companyIds` קובע לאילו חברות לסוכן יש גישה | `tenantQuery` |
+| 7 | **הרשאות משתמש** | `staff.companyIds` קובע לאילו חברות לסוכן יש גישה. חשבון חדש נוצר בלי `staff`, ולכן לא רואה אף חברה עד שמנהל מערכת מריץ `staff:grant` (ADR-21) | `tenantQuery`. החריג היחיד: `userQuery` ב-`lib/tenant.ts`, שמשמש רק את `staff.me` (התפקיד והחברות של המשתמש עצמו, לפני שנבחרה חברה) ולא קורא אף טבלה עסקית |
 | 8 | **בדיקות** | טסט חובה: משתמש של חברה A מנסה לקרוא בקשה, נוהל, הזמנה או חריג של חברה B ונכשל. בקשה של A לא מכילה אף כלל או מחיר מוסכם של B | `convex/tenant.test.ts` (convex-test + Vitest), עם התחברות אמיתית דרך Convex Auth. רץ ב-CI בכל Pull Request וחוסם מיזוג |
 
 ```ts
@@ -1063,7 +1074,7 @@ export function scrubPii(text: string) {
 | `PRIORITY_API_URL` / `PRIORITY_API_USER` / `PRIORITY_API_PASSWORD` | Convex | ✅ | שלב ההטמעה |
 | `WHATSAPP_TOKEN` / `WHATSAPP_APP_SECRET` / `WHATSAPP_VERIFY_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` | Convex | ✅ | שלב ההטמעה |
 | `MS_GRAPH_TENANT_ID` / `MS_GRAPH_CLIENT_ID` / `MS_GRAPH_CLIENT_SECRET` | Convex | ✅ | שלב ההטמעה |
-| `JWT_PRIVATE_KEY` / `JWKS` / `SITE_URL` | Convex | ✅ (המפתח) | Convex Auth, נוצרים בהגדרה הראשונית |
+| (אין) | — | — | Convex Auth 2.x לא צריך מפתחות: ה-deployment חותם בעצמו על הטוקנים (ADR-14). אין `JWT_PRIVATE_KEY` / `JWKS` |
 
 ### 7.2 סביבות
 
@@ -1116,5 +1127,6 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-18 | 2026-12-28 | **המודל מחזיר ביטויי תאריך, והקוד מחשב תאריכים** (`lib/dates.ts`) | מודלים טועים בחישובי לוח שנה ("שלישי הבא", מעבר שנה). הקוד נותן אותה תוצאה בכל פעם ואפשר לבדוק אותו (spec, סיכון R2). ביטוי לא חד-משמעי ("השבוע של ה-12", "מחר או מחרתיים") לא מנוחש: השדה מסומן כחסר ונשלחת שאלת הבהרה | בקשות עם ביטויים שהמבנה לא מכסה (למשל "יום העבודה הראשון בפברואר") |
 | ADR-19 | 2026-12-28 | **המודל לא כותב מחירים.** בטיוטת המייל הוא כותב רק `{{OPTION_1}}`…`{{OPTION_3}}`, והקוד ממלא אותם מהמסד: טיסות, שעות, מלון, סה״כ וסימון נוהל. סכום כתוב בנימוק או בטיוטה נדחה בבדיקה. "אין זמינות" נכתב בקוד, בלי קריאה למודל | הזיה במחיר היא הטעות היקרה ביותר מול הלקוח (spec, יעד הזיות 0). כך אין דרך שמחיר שלא מהמסד יגיע לטיוטה | צורך בניסוח חופשי יותר של האפשרויות, אז: בדיקה שכל סכום בטקסט זהה לסכום במסד |
 | ADR-20 | 2026-12-28 | **הצינור רץ בתור `@convex-dev/workpool` בלי ניסיונות חוזרים אוטומטיים.** `requests.submit` שומר את הבקשה ומכניס אותה לתור (עד 10 במקביל). "לשאול את הלקוח" מניח את ההצעה בצד (`rejected`) ומחזיר את הבקשה ל-`needs_clarification` עם השאלה של הסוכן | התור מגן על מגבלות הקצב של Anthropic בעומס שיא (סעיף 6.3). ניסיון חוזר אוטומטי היה מכפיל עלות על תקלה שחוזרת; הצינור כבר מנסה פעם אחת שוב על תשובה לא תקינה, ובקשה שנתקעה נשארת גלויה לסוכן בסטטוס שלה. הצעה ישנה לא נשארת פתוחה לאישור אחרי שהלקוח נשאל | תקלות רשת חולפות תכופות: ניסיון חוזר אחד עם המתנה, רק לשגיאות 5xx |
+| ADR-21 | 2026-12-29 | **התחברות בשם משתמש וסיסמה (Convex Auth 2.x), ותפקיד ניתן רק מהשרת.** כל אחד יכול להירשם, אבל חשבון חדש נוצר בלי `staff` ולכן לא רואה שום נתון. תפקיד וחברות ניתנים ב-`npx convex run staff:grant` (internal mutation, נרשם ב-`audit_logs`). ב-Next.js ההתחברות עוברת בשרת (`app/auth/*`), וטוקן הרענון נשמר בעוגייה `httpOnly` | אין במערכת ממשק לניהול משתמשים, והריפו ציבורי, ולכן אין סיסמאות קבועות בקוד ואין משתמשי דמו. רק מי שיש לו גישה ל-deployment יכול לתת הרשאה. טוקן שלא נגיש ל-JavaScript מקטין נזק של XSS | מעבר לייצור: Microsoft Entra ID (SSO), והתפקיד נגזר מקבוצות ב-Entra. מסך ניהול משתמשים למנהל מערכת |
 
 </div>

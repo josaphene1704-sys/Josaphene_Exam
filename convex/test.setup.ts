@@ -3,6 +3,8 @@
 // and a helper that signs a test user in through a real Convex Auth session.
 import { convexTest } from "convex-test";
 import authTest from "@convex-dev/auth/test";
+import passwordTest from "@convex-dev/auth/components/password/test";
+import usernameTest from "@convex-dev/auth/components/username/test";
 import workpoolTest from "@convex-dev/workpool/test";
 import schema from "./schema";
 import { components } from "./_generated/api";
@@ -20,6 +22,8 @@ export const modules = import.meta.glob([
 export function newTest() {
   const t = convexTest(schema, modules);
   authTest.registerCore(t);
+  passwordTest.registerPassword(t);
+  usernameTest.registerUsername(t);
   workpoolTest.register(t, "proposalsWorkpool");
   return t;
 }
