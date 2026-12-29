@@ -8,5 +8,5 @@ import { convexAuthNextjsAccessToken } from "@/src/lib/convexAuth";
 export default async function HomePage() {
   const token = await convexAuthNextjsAccessToken();
   const me = await preloadQuery(api.staff.me, {}, { token: token ?? undefined });
-  return <AppShell preloadedMe={me} />;
+  return <AppShell preloadedMe={me} view="work" />;
 }

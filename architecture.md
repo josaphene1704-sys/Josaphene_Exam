@@ -118,15 +118,17 @@ export interface AmadeusAdapter {
 
 ```
 /app                      Next.js App Router, Hebrew RTL (layout.tsx: lang="he" dir="rtl", Tailwind CSS v4)
-  page.tsx                Signed-in home: role + companies preloaded on the server (staff.me), app frame
+  page.tsx                Work screen (?company=NOVA&request=…): role + companies preloaded on the server (staff.me)
+  test-console/           Enter a request by hand (samples from data/requests.json or free text) → requests.submit
   signin/ · signup/       Username + password forms (src/components/AuthForm.tsx)
   auth/signin|refresh|signout/route.ts  Convex Auth route handlers (refresh token in an httpOnly cookie)
-  (next: queue, requests/[id], on-call, recon, policies, metrics, test-console)
+  (next: on-call, recon, policies, metrics)
 /src
   lib/serverAuth.ts       setupConvexAuthServer: which functions may sign in (allowlist)
   lib/convexAuth.tsx      setupConvexAuthNextjs: proxy helpers, server token, provider
-  lib/labels.ts           Hebrew labels for roles and offices
-  components/             AppShell (header, company picker, sign-out), AuthForm
+  lib/labels.ts           Hebrew labels (roles, statuses, channels, compliance, PII kinds) + Hebrew error messages
+  components/             AppShell (header, company picker, nav, sign-out), WorkScreen (queue · request + draft ·
+                          the four buttons · copy-ready text), TestConsole, AuthForm
 proxy.ts                  Next.js proxy: session refresh, signed-out → /signin (not middleware.ts)
 /convex
   schema.ts               Database schema (section 3)
@@ -162,6 +164,8 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
                           then candidates → selection → validation → proposal
   proposals.ts            The agent's gates (tenant mutations only): approve / edit / reject / askClient,
                           getSendDraft (copy-ready text after approval). Nothing is sent from code
+  workScreen.ts           The work screen's reads (tenantQuery): queue + detail (request, latest proposal, catalog
+                          items, canReview), with names put back for the agent only
   proposalStore.ts        Internal mutation: saves a proposal (pending_review) + request → pending_review, one transaction
   evals.ts · evalData.ts  Evals (section 4.5): runOne = one seeded request through the whole pipeline, with its own
                           cost and latency; evalData = read-back queries, synthetic companies only
@@ -247,7 +251,7 @@ sequenceDiagram
 | בדיקת נוהל | `lib/rules.ts` | 🟢 / 🟡 / 🔴 + הפרות עם ציטוט | אין נוהל מאושר → חסימה, התראה למנהלת |
 | בחירה והסבר | `ai/claude.ts` + Sonnet | 3 כינויים + נימוק + טיוטת מייל | — |
 | אימות | `lib/validate.ts` | עבר / נכשל + סיבות | ראה סעיף 4.4 |
-| אישור | `proposals.approve` / `edit` / `reject` / `askClient` (mutations) | `status=approved` + audit, עריכה שומרת לפני/אחרי | רק `agent` / `manager` של החברה, רק מ-`pending_review`. אפשרות אדומה דורשת `acknowledgedRed` |
+| אישור | `proposals.approve` / `edit` / `reject` / `askClient` (mutations) | `status=approved` + audit, עריכה שומרת לפני/אחרי | רק `agent` / `manager` / `admin` של החברה (ADR-22), רק מ-`pending_review`. אפשרות אדומה דורשת `acknowledgedRed` |
 | טקסט לשליחה | `proposals.getSendDraft` + `lib/drafts.ts` | נושא + גוף ל-Outlook, או טקסט ל-WhatsApp | רק אחרי אישור. הקוד לא שולח: הסוכן מעתיק |
 
 **מצבי הצעה (State machine):**
@@ -748,7 +752,7 @@ export const tenantMutation = customMutation(mutation, { /* same pattern */ });
 export const approve = tenantMutation({
   args: { proposalId: v.id("proposals"), acknowledgedRed: v.optional(v.boolean()) },
   handler: async (ctx, { proposalId, acknowledgedRed }) => {
-    const { proposal, request } = await loadForReview(ctx, proposalId); // role agent/manager, own company, pending_review
+    const { proposal, request } = await loadForReview(ctx, proposalId); // role agent/manager/admin, own company, pending_review
     if (proposal.options.some((o) => o.compliance === "red") && acknowledgedRed !== true)
       throw new ConvexError("RED_NOT_ACKNOWLEDGED"); // risk R15
     await ctx.db.patch("proposals", proposalId, { status: "approved", reviewedBy: ctx.staff.userId, reviewedAt: Date.now() });
@@ -928,6 +932,8 @@ flowchart LR
     OUT --> RH["Re-hydrate names<br/>in code, for UI / drafts"]
     SCR -.->|"flag only"| AG["Agent alert:<br/>'Passport details were sent — enter in Amadeus'"]
 ```
+
+**מסך העבודה:** השמות מוחזרים רק לתצוגה (`workScreen.ts`). טקסט שהסוכן עורך עם שם אמיתי נשמר שוב עם קוד הנוסע (`proposals.edit` / `reject` / `askClient`, ADR-22).
 
 **העיקרון:** הטקסט הגולמי קיים רק בזיכרון של ה-action שקלט אותו. הוא לא נשמר במסד, לא נרשם בלוג ולא נשלח למודל.
 
@@ -1128,5 +1134,6 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-19 | 2026-12-28 | **המודל לא כותב מחירים.** בטיוטת המייל הוא כותב רק `{{OPTION_1}}`…`{{OPTION_3}}`, והקוד ממלא אותם מהמסד: טיסות, שעות, מלון, סה״כ וסימון נוהל. סכום כתוב בנימוק או בטיוטה נדחה בבדיקה. "אין זמינות" נכתב בקוד, בלי קריאה למודל | הזיה במחיר היא הטעות היקרה ביותר מול הלקוח (spec, יעד הזיות 0). כך אין דרך שמחיר שלא מהמסד יגיע לטיוטה | צורך בניסוח חופשי יותר של האפשרויות, אז: בדיקה שכל סכום בטקסט זהה לסכום במסד |
 | ADR-20 | 2026-12-28 | **הצינור רץ בתור `@convex-dev/workpool` בלי ניסיונות חוזרים אוטומטיים.** `requests.submit` שומר את הבקשה ומכניס אותה לתור (עד 10 במקביל). "לשאול את הלקוח" מניח את ההצעה בצד (`rejected`) ומחזיר את הבקשה ל-`needs_clarification` עם השאלה של הסוכן | התור מגן על מגבלות הקצב של Anthropic בעומס שיא (סעיף 6.3). ניסיון חוזר אוטומטי היה מכפיל עלות על תקלה שחוזרת; הצינור כבר מנסה פעם אחת שוב על תשובה לא תקינה, ובקשה שנתקעה נשארת גלויה לסוכן בסטטוס שלה. הצעה ישנה לא נשארת פתוחה לאישור אחרי שהלקוח נשאל | תקלות רשת חולפות תכופות: ניסיון חוזר אחד עם המתנה, רק לשגיאות 5xx |
 | ADR-21 | 2026-12-29 | **התחברות בשם משתמש וסיסמה (Convex Auth 2.x), ותפקיד ניתן רק מהשרת.** כל אחד יכול להירשם, אבל חשבון חדש נוצר בלי `staff` ולכן לא רואה שום נתון. תפקיד וחברות ניתנים ב-`npx convex run staff:grant` (internal mutation, נרשם ב-`audit_logs`). ב-Next.js ההתחברות עוברת בשרת (`app/auth/*`), וטוקן הרענון נשמר בעוגייה `httpOnly` | אין במערכת ממשק לניהול משתמשים, והריפו ציבורי, ולכן אין סיסמאות קבועות בקוד ואין משתמשי דמו. רק מי שיש לו גישה ל-deployment יכול לתת הרשאה. טוקן שלא נגיש ל-JavaScript מקטין נזק של XSS | מעבר לייצור: Microsoft Entra ID (SSO), והתפקיד נגזר מקבוצות ב-Entra. מסך ניהול משתמשים למנהל מערכת |
+| ADR-22 | 2026-12-29 | **מסך העבודה: גם מנהל/ת מערכת (`admin`) יכול/ה לאשר, לערוך, לדחות ולשאול את הלקוח.** הסוכן רואה ועורך שמות אמיתיים; כל טקסט שהסוכן כותב (טיוטה, הסבר, סיבת דחייה, שאלה ללקוח) נשמר שוב עם קוד הנוסע (`TRV-xxxx`). המסך מציג רק פריטי קטלוג משותפים או של החברה עצמה | בקשת בעלת המוצר: מנהל/ת מערכת מכסה סוכנים בעומס ובבדיקות. השמירה עם קודים שומרת על העיקרון שבמסד אין שמות נוסעים בטקסט חופשי (סעיף 5.1), גם אחרי עריכה ידנית | לבטל את ההרשאה ל-`admin` כשיהיו מספיק סוכנים ותפקידים מופרדים (SoD) |
 
 </div>

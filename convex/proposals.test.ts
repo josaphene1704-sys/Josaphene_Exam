@@ -114,14 +114,14 @@ describe("approve", () => {
     expect(s.audit).toEqual([]);
   });
 
-  test.each<Role>(["accountant", "on_call", "admin"])("role %s may not approve", async (role) => {
+  test.each<Role>(["accountant", "on_call"])("role %s may not approve", async (role) => {
     const { as } = await staffUser(role, ["NOVA"]);
     const { proposalId } = await pendingProposal();
     await expect(as.mutation(api.proposals.approve, { companyId: company.NOVA, proposalId })).rejects.toThrow(/FORBIDDEN_ROLE/);
   });
 
-  test("a manager may approve", async () => {
-    const { as } = await staffUser("manager", ["NOVA"]);
+  test.each<Role>(["manager", "admin"])("role %s may approve (ADR-22)", async (role) => {
+    const { as } = await staffUser(role, ["NOVA"]);
     const { proposalId, requestId } = await pendingProposal();
     await as.mutation(api.proposals.approve, { companyId: company.NOVA, proposalId });
     expect((await state(proposalId, requestId)).proposal?.status).toBe("approved");
@@ -175,6 +175,24 @@ describe("edit", () => {
     expect(details.after).toEqual({ emailDraft: "היי TRV-NO10, הנה האפשרויות.", rationales: ["Option 1", "הכי זול"] });
   });
 
+  test("a traveler name the agent typed is stored as the TRV ref, and comes back the same", async () => {
+    const { as } = await staffUser("agent", ["NOVA"]);
+    const { proposalId, requestId } = await pendingProposal();
+    await as.mutation(api.proposals.edit, {
+      companyId: company.NOVA,
+      proposalId,
+      emailDraft: "היי יואב לוי, הנה האפשרויות.",
+      rationales: ["מתאים עבור יואב לוי", "Option 2"],
+    });
+    const s = await state(proposalId, requestId);
+    expect(s.proposal?.emailDraft).toBe("היי TRV-NO10, הנה האפשרויות.");
+    expect(s.proposal?.options[0].rationale).toBe("מתאים עבור TRV-NO10");
+    expect(s.audit[0].details).not.toContain("יואב");
+    // the screen shows it with the name again
+    const detail = await as.query(api.workScreen.detail, { companyId: company.NOVA, requestId });
+    expect(detail?.proposal?.emailDraft).toBe("היי יואב לוי, הנה האפשרויות.");
+  });
+
   test("no change → nothing written", async () => {
     const { as } = await staffUser("agent", ["NOVA"]);
     const { proposalId, requestId } = await pendingProposal();
@@ -211,6 +229,9 @@ describe("reject and askClient", () => {
     const { as } = await staffUser("agent", ["NOVA"]);
     const { proposalId, requestId } = await pendingProposal();
     await as.mutation(api.proposals.askClient, { companyId: company.NOVA, proposalId, question: "צריך גם מלון?" });
+    await expect(
+      as.mutation(api.proposals.askClient, { companyId: company.NOVA, proposalId, question: "again" }),
+    ).rejects.toThrow(/NOT_PENDING_REVIEW/);
     const s = await state(proposalId, requestId);
     expect(s.proposal?.status).toBe("rejected");
     expect(s.request?.status).toBe("needs_clarification");

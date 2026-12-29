@@ -13,3 +13,98 @@ export const OFFICE_LABELS: Record<Doc<"staff">["office"], string> = {
   tel_aviv: "תל אביב",
   haifa: "חיפה",
 };
+
+type Request = Doc<"travel_requests">;
+type Option = Doc<"proposals">["options"][number];
+
+export const STATUS_LABELS: Record<Request["status"], string> = {
+  received: "התקבלה, בעיבוד",
+  drafting: "בונה הצעה",
+  needs_clarification: "חסרים פרטים",
+  pending_review: "ממתינה לאישור",
+  approved: "אושרה",
+  sent: "נשלחה",
+  rejected: "נדחתה",
+  needs_manual: "לטיפול ידני",
+};
+
+/** Tailwind classes for a status badge. */
+export const STATUS_STYLES: Record<Request["status"], string> = {
+  received: "bg-slate-100 text-slate-700",
+  drafting: "bg-slate-100 text-slate-700",
+  needs_clarification: "bg-amber-100 text-amber-800",
+  pending_review: "bg-sky-100 text-sky-800",
+  approved: "bg-emerald-100 text-emerald-800",
+  sent: "bg-emerald-100 text-emerald-800",
+  rejected: "bg-slate-200 text-slate-600",
+  needs_manual: "bg-orange-100 text-orange-800",
+};
+
+export const CHANNEL_LABELS: Record<Request["channel"], string> = {
+  email: "מייל",
+  whatsapp: "וואטסאפ",
+  manual: "הוזן ידנית",
+};
+
+export const INTENT_LABELS: Record<NonNullable<Request["intent"]>, string> = {
+  new_request: "בקשת נסיעה חדשה",
+  change: "שינוי בהזמנה קיימת",
+  cancel: "ביטול הזמנה",
+  other: "אחר",
+};
+
+export const COMPLIANCE_LABELS: Record<Option["compliance"], string> = {
+  green: "תואם לנוהל",
+  yellow: "חריגה קלה",
+  red: "חריגה מהנוהל",
+};
+
+export const COMPLIANCE_STYLES: Record<Option["compliance"], string> = {
+  green: "bg-emerald-100 text-emerald-800 border-emerald-300",
+  yellow: "bg-amber-100 text-amber-800 border-amber-300",
+  red: "bg-red-100 text-red-800 border-red-300",
+};
+
+/** Missing trip details (convex/lib/dates.ts RequiredField). */
+export const FIELD_LABELS: Record<string, string> = {
+  destination: "יעד",
+  departDate: "תאריך יציאה",
+  returnDate: "תאריך חזרה",
+};
+
+export const CABIN_LABELS: Record<NonNullable<Doc<"flights_hotels">["cabin"]>, string> = {
+  economy: "תיירות",
+  premium_economy: "פרימיום אקונומי",
+  business: "עסקים",
+};
+
+export const PII_LABELS: Record<Request["piiRemoved"][number], string> = {
+  card: "פרטי כרטיס אשראי",
+  passport: "מספר דרכון",
+  national_id: "מספר תעודת זהות",
+};
+
+/** Hebrew text for the ConvexError codes the server throws. */
+const ERROR_MESSAGES: Record<string, string> = {
+  UNAUTHENTICATED: "פג תוקף הכניסה. צריך להיכנס שוב.",
+  FORBIDDEN: "אין לך הרשאה לחברה הזו.",
+  FORBIDDEN_ROLE: "התפקיד שלך לא מאפשר את הפעולה הזו.",
+  NOT_FOUND: "הבקשה או ההצעה לא נמצאו.",
+  NOT_PENDING_REVIEW: "ההצעה כבר טופלה (אושרה, נדחתה או נשלחה שאלה ללקוח).",
+  RED_NOT_ACKNOWLEDGED: "יש אפשרות עם חריגה מהנוהל: צריך לסמן שראית את החריגה לפני האישור.",
+  TEXT_EMPTY: "הטקסט ריק.",
+  TEXT_TOO_LONG: "הטקסט ארוך מדי.",
+  NOTHING_TO_EDIT: "לא שונה דבר.",
+  RATIONALES_COUNT: "מספר ההסברים לא תואם למספר האפשרויות.",
+  SENDER_INVALID: "כתובת המייל או הטלפון של השולח לא תקינים.",
+  SENDER_OTHER_COMPANY: "השולח שייך לחברה אחרת.",
+};
+
+/** A user-facing Hebrew message for an error from a Convex call. */
+export function errorMessage(error: unknown): string {
+  const code =
+    typeof error === "object" && error !== null && "data" in error && typeof error.data === "string"
+      ? error.data
+      : null;
+  return (code && ERROR_MESSAGES[code]) ?? "משהו השתבש. כדאי לנסות שוב.";
+}
