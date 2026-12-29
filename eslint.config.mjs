@@ -1,16 +1,19 @@
-// ESLint: Convex recommended rules + the tenant rules of architecture.md §3.3 (layers 2 and 3).
+// ESLint: Convex recommended rules + the tenant rules of architecture.md §3.3 (layers 2 and 3),
+// and the Next.js + React hooks rules for the app (app/, src/, proxy.ts).
 import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 import convexPlugin from "@convex-dev/eslint-plugin";
+import nextPlugin from "@next/eslint-plugin-next";
+import reactHooks from "eslint-plugin-react-hooks";
 
 const RAW_BUILDERS_MESSAGE =
   "Public functions must use tenantQuery / tenantMutation from convex/lib/tenant.ts (architecture.md §3.3).";
 
 export default defineConfig([
-  { ignores: ["node_modules/**", "convex/_generated/**", ".agents/**", ".claude/**"] },
+  { ignores: ["node_modules/**", "convex/_generated/**", ".agents/**", ".claude/**", ".next/**", "next-env.d.ts"] },
 
   {
-    files: ["**/*.ts", "**/*.mts"],
+    files: ["**/*.ts", "**/*.mts", "**/*.tsx"],
     languageOptions: {
       parser: tseslint.parser,
       parserOptions: {
@@ -21,6 +24,17 @@ export default defineConfig([
   },
 
   ...convexPlugin.configs.recommended,
+
+  // The Next.js app
+  {
+    files: ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx}", "proxy.ts"],
+    plugins: { "@next/next": nextPlugin, "react-hooks": reactHooks },
+    rules: {
+      ...nextPlugin.configs.recommended.rules,
+      ...nextPlugin.configs["core-web-vitals"].rules,
+      ...reactHooks.configs.recommended.rules,
+    },
+  },
 
   // Tenant rule 1: no raw public `query` / `mutation` outside the tenant wrapper.
   {

@@ -39,6 +39,8 @@ import type * as proposalStore from "../proposalStore.js";
 import type * as proposals from "../proposals.js";
 import type * as requests from "../requests.js";
 import type * as seed from "../seed.js";
+import type * as staff from "../staff.js";
+import type * as users from "../users.js";
 
 import type {
   ApiFromModules,
@@ -78,6 +80,8 @@ declare const fullApi: ApiFromModules<{
   proposals: typeof proposals;
   requests: typeof requests;
   seed: typeof seed;
+  staff: typeof staff;
+  users: typeof users;
 }>;
 
 /**
@@ -108,5 +112,7 @@ export declare const internal: FilterApi<
 
 export declare const components: {
   auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  authPassword: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPassword">;
+  authUsername: import("@convex-dev/auth/components/username/_generated/component.js").ComponentApi<"authUsername">;
   proposalsWorkpool: import("@convex-dev/workpool/_generated/component.js").ComponentApi<"proposalsWorkpool">;
 };

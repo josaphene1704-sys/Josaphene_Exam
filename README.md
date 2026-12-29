@@ -51,26 +51,39 @@
 
 ## הרצה מקומית
 
-> יעבוד אחרי שיוקם הקוד. הפקודות לפי [architecture.md](architecture.md), סעיף 7.
+הפקודות לפי [architecture.md](architecture.md), סעיף 7.
 
 ```bash
 npm install
 npx convex dev                                   # starts the Convex dev deployment
 npx convex env set ANTHROPIC_API_KEY "sk-ant-..."  # set the key in Convex only
-npm run dev                                      # starts the Next.js app
+npm run dev                                      # starts the Next.js app on http://localhost:3000
 ```
 
-רשימת משתני הסביבה נמצאת ב-`.env.example`. **אין לשמור מפתחות בקוד או בקובצי `.env` בריפו.**
+האתר צריך את `NEXT_PUBLIC_CONVEX_URL` בקובץ `.env.local`: אותה כתובת כמו `CONVEX_URL` שנכתבה שם על ידי `npx convex dev`. הכתובת ציבורית ואינה סוד. רשימת משתני הסביבה נמצאת ב-`.env.example`. **אין לשמור מפתחות בקוד או בקובצי `.env` בריפו.**
+
+### משתמשים והרשאות
+
+1. נרשמים באתר, בדף **הרשמה**, עם שם משתמש וסיסמה.
+2. חשבון חדש לא רואה שום נתון ("החשבון ממתין לשיוך תפקיד"). מי שיש לו גישה ל-Convex נותן לו תפקיד וחברות:
+
+```bash
+npx convex run staff:grant '{"username":"dana","role":"agent","companies":["NOVA","GALIL"]}'
+npx convex run staff:grant '{"username":"admin","role":"admin","companies":[]}'   # admin: all companies
+```
+
+תפקידים: `agent` (סוכן/ת), `on_call` (תורן/ית), `manager` (מנהל/ת מרכז השירות), `accountant` (הנהלת חשבונות), `admin` (מנהל/ת מערכת). קודי החברות נמצאים ב-`data/companies.json`. הרצה חוזרת מעדכנת את ההרשאה, וכל שינוי נרשם ב-`audit_logs` (ADR-21).
 
 ### בדיקות
 
 ```bash
-npm run typecheck   # TypeScript type check of convex/ and evals/
-npm run lint        # ESLint: Convex rules + tenant rules
+npm run typecheck   # TypeScript type check of the app, convex/ and evals/
+npm run lint        # ESLint: Convex rules + tenant rules + Next.js / React hooks rules
+npm run build       # Next.js production build
 npm test            # Vitest + convex-test, incl. the tenant isolation test
 ```
 
-שלוש הבדיקות רצות אוטומטית ב-GitHub Actions על כל Pull Request ([.github/workflows/ci.yml](.github/workflows/ci.yml)). **טסט הפרדת הלקוחות (`convex/tenant.test.ts`) חייב לעבור לפני כל מיזוג** ([practice.md](practice.md), שלב 5).
+typecheck, lint ו-test רצים אוטומטית ב-GitHub Actions על כל Pull Request ([.github/workflows/ci.yml](.github/workflows/ci.yml)). **טסט הפרדת הלקוחות (`convex/tenant.test.ts`) חייב לעבור לפני כל מיזוג** ([practice.md](practice.md), שלב 5).
 
 ### Evals (בדיקת איכות מול Claude, בתשלום)
 

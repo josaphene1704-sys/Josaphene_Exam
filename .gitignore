@@ -30,3 +30,7 @@ skills-lock.json
 
 # eval results (evals/run.ts): local reports, compared by hand between runs
 evals/results/
+
+# Next.js generated types
+next-env.d.ts
+*.tsbuildinfo

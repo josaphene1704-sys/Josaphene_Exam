@@ -3,6 +3,8 @@
 // Every public query and mutation is built from tenantQuery / tenantMutation.
 // They take `companyId` as an argument, check that the signed-in staff member may
 // access that company, and hand the handler `ctx.companyId` and `ctx.staff`.
+// The one exception is userQuery: the caller's own staff record and company list
+// (convex/staff.ts → me), which the app needs before any company is chosen.
 // This file is the only one allowed to import the raw `query` / `mutation`
 // builders (enforced by ESLint, see eslint.config.mjs).
 import { customMutation, customQuery } from "convex-helpers/server/customFunctions";
@@ -44,6 +46,16 @@ export function ownedBy<T extends { companyId: Id<"companies"> }>(
 ): T | null {
   return doc !== null && doc.companyId === companyId ? doc : null;
 }
+
+/**
+ * For data about the caller only (their own staff record and the companies assigned to
+ * them), where no single companyId applies. The handler gets `ctx.userId`, null when
+ * signed out. Never read a business table through it: those need tenantQuery.
+ */
+export const userQuery = customQuery(query, {
+  args: {},
+  input: async (ctx) => ({ ctx: { userId: await getAuthUserId(ctx) }, args: {} }),
+});
 
 export const tenantQuery = customQuery(query, {
   args: { companyId: v.id("companies") },
