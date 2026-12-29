@@ -96,6 +96,19 @@ describe("source scan: the night assistant (component 2)", () => {
     for (const w of ticketWrites) expect(w.text, w.file).not.toMatch(/"(in_progress|resolved)"/);
   });
 
+  test("in_progress / resolved are written only by the on-call agent's buttons in changeTickets.ts", () => {
+    const writers = allWrites().filter((w) => w.table === "change_tickets" && /"(in_progress|resolved)"/.test(w.text));
+    expect(writers.length).toBeGreaterThan(0);
+    expect([...new Set(writers.map((w) => w.file))]).toEqual(["./changeTickets.ts"]);
+    // and changeTickets.ts is tenant functions only (role + company checks), never internal or Node
+    const source = sources["./changeTickets.ts"];
+    expect(source).not.toMatch(/internal(Mutation|Action|Query)\b/);
+    expect(source).not.toMatch(/"use node"/);
+    for (const m of source.matchAll(/export const (\w+) = (\w+)\(/g)) {
+      expect([m[1], m[2]]).toEqual([m[1], expect.stringMatching(/^tenant(Mutation|Query)$/)]);
+    }
+  });
+
   test("the Claude side (nightAgent.ts) writes nothing itself: only through the checked mutations", () => {
     expect(sources["./nightAgent.ts"]).toBeDefined();
     expect(sources["./nightAgent.ts"]).not.toMatch(/ctx\.db\./);

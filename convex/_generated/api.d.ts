@@ -21,6 +21,7 @@ import type * as ai_schemas from "../ai/schemas.js";
 import type * as aiCalls from "../aiCalls.js";
 import type * as auth from "../auth.js";
 import type * as candidates from "../candidates.js";
+import type * as changeTickets from "../changeTickets.js";
 import type * as evalData from "../evalData.js";
 import type * as evals from "../evals.js";
 import type * as http from "../http.js";
@@ -75,6 +76,7 @@ declare const fullApi: ApiFromModules<{
   aiCalls: typeof aiCalls;
   auth: typeof auth;
   candidates: typeof candidates;
+  changeTickets: typeof changeTickets;
   evalData: typeof evalData;
   evals: typeof evals;
   http: typeof http;

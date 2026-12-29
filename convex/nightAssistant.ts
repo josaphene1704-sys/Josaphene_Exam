@@ -34,6 +34,7 @@ import {
   type EscalationReason,
   type Language,
 } from "./lib/night";
+import { rehydrate } from "./lib/pii";
 import { maskPhone } from "./lib/whatsapp";
 import { nightPool } from "./lib/workpool";
 import { companyTravelers } from "./proposals";
@@ -391,6 +392,7 @@ async function reply(ctx: MutationCtx, conversation: Doc<"night_conversations">,
     companyId: conversation.companyId,
     conversationId: conversation._id,
     direction: "out",
+    author: "bot",
     text: withDisclaimer(text, conversation.language),
     at,
     delivery: { mode, status: mode === "simulator" ? "simulated" : "queued", at },
@@ -556,7 +558,7 @@ export const recordTurn = internalMutation({
 
 // ---------- outgoing, api mode only ----------
 
-/** The text and number of a queued bot reply, or null. */
+/** The text (real names put back) and number of a queued reply, the bot's or the on-call agent's, or null. */
 export const replyPayload = internalQuery({
   args: { messageId: v.id("night_messages") },
   handler: async (ctx, { messageId }): Promise<{ to: string; text: string } | null> => {
@@ -565,7 +567,7 @@ export const replyPayload = internalQuery({
     const conversation = await ctx.db.get("night_conversations", message.conversationId);
     const traveler = conversation ? await ctx.db.get("travelers", conversation.travelerId) : null;
     if (!traveler?.phone || traveler.companyId !== message.companyId) return null;
-    return { to: traveler.phone, text: message.text };
+    return { to: traveler.phone, text: rehydrate(message.text, await companyTravelers(ctx, message.companyId)) };
   },
 });
 
