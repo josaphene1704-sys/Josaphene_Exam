@@ -8,3 +8,15 @@
 body {
   @apply bg-slate-50 font-sans text-slate-900 antialiased;
 }
+
+/* The reconciliation report printed as PDF (ReconScreen ReportPrint): A4 landscape, colors kept. */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+  body {
+    @apply bg-white;
+    print-color-adjust: exact;
+  }
+}

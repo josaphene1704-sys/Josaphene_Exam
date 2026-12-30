@@ -122,19 +122,23 @@ export interface AmadeusAdapter {
   test-console/           Two tabs: a request by hand (samples from data/requests.json or free text) →
                           requests.submit; a night chat as a traveler at a simulated time (?tab=night)
   on-call/                On-call screen, mobile first (night tickets of all the agent's companies)
+  recon/                  Reconciliation screen (?company=NOVA&period=2026-11): reports, run, review, approve, export
   signin/ · signup/       Username + password forms (src/components/AuthForm.tsx)
   auth/signin|refresh|signout/route.ts  Convex Auth route handlers (refresh token in an httpOnly cookie)
-  (next: recon, policies, metrics)
+  (next: policies, metrics)
 /src
   lib/serverAuth.ts       setupConvexAuthServer: which functions may sign in (allowlist)
   lib/convexAuth.tsx      setupConvexAuthNextjs: proxy helpers, server token, provider
   lib/labels.ts           Hebrew labels (roles, statuses, channels, compliance, PII kinds, ticket statuses,
                           actions, policy rules) + Hebrew error messages
   lib/textDir.ts          Direction of a client's text (English → ltr) inside the Hebrew rtl screen
+  lib/reconExport.ts      The client's reconciliation report as Excel sheets (SheetJS, rtl), built in the browser (ADR-32)
   components/             AppShell (header, company picker, nav, sign-out), WorkScreen (queue · request + draft ·
                           the four buttons · copy-ready text), TestConsole, AuthForm, OnCallScreen (tickets list ·
                           traveler file · take / reply / resolved), NightChat (simulated WhatsApp + night.json
-                          scenarios with their expected result)
+                          scenarios with their expected result), ReconScreen (runs · client reports + upload · run ·
+                          discrepancies with source lines + decisions · suggested / unmatched lines · approve · export
+                          Excel / print to PDF · mark as sent)
 proxy.ts                  Next.js proxy: session refresh, signed-out → /signin (not middleware.ts)
 /convex
   schema.ts               Database schema (section 3)
@@ -164,6 +168,7 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
   lib/selection.ts        Aliases (F1, H1...) + selection prompt (one company only) + email options rendered in code
   lib/validate.ts         Validation of the model's selection: aliases, candidate combos, sanity, no amounts (section 4.4)
   lib/match.ts            Reconciliation matcher (deterministic)
+  lib/reconReport.ts      The accountant's review items + the client report: rows and totals per currency, in code
   ai/clientMessage.ts     <client_message> wrapper for client text (prompt injection)
   ai/claude.ts            Claude client wrapper ("use node"): callStructured(), model per call kind from env
   ai/pricing.ts           Model prices + cost per call (section 6.5)
@@ -197,7 +202,8 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
                           detail (traveler file, policy rules for the action, conversation) + take / reply / resolve
   nightEvals.ts · nightEvalData.ts  Night evals (section 4.5): runScenario = one scenario of night.json through
                           whatsapp.receive with inline AI; nightEvalData = reset + read-back, synthetic only
-  reconciliation.ts       Flow 3
+  reconciliation.ts       Flow 3, the accountant's side (tenant functions only): reports, start, runs, runDetail,
+                          decide, approve, exportReport (only after approval), markSent
   http.ts                 Webhooks: /whatsapp/webhook (GET = Meta's setup check, POST = messages)
   crons.ts                Monthly reconciliation
   seed.ts                 Clears business tables and loads /data (npx convex run seed:default)
@@ -401,7 +407,8 @@ sequenceDiagram
     RC->>DB: discrepancies + recon_runs (status=pending_review)
     DB-->>U: review screen
     U->>DB: decide per line + approve run (human only)
-    RC->>U: export Excel / PDF
+    U->>RC: exportReport (approved only) → Excel / print to PDF in the browser
+    U->>RC: markSent (sent by hand, outside the system)
 ```
 
 **סוגי חריגים (מחושבים בקוד בלבד):**
@@ -419,6 +426,8 @@ sequenceDiagram
 **הריצה (`reconciliation.ts`, `reconRun.ts`, `reconAgent.ts`, ADR-30):** מנהלת חשבונות, מנהל או אדמין מתחילים ריצה לחודש (`start`), או ה-cron ב-3 לחודש לכל החברות על החודש הקודם (שעון ישראל). אין ריצה שנייה לאותו חודש כשאחת בתהליך או אחרי אישור. `queued` → `matching` (המנוע, שומר חריגים, התאמות מוצעות ושורות לקוח לא מותאמות) → `explaining`: בקשה אחת ב-Batch API עם כל חריגי הריצה (`recon_explain_v1`, Opus 5.5, `MODEL_RECONCILIATION`), ובדיקה כל דקה עד שה-Batch מסתיים. כל הסבר נבדק בקוד (`lib/recon.ts`): עברית, עד 600 תווים, וכל מספר בו מופיע בשורות של אותו חריג. הסבר חסר או שנכשל, Batch שנכשל או שלא הסתיים תוך 25 שעות → הסבר קבוע שנכתב בקוד מאותם נתונים (`explanationSource: fixed`). בסוף `pending_review` עם הסבר על כל חריג. החלטה על חריג (`decide`) רק ב-`pending_review`; אישור (`approve`) רק כשלכל החריגים יש החלטה. `approved`/`sent` נקבעים רק בפונקציות tenant ב-`reconciliation.ts` (humanGate.test.ts). העלות נרשמת ב-`ai_calls` במחיר Batch (50%).
 
 **נרמול דוח הלקוח (`reconNormalize.ts`, `lib/spreadsheet.ts`, `lib/pdfText.ts`, `lib/normalize.ts`, ADR-31):** מנהלת החשבונות מעלה את דוח ההוצאות של הלקוח (CSV, `.xlsx`, `.xls` או PDF, בכל מבנה, כמו ב-spec §3.4) ל-Convex File Storage (`generateUploadUrl`, `addReport`). קובץ שנדחה (סוג אחר, מעל 10MB, ריצה בתהליך או חודש שאושר) נמחק מיד, והתשובה אומרת למה. דוח באותו שם (גם בפורמט אחר) שעוד לא נקרא מוחלף. בתחילת הריצה, אם יש דוחות שהועלו לחודש: `queued` → `normalizing`. הקובץ נקרא בקוד, לא במודל: שורות עם מספר השורה בקובץ, תאריכי Excel כ-yyyy-mm-dd, ו-CSV נקרא כטקסט כדי ש-06/11/2026 לא יהפוך לתאריך אמריקאי. PDF נקרא משכבת הטקסט שלו (pdf.js דרך `unpdf`): שורה לכל שורת טקסט, תאים לפי רווחים, ועברית מימין לשמאל בסדר קריאה. PDF סרוק (בלי טקסט) נדחה (`SCANNED_PDF`): כתמונה הוא היה מגיע למודל לפני שהקוד מסיר ממנו מספרי כרטיס ודרכון. כל תא עובר `scrubPii`, נוסעי החברה הופכים ל-`TRV-xxxx`, ושם לא מוכר בעמודת השם הופך ל-`PERSON_n` (המיפוי בזיכרון בלבד ולא נשמר). השורות נשלחות ב-Batch אחד לריצה, בקשה לכל 100 שורות עם שורות הכותרת כהקשר (`recon_normalize_v1`, Opus 5.5). כל שורה שהמודל מחזיר נבדקת בקוד מול השורה שהוא ציין: התאריך, הסכום, ה-PNR וקוד ה-TRV חייבים להופיע בה, והמטבע חייב להתאים לשורה או לכותרת (אין סימון מטבע → ILS). שורה שלא עברה, או שורה עם תאריך וסכום שהמודל לא החזיר, נרשמת כ"לא נקלטה" עם מספר השורה והסיבה בלבד, בלי התוכן. בקשה אחת שנכשלה → הדוח כולו `failed` ולא נכנסות ממנו שורות חלקיות. דוח שנורמל מחליף את שורות הלקוח של החודש שהגיעו מדוח באותו שם, הקובץ נמחק בכל מקרה, והריצה חוזרת ל-`queued` להתאמה. בלי דוח שהועלה, ההתאמה רצה על השורות שכבר במסד (ה-seed, סימולטור).
+
+**מסך הסקירה והדוח ללקוח (`/recon`, `ReconScreen.tsx`, `lib/reconReport.ts`, `src/lib/reconExport.ts`, ADR-32):** רק `accountant`, `manager` ו-`admin`, רק בחברות שלהם (כל פונקציה היא tenant). לכל חודש: הדוחות שהועלו והשורות שלא נקלטו, הריצה האחרונה (מתעדכנת לבד), וכל חריג עם ההסבר והשורות שמהן נוצר (`runDetail`). השמות מוחזרים בקוד למסך ולדוח בלבד; במסד נשארים קודי `TRV`. מוצגות גם ההתאמות המוצעות ושורות הלקוח בלי חיוב (spec R5). החלטה לכל חריג, ואישור. אחרי אישור בלבד, `exportReport` (mutation, נרשם ב-`audit_logs`) מחזיר את נתוני הדוח: שורות "מאושר" ו"לתיקון" בסדר קבוע לפי סוג, ספירה של "לא רלוונטי", שורות לקוח בלי חיוב, וסכומים לכל מטבע בנפרד, מחושבים בקוד מהשורות השמורות (spec §9.4). הדפדפן בונה מהם קובץ Excel (שלושה גיליונות, מימין לשמאל) או דף הדפסה שנשמר כ-PDF (A4 לרוחב). שום קובץ לא נשמר ושום דבר לא נשלח: מנהלת החשבונות שולחת ולוחצת "נשלח" (`markSent`, `approved` → `sent`, נרשם). חודש עם ריצה מציג רק את הריצה האחרונה, ו"התחלת ריצה" מופיעה רק כשאין ריצה לחודש (פער בשרת: #54).
 
 ---
 
@@ -783,6 +792,8 @@ export default defineSchema({
     finishedAt: v.optional(v.number()),                        // reached pending_review
     approvedBy: v.optional(v.id("users")),
     approvedAt: v.optional(v.number()),
+    sentBy: v.optional(v.id("users")),                         // marked as sent to the client (by hand)
+    sentAt: v.optional(v.number()),
   }).index("by_company_period", ["companyId", "period"]),
 
   discrepancies: defineTable({
@@ -1314,5 +1325,6 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-29 | 2026-12-29 | **מנוע ההתאמות: חריג אחד לכל כרטיס, לפי סדר עדיפות קבוע** (סעיף 2.3), בקוד טהור (`lib/match.ts`) שמקבל שורות של חברה אחת בלבד וזורק שגיאה על קלט מעורב. הסף להפרש סכום מחושב מסכום החשבונית (הגבוה מבין 5 ₪ ו-1%), וההתאמה העמומה (אותו נוסע, ±2 ימים, ±3%) רק בין דוח הלקוח לחשבונית, לא בין Amadeus ל-Priority. התאמה עמומה לא הופכת לחריג, וגם לא נבדק בה סף ההפרש | מנהלת החשבונות מטפלת בכרטיס, לא בזוג שורות: אותה בעיה שמופיעה פעמיים (למשל דמי שינוי שמופיעים גם מול הנסיעה וגם מול דוח הלקוח) הייתה מכפילה עבודה ומעלה את שיעור החריגים השגויים (יעד 10%, spec §9.4). ב-Amadeus וב-Priority יש מזהים, ולכן התאמה עמומה ביניהן הייתה עלולה להסתיר חיוב אמיתי בלי נסיעה. בדוח הלקוח המזהים חסרים לעתים קרובות, ושם היא חוסכת עבודה ידנית בלי להכריע: אדם מאשר | דוחות שבהם בעיות משניות בכרטיס (למשל חיוב כפול וגם הפרש) חשובות לחוד: להוסיף רשימת ממצאים משניים לחריג. מבנה שבו PNR אחד מכסה כמה שירותים בלי מספר כרטיס |
 | ADR-30 | 2026-12-30 | **הסברי החריגים: בקשה אחת לכל ריצה ב-Batch API, ובדיקת מספרים לכל חריג בנפרד** (סעיף 2.3). Batch נפרד לכל ריצה (חברה וחודש), ולא Batch אחד לכל החברות. בבקשה כל חריגי הריצה, כל אחד בבלוק עם מפתח משלו; מספר בהסבר מותר רק אם הוא בבלוק של אותו חריג. הסבר שנכשל מוחלף בהסבר קבוע מהקוד, והריצה ממשיכה. ה-Evals שולחים את אותה בקשה כקריאה רגילה | המחיר זהה (ההנחה היא לכל בקשה, לא לכל Batch), וכך כל ריצה עצמאית: ריצה ידנית לא מחכה ל-cron, וכשל של חברה אחת לא עוצר אחרות. בקשה אחת לריצה חוסכת את חזרת ה-system prompt. בדיקה לכל חריג בנפרד מונעת מספר נכון של חריג אחר בהסבר הלא נכון. Evals בקריאה רגילה נותנים תוצאה תוך דקה במקום עד 24 שעות | ריצות של מאות חריגים לחברה (הפלט ארוך מדי לבקשה אחת): בקשה לכל קבוצת חריגים. אם Batch מתעכב שוב ושוב מעבר ל-15 דקות: קריאה רגילה לריצות ידניות |
 | ADR-31 | 2026-12-30 | **נרמול דוח הלקוח: הקובץ נקרא בקוד, המודל רק ממפה שורות, וכל ערך נבדק מול השורה שלו** (סעיף 2.3). CSV, Excel ו-PDF כמו ב-spec §3.4: Excel ב-SheetJS 0.20.3 מהמקור הרשמי, CSV בפרסר שלנו, PDF משכבת הטקסט ב-`unpdf` (pdf.js). PDF סרוק (בלי טקסט) נדחה. בקשה ל-Opus 5.5 לכל 100 שורות ב-Batch אחד לריצה. תאריך, סכום, PNR וקוד TRV של כל שורה חייבים להופיע בשורה שהמודל ציין. שורה שלא עברה "לא נקלטה" (מספר שורה וסיבה), ובקשה שנכשלה מפילה את הדוח כולו. דוח מחליף שורות של דוח באותו שם; הקובץ נמחק בסוף | קריאה בקוד שומרת מספרי שורות ותאריכים כפי שהלקוח כתב, ומאפשרת לבדוק כל ערך: המודל לא יכול להמציא סכום או תאריך בלי שזה ייתפס. PDF נשלח למודל רק כטקסט אחרי הסרת מידע רגיש; שליחה כמסמך הייתה מעבירה מספרי כרטיס ודרכון לפני הסינון (spec §6.4), ולכן סריקה נדחית. דוח חלקי היה מייצר חריגים "חסר בדוח הלקוח" שגויים, ולכן הכל או כלום. exceljs נדחתה כי היא מושכת תלות עם חולשת אבטחה (`unzipper`, Zip Slip); עותק SheetJS ב-npm (0.18.5) ישן ועם CVE. `npm audit --omit=dev`: 0 חולשות | דוחות סרוקים: זיהוי טקסט (OCR) בצד השרת לפני הסינון, ואז אותו מסלול. PDF שבו תאים צמודים מדי (פער קטן מרווח) מתמזגים לתא אחד: הערכים עדיין בשורה והבדיקות עוברות, אבל מספר כרטיס צמוד לתאריך עלול להפיל את השורה ל"לא נקלטה". דוחות של אלפי שורות: Batch לכל דוח |
+| ADR-32 | 2026-12-30 | **הדוח ללקוח נבנה בדפדפן מנתונים שהשרת נותן רק אחרי אישור.** `exportReport` (tenant mutation) בודק שהריצה `approved`/`sent`, רושם ב-`audit_logs` ומחזיר את השורות והסכומים שחושבו בקוד (`lib/reconReport.ts`). Excel נכתב בדפדפן ב-SheetJS שכבר בפרויקט (גיליון מימין לשמאל, סכומים כמספרים). PDF: דף דוח מעוצב להדפסה (`print:` ב-Tailwind, A4 לרוחב), והמשתמש שומר אותו כ-PDF מחלון ההדפסה. "נשלח ללקוח" הוא סימון ידני (`markSent`) | השער לפני האישור נאכף בשרת (ADR-11), כך שגם קריאה ישירה לא מוציאה דוח לא מאושר. הדפדפן מציג עברית מימין לשמאל, מספרים ושמות באנגלית בצורה נכונה בלי ספריות; PDF שנבנה בקוד היה דורש 3 ספריות וגופן עברי, ואת סדר הכתיבה מימין לשמאל צריך לבנות ידנית ושביר. בלי קבצים בשרת אין עוד עותק של נתוני לקוח לשמור ולמחוק. שליחה אוטומטית ללקוח מחוץ לתחום (spec §4) | דרישה לשלוח את הדוח מהמערכת (מייל דרך Graph, עם אישור): אז קובץ PDF שנוצר בשרת. דוחות של אלפי שורות: ייצוא בעמודים |
 
 </div>

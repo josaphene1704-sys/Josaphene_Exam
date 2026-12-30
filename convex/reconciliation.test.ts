@@ -5,11 +5,16 @@ import type { Message } from "@anthropic-ai/sdk/resources/messages";
 import type { BatchCreateParams, MessageBatchIndividualResponse } from "@anthropic-ai/sdk/resources/messages/batches";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import expected from "../data/expected/reconciliation.json";
+import expenseJson from "../data/reconciliation/expense_lines.json";
+import invoiceJson from "../data/reconciliation/invoices.json";
+import tripJson from "../data/reconciliation/trip_lines.json";
+import travelerJson from "../data/travelers.json";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { ActionCtx } from "./_generated/server";
 import type { BatchClient } from "./ai/claude";
 import { costUsd } from "./ai/pricing";
+import { totalsByCurrency, type SourceLine } from "./lib/reconReport";
 import { MAX_WAIT_MS, POLL_MS, explainWith, pollWith } from "./reconAgent";
 import { newTest, signInAs, type TestConvex } from "./test.setup";
 
@@ -347,5 +352,136 @@ describe("the monthly cron", () => {
     expect(runs).toHaveLength(Object.keys(company).length);
     expect(runs.filter((r) => r.startedBy === undefined)).toHaveLength(Object.keys(company).length - 1);
     expect(runs.every((r) => r.period === PERIOD && r.status === "queued")).toBe(true);
+  });
+});
+
+describe("the review screen and the report to the client (#50)", () => {
+  /** A run of `code` in pending_review (fixed explanations), as the accountant sees it. */
+  async function reviewRun(code: string) {
+    const { runId, accountant } = await startAndMatch(code);
+    const fake = fakeBatch({ error: "x" }, 0);
+    await explainWith(ctx, runId, fake.client);
+    await pollWith(ctx, scheduled.at(-1)!.args as never, fake.client);
+    const companyId = company[code];
+    const detail = await accountant.query(api.reconciliation.runDetail, { companyId, runId });
+    return { runId, accountant, companyId, detail };
+  }
+
+  /** The source line as the seed file has it: same amount, date, reference and the traveler's real name. */
+  function expectFromSource(code: string, l: SourceLine) {
+    const name = (ref?: string) => travelerJson.find((t) => t.companyCode === code && t.travelerRef === ref)?.displayName ?? ref ?? null;
+    const src =
+      l.source === "invoice"
+        ? invoiceJson.find((r) => r.companyCode === code && r.invoiceNumber === l.ref)
+        : l.source === "expense"
+          ? expenseJson.find((r) => r.companyCode === code && `${r.sourceFileName} · ${r.lineNo}` === l.ref)
+          : tripJson.find((r) => r.companyCode === code && r.pnr === l.pnr && r.serviceDate === l.date);
+    expect(src, `${code} ${l.source} ${l.ref}`).toBeDefined();
+    expect(l.amount).toEqual(src!.amount);
+    expect(l.date).toBe(src!.serviceDate);
+    expect(l.travelerName).toBe(name(src!.travelerRef));
+  }
+
+  test("every discrepancy comes with its source lines, as in the source files, with real names", async () => {
+    for (const code of Object.keys(company)) {
+      const { detail } = await reviewRun(code);
+      const want = expected.discrepancies.filter((d) => d.companyCode === code);
+      expect(detail.items).toHaveLength(want.length);
+      expect(detail.pending).toBe(want.length);
+      for (const item of detail.items) {
+        const lines = [item.trip, ...item.invoices, item.expense].filter((l): l is SourceLine => l !== null);
+        expect(lines.length).toBeGreaterThan(0);
+        for (const l of lines) expectFromSource(code, l);
+        expect(item.explanation.length).toBeGreaterThan(0);
+        expect(item.explanation).not.toMatch(/TRV-[A-Z]{2}\d+/);
+      }
+      for (const l of detail.unmatched) expectFromSource(code, l);
+    }
+  });
+
+  test("the suggested match shows the invoice next to the client line", async () => {
+    const { detail } = await reviewRun("GALIL");
+    const want = expected.suggestedMatches.filter((s) => s.companyCode === "GALIL");
+    expect(detail.suggested).toHaveLength(want.length);
+    expect(detail.suggested[0].invoice?.ref).toBe(want[0].invoiceNumber);
+    expect(detail.suggested[0].expense?.ref).toBe(`${want[0].expenseLine.sourceFileName} · ${want[0].expenseLine.lineNo}`);
+  });
+
+  test("runs: the company's runs, newest month first", async () => {
+    const { as } = await staffUser("accountant", ["NOVA"]);
+    await as.mutation(api.reconciliation.start, { companyId: company.NOVA, period: "2026-10" });
+    await as.mutation(api.reconciliation.start, { companyId: company.NOVA, period: "2026-11" });
+    const list = await as.query(api.reconciliation.runs, { companyId: company.NOVA });
+    expect(list.map((r) => [r.period, r.status])).toEqual([
+      ["2026-11", "queued"],
+      ["2026-10", "queued"],
+    ]);
+  });
+
+  test("the report is refused before approval, then built from the stored lines without not_relevant", async () => {
+    const { runId, accountant, companyId, detail } = await reviewRun("NOVA");
+    await expect(accountant.mutation(api.reconciliation.exportReport, { companyId, runId, format: "excel" })).rejects.toThrow(
+      /NOT_APPROVED/,
+    );
+    const [skipped, ...kept] = detail.items;
+    await accountant.mutation(api.reconciliation.decide, { companyId, discrepancyId: skipped._id, decision: "not_relevant" });
+    for (const [i, d] of kept.entries()) {
+      await accountant.mutation(api.reconciliation.decide, { companyId, discrepancyId: d._id, decision: i % 2 ? "to_fix" : "confirmed" });
+    }
+    await accountant.mutation(api.reconciliation.approve, { companyId, runId });
+
+    const report = await accountant.mutation(api.reconciliation.exportReport, { companyId, runId, format: "excel" });
+    expect(report.period).toBe(PERIOD);
+    expect(report.rows).toHaveLength(kept.length);
+    expect(report.decisions.not_relevant).toBe(1);
+    expect(report.decisions.confirmed + report.decisions.to_fix).toBe(kept.length);
+    // the totals are the invoices of the kept discrepancies, as in invoices.json (spec §9.4)
+    const keptInvoices = kept.flatMap((d) => d.invoices.map((l) => invoiceJson.find((r) => r.invoiceNumber === l.ref)!.amount));
+    expect(report.totals.invoices).toEqual(totalsByCurrency(keptInvoices));
+    const types = (rows: { type: string }[]) => rows.map((r) => r.type).sort();
+    expect(types(report.rows)).toEqual(types(kept));
+
+    const actions = await t.run((c) => c.db.query("audit_logs").withIndex("by_company_at", (q) => q.eq("companyId", companyId)).collect());
+    const exports = actions.filter((a) => a.action === "recon.export");
+    expect(exports).toHaveLength(1);
+    expect(JSON.parse(exports[0].details ?? "{}")).toEqual({ format: "excel", rows: kept.length });
+  });
+
+  test("no report while the run is still in progress", async () => {
+    const { runId, accountant } = await startAndMatch("ORAN");
+    expect((await runOf(runId))?.status).toBe("explaining");
+    await expect(
+      accountant.mutation(api.reconciliation.exportReport, { companyId: company.ORAN, runId, format: "pdf" }),
+    ).rejects.toThrow(/NOT_APPROVED/);
+  });
+
+  test("marked as sent only after approval, once; the report can still be exported", async () => {
+    const { runId, accountant, companyId, detail } = await reviewRun("BLUE");
+    await expect(accountant.mutation(api.reconciliation.markSent, { companyId, runId })).rejects.toThrow(/NOT_APPROVED/);
+    for (const d of detail.items) {
+      await accountant.mutation(api.reconciliation.decide, { companyId, discrepancyId: d._id, decision: "confirmed" });
+    }
+    await accountant.mutation(api.reconciliation.approve, { companyId, runId });
+    await accountant.mutation(api.reconciliation.markSent, { companyId, runId });
+    const run = await runOf(runId);
+    expect(run?.status).toBe("sent");
+    expect(run?.sentAt).toBeGreaterThan(0);
+    expect(run?.sentBy).toBe(run?.approvedBy);
+    await expect(accountant.mutation(api.reconciliation.markSent, { companyId, runId })).rejects.toThrow(/ALREADY_SENT/);
+    const report = await accountant.mutation(api.reconciliation.exportReport, { companyId, runId, format: "pdf" });
+    expect(report.rows).toHaveLength(detail.items.length);
+    const actions = await t.run((c) => c.db.query("audit_logs").withIndex("by_company_at", (q) => q.eq("companyId", companyId)).collect());
+    expect(actions.filter((a) => a.action === "recon.sent")).toHaveLength(1);
+  });
+
+  test("only an accountant, a manager or an admin sees, exports or marks a run", async () => {
+    const { runId, companyId } = await reviewRun("HELIX");
+    for (const role of ["agent", "on_call"] as const) {
+      const { as } = await staffUser(role, ["HELIX"]);
+      await expect(as.query(api.reconciliation.runs, { companyId })).rejects.toThrow(/FORBIDDEN_ROLE/);
+      await expect(as.query(api.reconciliation.runDetail, { companyId, runId })).rejects.toThrow(/FORBIDDEN_ROLE/);
+      await expect(as.mutation(api.reconciliation.exportReport, { companyId, runId, format: "excel" })).rejects.toThrow(/FORBIDDEN_ROLE/);
+      await expect(as.mutation(api.reconciliation.markSent, { companyId, runId })).rejects.toThrow(/FORBIDDEN_ROLE/);
+    }
   });
 });

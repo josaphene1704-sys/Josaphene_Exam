@@ -148,6 +148,106 @@ export const POLICY_RULE_LABELS: Record<string, string> = {
   approvalRequiredAbove: "סכום שמחייב אישור",
 };
 
+// ---------- the reconciliation screen (component 3) ----------
+
+type Run = Doc<"recon_runs">;
+type Discrepancy = Doc<"discrepancies">;
+
+export const RUN_STATUS_LABELS: Record<Run["status"], string> = {
+  queued: "בתור",
+  normalizing: "קורא את דוחות הלקוח",
+  matching: "מתאים שורות",
+  explaining: "מנסח הסברים",
+  pending_review: "ממתין לבדיקה",
+  approved: "אושר",
+  sent: "נשלח ללקוח",
+};
+
+export const RUN_STATUS_STYLES: Record<Run["status"], string> = {
+  queued: "bg-slate-100 text-slate-700",
+  normalizing: "bg-slate-100 text-slate-700",
+  matching: "bg-slate-100 text-slate-700",
+  explaining: "bg-slate-100 text-slate-700",
+  pending_review: "bg-sky-100 text-sky-800",
+  approved: "bg-emerald-100 text-emerald-800",
+  sent: "bg-emerald-100 text-emerald-800",
+};
+
+export const DISCREPANCY_TYPE_LABELS: Record<Discrepancy["type"], string> = {
+  charge_without_trip: "חיוב בלי נסיעה",
+  trip_without_charge: "נסיעה בלי חיוב",
+  amount_diff: "הפרש סכום",
+  duplicate_charge: "חיוב כפול",
+  missing_in_client_report: "חסר בדוח ההוצאות של הלקוח",
+};
+
+export const DECISION_LABELS: Record<Discrepancy["decision"], string> = {
+  pending: "ממתין להחלטה",
+  confirmed: "מאושר",
+  to_fix: "לתיקון",
+  not_relevant: "לא רלוונטי",
+};
+
+export const DECISION_STYLES: Record<Discrepancy["decision"], string> = {
+  pending: "bg-amber-100 text-amber-900",
+  confirmed: "bg-emerald-100 text-emerald-800",
+  to_fix: "bg-orange-100 text-orange-800",
+  not_relevant: "bg-slate-200 text-slate-600",
+};
+
+export const SOURCE_LABELS: Record<"trip" | "invoice" | "expense", string> = {
+  trip: "Amadeus (נסיעה)",
+  invoice: "Priority (חשבונית)",
+  expense: "דוח הלקוח",
+};
+
+export const REPORT_STATUS_LABELS: Record<Doc<"expense_reports">["status"], string> = {
+  uploaded: "הועלה, ייקרא בריצה הבאה",
+  normalizing: "בקריאה",
+  normalized: "נקרא",
+  failed: "לא נקרא",
+};
+
+/** Why a client report was not read (reconNormalize.ts, lib/reportFiles.ts) or refused at upload. */
+export const REPORT_ERROR_LABELS: Record<string, string> = {
+  UNSUPPORTED_FILE: "סוג קובץ שלא נתמך. אפשר להעלות Excel, CSV או PDF.",
+  FILE_TOO_LARGE: "הקובץ גדול מ-10MB.",
+  TOO_MANY_ROWS: "בקובץ יותר מ-5,000 שורות.",
+  UNREADABLE_FILE: "לא הצלחנו לקרוא את הקובץ (פגום או מוגן בסיסמה).",
+  EMPTY_FILE: "הקובץ ריק.",
+  SCANNED_PDF: "PDF סרוק (תמונה בלי טקסט). צריך PDF שנשמר מ-Excel או מ-Word, או את קובץ ה-Excel עצמו.",
+  NO_ROWS: "לא נמצאו בקובץ שורות לקרוא.",
+  FILE_MISSING: "הקובץ לא נמצא באחסון.",
+  AI_FAILED: "קריאת הדוח נכשלה. אפשר להעלות אותו שוב ולהריץ מחדש.",
+  NOT_PROCESSED: "הדוח לא עובד בריצה.",
+  TOO_MANY_REPORTS: "הועלו יותר מדי דוחות לחודש הזה.",
+  RUN_IN_PROGRESS: "יש ריצה בתהליך לחודש הזה. אפשר להעלות דוח אחרי שהיא תסתיים.",
+  RUN_ALREADY_APPROVED: "הדוח של החודש הזה כבר אושר.",
+};
+
+/** Why a client report row was not captured (lib/normalize.ts RejectReason). */
+export const REJECT_REASON_LABELS: Record<string, string> = {
+  row_not_found: "השורה לא נמצאה בקובץ",
+  duplicate_row: "השורה הוחזרה פעמיים",
+  date_not_in_row: "התאריך לא מופיע בשורה",
+  amount_not_in_row: "הסכום לא מופיע בשורה",
+  currency_not_in_row: "המטבע לא תואם לשורה",
+  pnr_not_in_row: "קוד ההזמנה לא מופיע בשורה",
+  traveler_not_in_row: "הנוסע לא מופיע בשורה",
+  not_returned: "שורה עם תאריך וסכום שלא נקלטה",
+};
+
+/** The reconciliation's own wording for codes shared with other screens. */
+export const RECON_ERROR_MESSAGES: Record<string, string> = {
+  NOT_FOUND: "הריצה, החריג או הדוח לא נמצאו.",
+  NOT_PENDING_REVIEW: "אפשר להחליט ולאשר רק בריצה שממתינה לבדיקה.",
+  UNDECIDED_DISCREPANCIES: "יש חריגים בלי החלטה. צריך לסמן החלטה לכל חריג לפני האישור.",
+  NOT_APPROVED: "את הדוח אפשר לייצא ולסמן כנשלח רק אחרי אישור.",
+  ALREADY_SENT: "הדוח כבר סומן כנשלח.",
+  INVALID_PERIOD: "החודש לא תקין.",
+  ...REPORT_ERROR_LABELS,
+};
+
 /** Hebrew text for the ConvexError codes the server throws. */
 const ERROR_MESSAGES: Record<string, string> = {
   UNAUTHENTICATED: "פג תוקף הכניסה. צריך להיכנס שוב.",
@@ -176,11 +276,11 @@ const ERROR_MESSAGES: Record<string, string> = {
   TIME_INVALID: "הזמן המדומה לא תקין (יותר משנתיים מהיום).",
 };
 
-/** A user-facing Hebrew message for an error from a Convex call. */
-export function errorMessage(error: unknown): string {
+/** A user-facing Hebrew message for an error from a Convex call. `messages`: a screen's own wording, first. */
+export function errorMessage(error: unknown, messages: Record<string, string> = {}): string {
   const code =
     typeof error === "object" && error !== null && "data" in error && typeof error.data === "string"
       ? error.data
       : null;
-  return (code && ERROR_MESSAGES[code]) ?? "משהו השתבש. כדאי לנסות שוב.";
+  return (code && (messages[code] ?? ERROR_MESSAGES[code])) ?? "משהו השתבש. כדאי לנסות שוב.";
 }

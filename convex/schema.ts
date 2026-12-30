@@ -412,6 +412,8 @@ export default defineSchema({
     finishedAt: v.optional(v.number()), // reached pending_review
     approvedBy: v.optional(v.id("users")),
     approvedAt: v.optional(v.number()),
+    sentBy: v.optional(v.id("users")), // the accountant marked the exported report as sent to the client
+    sentAt: v.optional(v.number()),
   }).index("by_company_period", ["companyId", "period"]),
 
   discrepancies: defineTable({

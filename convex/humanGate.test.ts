@@ -128,16 +128,26 @@ describe("source scan: the night assistant (component 2)", () => {
 
 // Component 3: a reconciliation run is approved only by the accountant (spec.md §3.4 step 7).
 describe("source scan: the reconciliation (component 3)", () => {
-  test("approved / sent on a run or a discrepancy are written only in reconciliation.ts, approved only in approve", () => {
+  test("approved / sent on a run or a discrepancy are written only in reconciliation.ts: approved in approve, sent in markSent", () => {
     const writes = allWrites().filter((w) => ["recon_runs", "discrepancies"].includes(w.table ?? ""));
     expect(writes.filter((w) => w.file === "./reconRun.ts").length).toBeGreaterThan(0);
     const gated = writes.filter((w) => /"(approved|sent)"/.test(w.text));
     expect(gated.length).toBeGreaterThan(0);
     expect([...new Set(gated.map((w) => w.file))]).toEqual(["./reconciliation.ts"]);
     const source = sources["./reconciliation.ts"];
-    const start = source.indexOf("export const approve");
-    expect(start).toBeGreaterThan(-1);
-    for (const w of gated) expect(source.indexOf(w.text)).toBeGreaterThan(start);
+    // Each write sits inside its function: after its export, before the next one
+    const body = (name: string) => {
+      const start = source.indexOf(`export const ${name} =`);
+      expect(start, name).toBeGreaterThan(-1);
+      const next = source.indexOf("export const ", start + 1);
+      return source.slice(start, next === -1 ? undefined : next);
+    };
+    const approved = gated.filter((w) => /"approved"/.test(w.text));
+    const sent = gated.filter((w) => /"sent"/.test(w.text));
+    expect(approved.length).toBeGreaterThan(0);
+    expect(sent.length).toBeGreaterThan(0);
+    for (const w of approved) expect(body("approve")).toContain(w.text);
+    for (const w of sent) expect(body("markSent")).toContain(w.text);
   });
 
   test("reconciliation.ts is tenant functions only (role + company checks), never internal or Node", () => {
