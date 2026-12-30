@@ -56,10 +56,20 @@ export function OnCallScreen({ companies, role }: { companies: Company[]; role: 
   const params = useSearchParams();
   const allowed = ON_CALL_ROLES.includes(role);
 
-  // One live tenant query per company (ADR-27): the server checks each company on its own
-  const results = useQueries(
-    allowed ? Object.fromEntries(companies.map((c) => [c._id, { query: api.changeTickets.queue, args: { companyId: c._id } }])) : {},
+  // One live tenant query per company (ADR-27): the server checks each company on its own.
+  // useQueries resubscribes whenever this object changes, so it must keep its identity between
+  // renders: a new object on every render loops forever (React #301, issue #59).
+  const companyIds = companies.map((c) => c._id).join(",");
+  const queries = useMemo(
+    () =>
+      allowed && companyIds
+        ? Object.fromEntries(
+            companyIds.split(",").map((id) => [id, { query: api.changeTickets.queue, args: { companyId: id as Id<"companies"> } }]),
+          )
+        : {},
+    [allowed, companyIds],
   );
+  const results = useQueries(queries);
   const loading = companies.some((c) => results[c._id] === undefined);
   const items = useMemo(() => {
     const all: Item[] = [];
