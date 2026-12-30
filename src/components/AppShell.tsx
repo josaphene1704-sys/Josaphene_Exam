@@ -1,7 +1,7 @@
 "use client";
 
 // The frame of the agent app: who is signed in, their role, the company they work on, the
-// pages (work screen, test console, on-call) and sign-out. The chosen company is in the URL
+// pages (work screen, test console, on-call, reconciliation) and sign-out. The chosen company is in the URL
 // (?company=NOVA), so a link or a reload keeps it. The on-call screen covers all the agent's
 // companies at once, so it has no company picker.
 import { useAuthActions } from "@convex-dev/auth/react";
@@ -12,10 +12,11 @@ import type { ReactNode } from "react";
 import { api } from "@/convex/_generated/api";
 import { OFFICE_LABELS, ROLE_LABELS } from "@/src/lib/labels";
 import { OnCallScreen } from "./OnCallScreen";
+import { RECON_ROLES, ReconScreen } from "./ReconScreen";
 import { TestConsole } from "./TestConsole";
 import { WorkScreen } from "./WorkScreen";
 
-export type View = "work" | "console" | "on_call";
+export type View = "work" | "console" | "on_call" | "recon";
 
 const ON_CALL_ROLES = ["on_call", "manager", "admin"];
 
@@ -33,7 +34,7 @@ export function AppShell({ preloadedMe, view }: { preloadedMe: Preloaded<typeof 
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="flex flex-wrap items-center gap-4 border-b border-slate-200 bg-white px-6 py-3">
+      <header className="flex flex-wrap items-center gap-4 border-b border-slate-200 bg-white px-6 py-3 print:hidden">
         <span className="text-lg font-semibold text-sky-800">מצפן AI</span>
 
         {company && view !== "on_call" ? (
@@ -65,6 +66,11 @@ export function AppShell({ preloadedMe, view }: { preloadedMe: Preloaded<typeof 
             {ON_CALL_ROLES.includes(me.staff.role) ? (
               <NavLink href="/on-call" active={view === "on_call"}>
                 תורנות
+              </NavLink>
+            ) : null}
+            {RECON_ROLES.includes(me.staff.role) ? (
+              <NavLink href={withCompany("/recon")} active={view === "recon"}>
+                התאמות חודשיות
               </NavLink>
             ) : null}
           </nav>
@@ -106,6 +112,9 @@ export function AppShell({ preloadedMe, view }: { preloadedMe: Preloaded<typeof 
       ) : me?.staff && company ? (
         view === "on_call" ? (
           <OnCallScreen companies={companies} role={me.staff.role} />
+        ) : view === "recon" ? (
+          // key: a new company starts with a clean screen
+          <ReconScreen key={company._id} company={company} role={me.staff.role} />
         ) : view === "work" ? (
           // key: a new company starts with a clean screen (no half-written edit carried over)
           <WorkScreen key={company._id} company={company} role={me.staff.role} />

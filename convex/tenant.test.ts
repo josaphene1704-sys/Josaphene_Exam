@@ -216,6 +216,21 @@ describe("tenant isolation: reconciliation (component 3)", () => {
     await expect(accountantA.mutation(api.reconciliation.approve, { companyId: GALIL, runId: b.runId })).rejects.toThrow(/FORBIDDEN/);
   });
 
+  test("the review screen: company A cannot list, read, export or mark company B's run", async () => {
+    const accountantA = await staffUser("accountant", ["NOVA"]);
+    const b = await pendingRun("GALIL");
+    const { GALIL, NOVA } = company;
+    await expect(accountantA.query(api.reconciliation.runs, { companyId: GALIL })).rejects.toThrow(/FORBIDDEN/);
+    await expect(accountantA.query(api.reconciliation.runDetail, { companyId: GALIL, runId: b.runId })).rejects.toThrow(/FORBIDDEN/);
+    await expect(accountantA.mutation(api.reconciliation.exportReport, { companyId: GALIL, runId: b.runId, format: "excel" })).rejects.toThrow(/FORBIDDEN/);
+    await expect(accountantA.mutation(api.reconciliation.markSent, { companyId: GALIL, runId: b.runId })).rejects.toThrow(/FORBIDDEN/);
+    // through A's own company id, B's run is not found
+    await expect(accountantA.query(api.reconciliation.runDetail, { companyId: NOVA, runId: b.runId })).rejects.toThrow(/NOT_FOUND/);
+    await expect(accountantA.mutation(api.reconciliation.exportReport, { companyId: NOVA, runId: b.runId, format: "pdf" })).rejects.toThrow(/NOT_FOUND/);
+    await expect(accountantA.mutation(api.reconciliation.markSent, { companyId: NOVA, runId: b.runId })).rejects.toThrow(/NOT_FOUND/);
+    expect(await accountantA.query(api.reconciliation.runs, { companyId: NOVA })).toEqual([]);
+  });
+
   test("company B's run and discrepancies read as not found through company A's id", async () => {
     const accountantA = await staffUser("accountant", ["NOVA"]);
     const b = await pendingRun("GALIL");

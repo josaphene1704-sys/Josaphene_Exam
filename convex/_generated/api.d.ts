@@ -42,6 +42,7 @@ import type * as lib_normalize from "../lib/normalize.js";
 import type * as lib_pdfText from "../lib/pdfText.js";
 import type * as lib_pii from "../lib/pii.js";
 import type * as lib_recon from "../lib/recon.js";
+import type * as lib_reconReport from "../lib/reconReport.js";
 import type * as lib_reportFiles from "../lib/reportFiles.js";
 import type * as lib_rules from "../lib/rules.js";
 import type * as lib_selection from "../lib/selection.js";
@@ -113,6 +114,7 @@ declare const fullApi: ApiFromModules<{
   "lib/pdfText": typeof lib_pdfText;
   "lib/pii": typeof lib_pii;
   "lib/recon": typeof lib_recon;
+  "lib/reconReport": typeof lib_reconReport;
   "lib/reportFiles": typeof lib_reportFiles;
   "lib/rules": typeof lib_rules;
   "lib/selection": typeof lib_selection;
