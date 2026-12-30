@@ -117,3 +117,123 @@ describe("staff.grant", () => {
     );
   });
 });
+
+describe("the users screen (#65, ADR-35)", () => {
+  const companyId = async (code: string) =>
+    (await t.run((ctx) =>
+      ctx.db
+        .query("companies")
+        .withIndex("by_code", (q) => q.eq("code", code))
+        .unique(),
+    ))!._id;
+  const staffRow = (userId: Id<"users">) =>
+    t.run((ctx) =>
+      ctx.db
+        .query("staff")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .unique(),
+    );
+  const auditFor = (entityId: string) =>
+    t.run((ctx) =>
+      ctx.db
+        .query("audit_logs")
+        .withIndex("by_entity", (q) => q.eq("entityTable", "staff").eq("entityId", entityId))
+        .collect(),
+    );
+
+  test("only an admin or a manager may open it", async () => {
+    await expect(t.query(api.staff.accounts, {})).rejects.toThrow(/UNAUTHENTICATED/);
+    const waiting = await signUp("dana");
+    await expect((await signInAs(t, waiting)).query(api.staff.accounts, {})).rejects.toThrow(/FORBIDDEN/);
+    const agent = await signUp("avi");
+    await t.mutation(internal.staff.grant, { username: "avi", role: "agent", companies: ["NOVA"] });
+    const asAgent = await signInAs(t, agent);
+    await expect(asAgent.query(api.staff.accounts, {})).rejects.toThrow(/FORBIDDEN/);
+    await expect(asAgent.mutation(api.staff.setAccess, { userId: waiting, role: "agent", companyIds: [await companyId("NOVA")] })).rejects.toThrow(/FORBIDDEN/);
+  });
+
+  test("the admin sees waiting accounts first and approves one, with an audit row", async () => {
+    const boss = await signUp("matzpon_boss");
+    await t.mutation(internal.staff.grant, { username: "matzpon_boss", role: "admin", companies: [] });
+    const dana = await signUp("dana");
+    const asBoss = await signInAs(t, boss);
+
+    const before = await asBoss.query(api.staff.accounts, {});
+    expect(before.accounts.map((a) => [a.username, a.access?.role ?? null])).toEqual([
+      ["dana", null],
+      ["matzpon_boss", "admin"],
+    ]);
+    expect(before.accounts.find((a) => a.self)?.editable).toBe(false);
+    expect(before.companies).toHaveLength(5);
+    expect(before.roles).toContain("admin");
+
+    const nova = await companyId("NOVA");
+    await asBoss.mutation(api.staff.setAccess, { userId: dana, role: "agent", companyIds: [nova, nova] });
+    const row = await staffRow(dana);
+    expect(row).toMatchObject({ role: "agent", companyIds: [nova], office: "tel_aviv" });
+    expect((await me(dana))?.staff?.companies.map((c) => c.code)).toEqual(["NOVA"]);
+    const audit = await auditFor(row!._id);
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({ action: "staff.approve", actorType: "user", actorId: boss });
+    expect(JSON.parse(audit[0].details!)).toEqual({ role: "agent", companies: ["NOVA"] });
+  });
+
+  test("change and revoke: the account goes back to waiting and reads nothing", async () => {
+    const boss = await signUp("matzpon_boss");
+    await t.mutation(internal.staff.grant, { username: "matzpon_boss", role: "admin", companies: [] });
+    const dana = await signUp("dana");
+    await t.mutation(internal.staff.grant, { username: "dana", role: "agent", companies: ["NOVA"] });
+    const asBoss = await signInAs(t, boss);
+
+    await asBoss.mutation(api.staff.setAccess, { userId: dana, role: "admin", companyIds: [await companyId("NOVA")] });
+    expect(await staffRow(dana)).toMatchObject({ role: "admin", companyIds: [] }); // an admin sees all companies
+    const staffId = (await staffRow(dana))!._id;
+
+    await asBoss.mutation(api.staff.revokeAccess, { userId: dana });
+    expect(await staffRow(dana)).toBeNull();
+    expect(await me(dana)).toEqual({ username: "dana", staff: null });
+    expect((await auditFor(staffId)).map((a) => a.action)).toEqual(["staff.grant", "staff.change", "staff.revoke"]);
+    await expect(asBoss.mutation(api.staff.revokeAccess, { userId: dana })).rejects.toThrow(/NO_ACCESS/);
+  });
+
+  test("nobody changes or revokes their own access; a working role needs a company", async () => {
+    const boss = await signUp("matzpon_boss");
+    await t.mutation(internal.staff.grant, { username: "matzpon_boss", role: "admin", companies: [] });
+    const dana = await signUp("dana");
+    const asBoss = await signInAs(t, boss);
+    await expect(asBoss.mutation(api.staff.setAccess, { userId: boss, role: "agent", companyIds: [await companyId("NOVA")] })).rejects.toThrow(/SELF/);
+    await expect(asBoss.mutation(api.staff.revokeAccess, { userId: boss })).rejects.toThrow(/SELF/);
+    await expect(asBoss.mutation(api.staff.setAccess, { userId: dana, role: "agent", companyIds: [] })).rejects.toThrow(/NO_COMPANY/);
+  });
+
+  test("a manager gives only working roles, only on their own companies, and never edits an admin or manager", async () => {
+    const mgr = await signUp("dana_mgr");
+    await t.mutation(internal.staff.grant, { username: "dana_mgr", role: "manager", companies: ["NOVA", "GALIL"] });
+    const boss = await signUp("matzpon_boss");
+    await t.mutation(internal.staff.grant, { username: "matzpon_boss", role: "admin", companies: [] });
+    const other = await signUp("oran_agent");
+    await t.mutation(internal.staff.grant, { username: "oran_agent", role: "agent", companies: ["ORAN"] });
+    const newbie = await signUp("newbie");
+    const asMgr = await signInAs(t, mgr);
+    const [nova, oran] = [await companyId("NOVA"), await companyId("ORAN")];
+
+    const view = await asMgr.query(api.staff.accounts, {});
+    expect(view.roles).toEqual(["agent", "on_call", "accountant"]);
+    expect(view.companies.map((c) => c.code).sort()).toEqual(["GALIL", "NOVA"]);
+    const byName = Object.fromEntries(view.accounts.map((a) => [a.username, a]));
+    expect(byName.newbie.editable).toBe(true);
+    expect(byName.matzpon_boss.editable).toBe(false);
+    expect(byName.oran_agent).toMatchObject({ editable: false, access: { companies: [], otherCompanies: 1 } });
+
+    await asMgr.mutation(api.staff.setAccess, { userId: newbie, role: "on_call", companyIds: [nova] });
+    expect(await staffRow(newbie)).toMatchObject({ role: "on_call", companyIds: [nova] });
+
+    await expect(asMgr.mutation(api.staff.setAccess, { userId: newbie, role: "manager", companyIds: [nova] })).rejects.toThrow(/FORBIDDEN_ROLE/);
+    await expect(asMgr.mutation(api.staff.setAccess, { userId: newbie, role: "admin", companyIds: [] })).rejects.toThrow(/FORBIDDEN_ROLE/);
+    await expect(asMgr.mutation(api.staff.setAccess, { userId: newbie, role: "agent", companyIds: [oran] })).rejects.toThrow(/FORBIDDEN_COMPANY/);
+    await expect(asMgr.mutation(api.staff.revokeAccess, { userId: boss })).rejects.toThrow(/FORBIDDEN_TARGET/);
+    await expect(asMgr.mutation(api.staff.revokeAccess, { userId: other })).rejects.toThrow(/FORBIDDEN_TARGET/);
+    await asMgr.mutation(api.staff.revokeAccess, { userId: newbie });
+    expect(await staffRow(newbie)).toBeNull();
+  });
+});

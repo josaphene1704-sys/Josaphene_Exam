@@ -251,6 +251,20 @@ export const RECON_ERROR_MESSAGES: Record<string, string> = {
   ...REPORT_ERROR_LABELS,
 };
 
+/** The users screen (convex/staff.ts, ADR-35). */
+export const USERS_ERROR_MESSAGES: Record<string, string> = {
+  FORBIDDEN: "רק מנהל/ת מערכת או מנהל/ת מרכז השירות מנהלים משתמשים.",
+  SELF: "אי אפשר לשנות או לבטל את ההרשאה של עצמך.",
+  NO_COMPANY: "צריך לבחור לפחות חברה אחת (רק מנהל/ת מערכת רואה את כל החברות).",
+  FORBIDDEN_TARGET: "את ההרשאה של החשבון הזה יכול/ה לשנות רק מנהל/ת מערכת.",
+  FORBIDDEN_ROLE: "את התפקיד הזה יכול/ה לתת רק מנהל/ת מערכת.",
+  FORBIDDEN_COMPANY: "אפשר לתת רק חברות שבאחריותך.",
+  UNKNOWN_COMPANY: "אחת החברות לא נמצאה או לא פעילה.",
+  NO_ACCOUNT: "החשבון לא נמצא.",
+  NO_ACCESS: "לחשבון הזה כבר אין הרשאה.",
+  TOO_MANY_COMPANIES: "נבחרו יותר מדי חברות.",
+};
+
 /** Hebrew text for the ConvexError codes the server throws. */
 const ERROR_MESSAGES: Record<string, string> = {
   UNAUTHENTICATED: "פג תוקף הכניסה. צריך להיכנס שוב.",

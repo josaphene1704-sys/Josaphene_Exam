@@ -123,6 +123,7 @@ export interface AmadeusAdapter {
                           requests.submit; a night chat as a traveler at a simulated time (?tab=night)
   on-call/                On-call screen, mobile first (night tickets of all the agent's companies)
   recon/                  Reconciliation screen (?company=NOVA&period=2026-11): reports, run, review, approve, export
+  users/                  Users screen (admin, manager): approve waiting accounts, change or revoke access (ADR-35)
   signin/ · signup/       Username + password forms (src/components/AuthForm.tsx)
   auth/signin|refresh|signout/route.ts  Convex Auth route handlers (refresh token in an httpOnly cookie)
   (next: policies, metrics)
@@ -138,7 +139,8 @@ export interface AmadeusAdapter {
                           traveler file · take / reply / resolved), NightChat (simulated WhatsApp + night.json
                           scenarios with their expected result), ReconScreen (runs · client reports + upload · run ·
                           discrepancies with source lines + decisions · suggested / unmatched lines · approve · export
-                          Excel / print to PDF · mark as sent)
+                          Excel / print to PDF · mark as sent), UsersScreen (waiting accounts · staff · role +
+                          companies editor · revoke)
 proxy.ts                  Next.js proxy: session refresh, signed-out → /signin (not middleware.ts)
 /convex
   schema.ts               Database schema (section 3)
@@ -146,8 +148,10 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
                           vars (section 7)
   auth.ts · auth.config.ts  Convex Auth setup (ADR-14): username + password (ADR-21)
   users.ts                createUser callback (empty users row)
-  staff.ts                me (the caller's role + companies, userQuery) · grant (internal, CLI only: role + companies)
-  lib/tenant.ts           tenantQuery / tenantMutation wrappers + ownedBy() + userQuery (staff.me only)
+  staff.ts                me (the caller's role + companies, userQuery) · grant (internal, CLI: the first admin) ·
+                          accounts / setAccess / revokeAccess (staffAdminQuery/Mutation, the users screen, ADR-35)
+  lib/tenant.ts           tenantQuery / tenantMutation wrappers + ownedBy() + userQuery (staff.me only) +
+                          staffAdminQuery / staffAdminMutation (admin or manager, the users screen only)
   requests.ts · policies.ts  Tenant-scoped queries. requests.submit = intake (sender lookup, scrub, store, queue
                           the pipeline). requests.ts also has the pipeline's internal getForProcessing +
                           recordOutcome (only drafting / needs_clarification / needs_manual / pending_review)
@@ -874,7 +878,7 @@ export default defineSchema({
 | 4 | **קריאה למודל** | הפרומפט נבנה מ-**נוהל אחד** שנשלף לפי `companyId` של הבקשה. אין חיפוש סמנטי משותף לנהלים של כמה חברות, ואין זיכרון בין קריאות | `buildProposalPrompt(companyId, ...)` בודקת שכל פריט שנכנס לפרומפט שייך לחברה או גלובלי, ואחרת זורקת שגיאה |
 | 5 | **Prompt cache** | רק ההנחיות הקבועות משותפות. בלוק הנוהל מופיע אחריהן, ולכן כל cache שמכיל נוהל שייך לחברה אחת | סדר בלוקים קבוע ב-`ai/claude.ts` |
 | 6 | **קטלוג** | מחירים מוסכמים (`flights_hotels.companyId`) נשלפים רק עם החברה שלהם. פריטים ציבוריים בלי `companyId` | פונקציית חיפוש אחת שמשלבת ציבורי + של החברה |
-| 7 | **הרשאות משתמש** | `staff.companyIds` קובע לאילו חברות לסוכן יש גישה. חשבון חדש נוצר בלי `staff`, ולכן לא רואה אף חברה עד שמנהל מערכת מריץ `staff:grant` (ADR-21) | `tenantQuery`. החריג היחיד: `userQuery` ב-`lib/tenant.ts`, שמשמש רק את `staff.me` (התפקיד והחברות של המשתמש עצמו, לפני שנבחרה חברה) ולא קורא אף טבלה עסקית |
+| 7 | **הרשאות משתמש** | `staff.companyIds` קובע לאילו חברות לסוכן יש גישה. חשבון חדש נוצר בלי `staff`, ולכן לא רואה אף חברה עד שמנהל מערכת או מנהלת מרכז השירות מאשרים אותו במסך המשתמשים (ADR-35; את ה-admin הראשון יוצר `staff:grant`, ADR-21) | `tenantQuery`. שני חריגים ב-`lib/tenant.ts`, ששניהם לא קוראים אף טבלה עסקית: `userQuery`, שמשמש רק את `staff.me` (התפקיד והחברות של המשתמש עצמו, לפני שנבחרה חברה), ו-`staffAdminQuery` / `staffAdminMutation`, שמשמשים רק את מסך המשתמשים (`staff`, `users`, `companies`) |
 | 8 | **בדיקות** | טסט חובה: משתמש של חברה A מנסה לקרוא בקשה, נוהל, הזמנה או חריג של חברה B ונכשל. בקשה של A לא מכילה אף כלל או מחיר מוסכם של B | `convex/tenant.test.ts` (convex-test + Vitest), עם התחברות אמיתית דרך Convex Auth. רץ ב-CI בכל Pull Request וחוסם מיזוג |
 
 ```ts
@@ -1333,5 +1337,6 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-32 | 2026-12-30 | **הדוח ללקוח נבנה בדפדפן מנתונים שהשרת נותן רק אחרי אישור.** `exportReport` (tenant mutation) בודק שהריצה `approved`/`sent`, רושם ב-`audit_logs` ומחזיר את השורות והסכומים שחושבו בקוד (`lib/reconReport.ts`). Excel נכתב בדפדפן ב-SheetJS שכבר בפרויקט (גיליון מימין לשמאל, סכומים כמספרים). PDF: דף דוח מעוצב להדפסה (`print:` ב-Tailwind, A4 לרוחב), והמשתמש שומר אותו כ-PDF מחלון ההדפסה. "נשלח ללקוח" הוא סימון ידני (`markSent`) | השער לפני האישור נאכף בשרת (ADR-11), כך שגם קריאה ישירה לא מוציאה דוח לא מאושר. הדפדפן מציג עברית מימין לשמאל, מספרים ושמות באנגלית בצורה נכונה בלי ספריות; PDF שנבנה בקוד היה דורש 3 ספריות וגופן עברי, ואת סדר הכתיבה מימין לשמאל צריך לבנות ידנית ושביר. בלי קבצים בשרת אין עוד עותק של נתוני לקוח לשמור ולמחוק. שליחה אוטומטית ללקוח מחוץ לתחום (spec §4) | דרישה לשלוח את הדוח מהמערכת (מייל דרך Graph, עם אישור): אז קובץ PDF שנוצר בשרת. דוחות של אלפי שורות: ייצוא בעמודים |
 | ADR-33 | 2026-12-30 | **ריצה חדשה של חודש מחליפה את הריצה שממתינה לבדיקה** (#54). כשאדם מתחיל ריצה לחודש שיש בו ריצה ב-`pending_review`, הישנה עוברת ל-`superseded` (עם `supersededBy`, נרשם ב-`audit_logs`), ואי אפשר עוד להחליט עליה, לאשר או לייצא אותה. ה-cron החודשי לא מחליף ריצה כזו אלא מדלג על החברה. ההחלטות מהריצה הישנה לא מועברות | בלי זה אפשר היה לאשר שתי ריצות לאותו חודש ולשלוח ללקוח שני דוחות שונים. ריצה מחדש נדרשת בפועל: הלקוח שולח דוח מתוקן אחרי שהריצה כבר הסתיימה. ה-cron רץ בלי אדם, ולכן לא ימחק עבודת בדיקה שבתהליך. החריגים בריצה חדשה מחושבים מחדש ויכולים להשתנות, ולכן החלטה ישנה לא בהכרח שייכת לחריג החדש | צורך לשמור החלטות בין ריצות: העברה לפי מפתח יציב של החריג (סוג + כרטיס/חשבוניות), כהצעה שמנהלת החשבונות מאשרת |
 | ADR-34 | 2026-12-30 | **האב-טיפוס באוויר: Vercel Production מול Convex Production, עם הנתונים הסינתטיים בלבד** (#57, סעיף 7.2). `vercel.json` בריפו: `npx convex deploy --cmd 'npm run build'`, ו-`ignoreCommand` (`scripts/vercel-ignore.mjs`) שבונה רק Production או main. בדיקת shell של `VERCEL_ENV` בלבד דילגה גם על בניית main (#61). Vercel מחובר לריפו ב-GitHub, וכל מיזוג ל-main מפרסם את האתר ואת פונקציות Convex יחד. ה-Production של Convex נפרד מה-dev ונטען ב-`seed:default`. `CONVEX_DEPLOY_KEY` (Vercel) ו-`ANTHROPIC_API_KEY` (Convex) מוזנים על ידי בעלת החשבון ולא דרך קוד | מי שבודק את האב-טיפוס צריך כתובת שעובדת בלי התקנה. dev נשאר לבדיקות ול-Evals, שמוחקים וטוענים מחדש את הנתונים, בלי לשבור את הדמו. הגדרות ה-build בקובץ בריפו ולא רק בלוח של Vercel, כך שהן נבדקות ב-PR. נרשמים חדשים לא רואים נתונים עד שיש להם תפקיד (ADR-21), ולכן אתר פתוח לא חושף נתונים ולא מפעיל קריאות AI | פיילוט עם נתונים אמיתיים: חשבונות על שם מצפן (spec §7.3), אזור אחסון ו-DPA (spec §6.2), דומיין משלה, ומפתח Anthropic ייצור נפרד. Preview לכל PR: מפתח פריסה ל-Preview ו-`--preview-run seed:default` |
+| ADR-35 | 2026-12-30 | **מסך משתמשים: מנהל מערכת ומנהלת מרכז השירות מאשרים חשבונות ומנהלים הרשאות** (#65, spec §3.1). עטיפה חדשה ב-`lib/tenant.ts`, `staffAdminQuery` / `staffAdminMutation`, שמכניסה רק `admin` או `manager`. מה מותר נבדק לכל חשבון ב-`accessError` (`staff.ts`): אף אחד לא משנה או מבטל את ההרשאה של עצמו; admin רשאי כל השאר; manager נותן רק תפקידי עבודה (סוכן, תורן, הנהלת חשבונות), רק בחברות שלו, ולא נוגע ב-admin, ב-manager או בעובד עם חברות מחוץ לתחום שלו. כל שינוי נרשם ב-`audit_logs` (`staff.approve` / `staff.change` / `staff.revoke`). את ה-admin הראשון יוצר `staff:grant` מה-CLI. בלי מייל בהרשמה | ב-spec §3.1 ההרשאות בידי מנהלת מרכז השירות, שלא מריצה פקודות. האישור הוא השער: חשבון בלי אישור לא קורא אף נתון. הכללים לכל חשבון מונעים ממנהלת להעלות הרשאות מעבר לשלה. ביטול ההרשאה של עצמך חסום, ולכן תמיד נשאר admin. מייל היה דורש שירות שליחה, ובייצור ההתחברות היא SSO | ייצור עם Microsoft Entra ID (ADR-14): התפקידים מגיעים מקבוצות בארגון, והמסך נשאר לשיוך חברות. ארגון עם יותר מ-300 חשבונות: חיפוש ועמודים |
 
 </div>
