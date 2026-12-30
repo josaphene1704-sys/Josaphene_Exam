@@ -228,6 +228,31 @@ describe("tenant isolation: reconciliation (component 3)", () => {
     expect(after?.decision).toBe("pending");
   });
 
+  test("client reports: company A cannot upload for, list, or take over a file of company B", async () => {
+    const accountantA = await staffUser("accountant", ["NOVA"]);
+    const accountantB = await staffUser("accountant", ["GALIL"]);
+    const GALIL = company.GALIL;
+    const NOVA = company.NOVA;
+    const storeFile = () => t.run((ctx) => ctx.storage.store(new Blob(["Date,Amount\n1/11/2026,10"])));
+
+    const fileB = await storeFile();
+    const added = await accountantB.mutation(api.reconciliation.addReport, { companyId: GALIL, period: "2026-11", storageId: fileB, fileName: "galil.csv" });
+    expect(added.ok).toBe(true);
+
+    await expect(accountantA.mutation(api.reconciliation.generateUploadUrl, { companyId: GALIL })).rejects.toThrow(/FORBIDDEN/);
+    await expect(accountantA.query(api.reconciliation.reports, { companyId: GALIL, period: "2026-11" })).rejects.toThrow(/FORBIDDEN/);
+    await expect(
+      accountantA.mutation(api.reconciliation.addReport, { companyId: GALIL, period: "2026-11", storageId: await storeFile(), fileName: "a.csv" }),
+    ).rejects.toThrow(/FORBIDDEN/);
+    // B's file, already attached to B's report, cannot become A's report
+    await expect(
+      accountantA.mutation(api.reconciliation.addReport, { companyId: NOVA, period: "2026-11", storageId: fileB, fileName: "a.csv" }),
+    ).rejects.toThrow(/NOT_FOUND/);
+    expect(await accountantA.query(api.reconciliation.reports, { companyId: NOVA, period: "2026-11" })).toEqual([]);
+    const listB = await accountantB.query(api.reconciliation.reports, { companyId: GALIL, period: "2026-11" });
+    expect(listB.map((r) => r.fileName)).toEqual(["galil.csv"]);
+  });
+
   test("each company's run holds only its own lines", async () => {
     const accountant = await staffUser("accountant", Object.keys(company));
     for (const code of Object.keys(company)) {

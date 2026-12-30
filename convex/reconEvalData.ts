@@ -1,21 +1,82 @@
-// Component-3 evals, database side (architecture.md §4.5, spec.md §9.4): start a run of one
-// synthetic company without scheduling anything, and read back what it produced.
+// Component-3 evals, database side (architecture.md §4.5, spec.md §9.4): attach a raw client
+// report, start a run of one synthetic company without scheduling anything, and read back what it
+// produced.
 // Called only by convex/reconEvals.ts (internal functions: never from the app).
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery } from "./_generated/server";
-import { createRun, MAX_LINES } from "./reconRun";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { createRun, insertReport, MAX_LINES, reportsOf, type AddReportResult } from "./reconRun";
+
+async function companyByCode(ctx: QueryCtx, companyCode: string): Promise<Id<"companies">> {
+  const company = await ctx.db
+    .query("companies")
+    .withIndex("by_code", (q) => q.eq("code", companyCode))
+    .unique();
+  if (!company) throw new ConvexError(`No company ${companyCode}. Load the data first: npx convex run seed:default`);
+  return company._id;
+}
+
+/** A raw client report already in File Storage (reconEvals.ts stored it), attached like an upload. */
+export const addReport = internalMutation({
+  args: { companyCode: v.string(), period: v.string(), fileName: v.string(), storageId: v.id("_storage") },
+  handler: async (ctx: MutationCtx, { companyCode, ...args }): Promise<AddReportResult> =>
+    insertReport(ctx, { companyId: await companyByCode(ctx, companyCode), ...args }),
+});
 
 /** A run of one company and month, queued, with no job scheduled: the eval runs each step itself. */
 export const startRun = internalMutation({
   args: { companyCode: v.string(), period: v.string() },
   handler: async (ctx, { companyCode, period }): Promise<Id<"recon_runs">> => {
-    const company = await ctx.db
-      .query("companies")
-      .withIndex("by_code", (q) => q.eq("code", companyCode))
-      .unique();
-    if (!company) throw new ConvexError(`No company ${companyCode}. Load the data first: npx convex run seed:default`);
-    return await createRun(ctx, company._id, period, { schedule: false });
+    return await createRun(ctx, await companyByCode(ctx, companyCode), period, { schedule: false });
+  },
+});
+
+export type ReconEvalReport = {
+  fileName: string;
+  status: string;
+  error: string | null;
+  rowCount: number | null;
+  rejectedRows: { row: number; reason: string }[];
+  lines: {
+    lineNo: number;
+    travelerRef: string | null;
+    pnr: string | null;
+    serviceDate: string;
+    amount: { amount: number; currency: string };
+    description: string;
+  }[];
+};
+
+/** The client reports this run normalized, with the lines each one produced. */
+export const normalized = internalQuery({
+  args: { runId: v.id("recon_runs") },
+  handler: async (ctx, { runId }): Promise<ReconEvalReport[]> => {
+    const run = await ctx.db.get("recon_runs", runId);
+    if (!run) throw new ConvexError("No such run");
+    const reports = (await reportsOf(ctx, run.companyId, run.period)).filter((r) => r.runId === runId);
+    const lines = await ctx.db
+      .query("expense_lines")
+      .withIndex("by_company_period", (q) => q.eq("companyId", run.companyId).eq("period", run.period))
+      .take(MAX_LINES);
+    return reports.map((r) => ({
+      fileName: r.fileName,
+      status: r.status,
+      error: r.error ?? null,
+      rowCount: r.rowCount ?? null,
+      rejectedRows: r.rejectedRows ?? [],
+      lines: lines
+        .filter((l) => l.reportId === r._id)
+        .sort((a, b) => a.lineNo - b.lineNo)
+        .map((l) => ({
+          lineNo: l.lineNo,
+          travelerRef: l.travelerRef ?? null,
+          pnr: l.pnr ?? null,
+          serviceDate: l.serviceDate,
+          amount: l.amount,
+          description: l.description,
+        })),
+    }));
   },
 });
 

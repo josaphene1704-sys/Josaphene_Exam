@@ -65,7 +65,7 @@ export async function explainWith(ctx: Ctx, runId: Id<"recon_runs">, client?: Ba
   if (!input) return;
   let submitted: SubmittedBatch;
   try {
-    submitted = await submitBatch({ ...requestOptions(input), customId: runId }, client);
+    submitted = await submitBatch([{ ...requestOptions(input), customId: runId }], client);
   } catch (error) {
     console.error("reconciliation: the explanations batch was not sent", error instanceof Error ? error.message : error);
     await record(ctx, runId, input, null);
@@ -96,7 +96,7 @@ export async function pollWith(
         companyId: input.companyId,
         promptVersion: RECON_EXPLAIN_V1.version,
         schema: ReconExplainOutput,
-        customId: args.runId,
+        customIds: [args.runId],
         batchId: args.batchId,
         model: args.model,
         submittedAt: args.submittedAt,
@@ -116,7 +116,8 @@ export async function pollWith(
     await ctx.scheduler.runAfter(POLL_MS, internal.reconAgent.poll, args);
     return;
   }
-  await record(ctx, args.runId, input, outcome.ok ? outcome.data : null);
+  const result = outcome.results.get(args.runId);
+  await record(ctx, args.runId, input, result?.ok ? result.data : null);
 }
 
 /** Evals only: the same request as one direct call (no batch wait), the same checks, the same record. */

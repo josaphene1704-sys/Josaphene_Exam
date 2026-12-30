@@ -145,8 +145,9 @@ const EXPECTED_COUNTS = {
 // users, staff, ai_calls, usage_counters and audit_logs are kept.
 const RESET_TABLES = [
   "discrepancies",
-  "recon_runs",
   "expense_lines",
+  "expense_reports",
+  "recon_runs",
   "invoices",
   "trip_lines",
   "night_messages",
@@ -224,6 +225,10 @@ export default internalMutation({
 
     // ---------- 1. clear ----------
     const deleted: Record<string, number> = {};
+    // Uploaded client reports not normalized yet: their files go with them
+    for (const report of await ctx.db.query("expense_reports").withIndex("by_company_period").take(MAX_ROWS_PER_TABLE)) {
+      if (report.storageId) await ctx.storage.delete(report.storageId);
+    }
     for (const table of RESET_TABLES) {
       deleted[table] = await clearTable(ctx, table);
     }

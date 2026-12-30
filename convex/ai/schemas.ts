@@ -89,3 +89,23 @@ export const ReconExplainOutput = z.object({
   items: z.array(z.object({ key: z.string(), explanation: z.string() })),
 });
 export type ReconExplainOutput = z.infer<typeof ReconExplainOutput>;
+
+/**
+ * Component 3: the rows of a client expense report as expense lines, one line per expense row.
+ * `row` is the row number as given. Checked in code (lib/normalize.ts checkReport): the date,
+ * amount, PNR and TRV code must all appear in that row, else the row is not captured.
+ */
+export const ReconNormalizeOutput = z.object({
+  lines: z.array(
+    z.object({
+      row: z.number().int(),
+      serviceDate: z.string(), // yyyy-mm-dd
+      amount: z.number(),
+      currency: z.string(), // ISO 4217
+      pnr: z.string().nullable(),
+      travelerRef: z.string().nullable(),
+      description: z.string(),
+    }),
+  ),
+});
+export type ReconNormalizeOutput = z.infer<typeof ReconNormalizeOutput>;
