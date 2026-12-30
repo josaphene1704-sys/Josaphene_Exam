@@ -1,5 +1,22 @@
-// Hebrew labels for values that are stored in English (convex/schema.ts).
+// Hebrew labels for values that are stored in English (convex/schema.ts), and the badge tone of
+// each status (the design system, ADR-36).
 import type { Doc } from "@/convex/_generated/dataModel";
+
+/**
+ * Subdued badge colors (ADR-36): a light fill, a dark text and a thin border of the same hue.
+ * success = compliant / approved · warning = minor exception / needs a look · danger = policy
+ * exception / financial mismatch · ai = the system is working · review = waits for a person.
+ */
+export const TONE_CLASSES = {
+  neutral: "border-slate-200 bg-slate-50 text-slate-600",
+  success: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  warning: "border-amber-200 bg-amber-50 text-amber-700",
+  danger: "border-rose-200 bg-rose-50 text-rose-700",
+  ai: "border-indigo-200 bg-indigo-50 text-indigo-700",
+  review: "border-teal-200 bg-teal-50 text-teal-700",
+} as const;
+
+export type Tone = keyof typeof TONE_CLASSES;
 
 export const ROLE_LABELS: Record<Doc<"staff">["role"], string> = {
   agent: "סוכן/ת",
@@ -28,16 +45,15 @@ export const STATUS_LABELS: Record<Request["status"], string> = {
   needs_manual: "לטיפול ידני",
 };
 
-/** Tailwind classes for a status badge. */
-export const STATUS_STYLES: Record<Request["status"], string> = {
-  received: "bg-slate-100 text-slate-700",
-  drafting: "bg-slate-100 text-slate-700",
-  needs_clarification: "bg-amber-100 text-amber-800",
-  pending_review: "bg-sky-100 text-sky-800",
-  approved: "bg-emerald-100 text-emerald-800",
-  sent: "bg-emerald-100 text-emerald-800",
-  rejected: "bg-slate-200 text-slate-600",
-  needs_manual: "bg-orange-100 text-orange-800",
+export const STATUS_TONES: Record<Request["status"], Tone> = {
+  received: "ai",
+  drafting: "ai",
+  needs_clarification: "warning",
+  pending_review: "review",
+  approved: "success",
+  sent: "success",
+  rejected: "neutral",
+  needs_manual: "danger",
 };
 
 export const CHANNEL_LABELS: Record<Request["channel"], string> = {
@@ -53,16 +69,17 @@ export const INTENT_LABELS: Record<NonNullable<Request["intent"]>, string> = {
   other: "אחר",
 };
 
+/** The three levels of spec.md §3.2. */
 export const COMPLIANCE_LABELS: Record<Option["compliance"], string> = {
-  green: "תואם לנוהל",
-  yellow: "חריגה קלה",
-  red: "חריגה מהנוהל",
+  green: "תואם נוהל",
+  yellow: "חריגה קלה, מותרת באישור",
+  red: "חריגה מהנוהל, דורשת אישור",
 };
 
-export const COMPLIANCE_STYLES: Record<Option["compliance"], string> = {
-  green: "bg-emerald-100 text-emerald-800 border-emerald-300",
-  yellow: "bg-amber-100 text-amber-800 border-amber-300",
-  red: "bg-red-100 text-red-800 border-red-300",
+export const COMPLIANCE_TONES: Record<Option["compliance"], Tone> = {
+  green: "success",
+  yellow: "warning",
+  red: "danger",
 };
 
 /** Missing trip details (convex/lib/dates.ts RequiredField). */
@@ -94,10 +111,10 @@ export const TICKET_STATUS_LABELS: Record<Ticket["status"], string> = {
   resolved: "טופלה",
 };
 
-export const TICKET_STATUS_STYLES: Record<Ticket["status"], string> = {
-  open: "bg-amber-100 text-amber-900",
-  in_progress: "bg-sky-100 text-sky-900",
-  resolved: "bg-slate-100 text-slate-600",
+export const TICKET_STATUS_TONES: Record<Ticket["status"], Tone> = {
+  open: "warning",
+  in_progress: "review",
+  resolved: "neutral",
 };
 
 export const ACTION_LABELS: Record<Ticket["requestedAction"], string> = {
@@ -164,15 +181,15 @@ export const RUN_STATUS_LABELS: Record<Run["status"], string> = {
   superseded: "הוחלפה בריצה חדשה",
 };
 
-export const RUN_STATUS_STYLES: Record<Run["status"], string> = {
-  queued: "bg-slate-100 text-slate-700",
-  normalizing: "bg-slate-100 text-slate-700",
-  matching: "bg-slate-100 text-slate-700",
-  explaining: "bg-slate-100 text-slate-700",
-  pending_review: "bg-sky-100 text-sky-800",
-  approved: "bg-emerald-100 text-emerald-800",
-  sent: "bg-emerald-100 text-emerald-800",
-  superseded: "bg-slate-200 text-slate-600",
+export const RUN_STATUS_TONES: Record<Run["status"], Tone> = {
+  queued: "ai",
+  normalizing: "ai",
+  matching: "ai",
+  explaining: "ai",
+  pending_review: "review",
+  approved: "success",
+  sent: "success",
+  superseded: "neutral",
 };
 
 export const DISCREPANCY_TYPE_LABELS: Record<Discrepancy["type"], string> = {
@@ -190,11 +207,20 @@ export const DECISION_LABELS: Record<Discrepancy["decision"], string> = {
   not_relevant: "לא רלוונטי",
 };
 
-export const DECISION_STYLES: Record<Discrepancy["decision"], string> = {
-  pending: "bg-amber-100 text-amber-900",
-  confirmed: "bg-emerald-100 text-emerald-800",
-  to_fix: "bg-orange-100 text-orange-800",
-  not_relevant: "bg-slate-200 text-slate-600",
+/** A charge that does not match is red; a gap the accountant only needs to look at is amber. */
+export const DISCREPANCY_TYPE_TONES: Record<Discrepancy["type"], Tone> = {
+  charge_without_trip: "danger",
+  trip_without_charge: "warning",
+  amount_diff: "danger",
+  duplicate_charge: "danger",
+  missing_in_client_report: "warning",
+};
+
+export const DECISION_TONES: Record<Discrepancy["decision"], Tone> = {
+  pending: "warning",
+  confirmed: "success",
+  to_fix: "danger",
+  not_relevant: "neutral",
 };
 
 export const SOURCE_LABELS: Record<"trip" | "invoice" | "expense", string> = {

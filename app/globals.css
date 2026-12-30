@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
-/* Hebrew first: system fonts that render Hebrew well on Windows, macOS and Android. */
-@theme {
-  --font-sans: "Segoe UI", system-ui, -apple-system, Arial, "Noto Sans Hebrew", sans-serif;
+/* The design system (ADR-36): Heebo (app/layout.tsx, next/font), then system fonts that render Hebrew well. */
+@theme inline {
+  --font-sans: var(--font-heebo), "Segoe UI", system-ui, -apple-system, Arial, "Noto Sans Hebrew", sans-serif;
 }
 
 body {

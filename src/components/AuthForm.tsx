@@ -1,7 +1,7 @@
 "use client";
 
 // Sign-in and sign-up form (username + password, Convex Auth). The hooks send the call to
-// /auth/signin, which keeps the refresh token in an httpOnly cookie.
+// /auth/signin, which keeps the refresh token in an httpOnly cookie. Design system: ADR-36.
 import {
   useSignInWithUsernamePassword,
   useSignUpWithUsernamePassword,
@@ -69,7 +69,7 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
       <form
-        className="w-full max-w-sm space-y-5 rounded-xl border border-slate-200 bg-white p-8 shadow-sm"
+        className="w-full max-w-sm space-y-5 rounded-lg border border-slate-200/80 bg-white p-8 shadow-sm"
         onSubmit={async (e) => {
           e.preventDefault();
           setError(null);
@@ -84,12 +84,18 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
         }}
       >
         <div>
-          <p className="text-sm font-medium text-sky-700">מצפן AI</p>
-          <h1 className="mt-1 text-2xl font-semibold">{text.title}</h1>
+          <p className="flex items-baseline gap-2 text-sm">
+            <span className="font-bold tracking-tight text-slate-900">מצפן עסקים</span>
+            <span aria-hidden className="text-slate-300">
+              |
+            </span>
+            <span className="text-slate-500">מערכת ניהול נסיעות AI</span>
+          </p>
+          <h1 className="mt-3 text-2xl font-semibold text-slate-900">{text.title}</h1>
         </div>
 
         <label htmlFor="username" className="block space-y-1">
-          <span className="text-sm font-medium">שם משתמש</span>
+          <span className="text-sm font-medium text-slate-700">שם משתמש</span>
           <input
             // Static id and name help password managers
             id="username"
@@ -101,12 +107,12 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
             autoComplete="username"
             required
             disabled={pending}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100"
+            className="w-full rounded-md border border-slate-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
         </label>
 
         <label htmlFor="password" className="block space-y-1">
-          <span className="text-sm font-medium">סיסמה</span>
+          <span className="text-sm font-medium text-slate-700">סיסמה</span>
           <input
             id="password"
             name="password"
@@ -118,12 +124,12 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
             minLength={mode === "signup" ? DEFAULT_MIN_PASSWORD_LENGTH : undefined}
             required
             disabled={pending}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100"
+            className="w-full rounded-md border border-slate-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
         </label>
 
         {error ? (
-          <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
             {error}
           </p>
         ) : null}
@@ -131,7 +137,7 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
         <button
           type="submit"
           disabled={pending}
-          className="w-full rounded-md bg-sky-700 px-4 py-2 font-medium text-white hover:bg-sky-800 disabled:opacity-60"
+          className="w-full rounded-md bg-indigo-600 px-4 py-2 font-medium text-white shadow-sm hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 focus-visible:ring-offset-1 disabled:opacity-60"
         >
           {pending ? text.pending : text.submit}
         </button>
@@ -140,7 +146,7 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
           <p className="text-sm text-slate-600">{text.other}</p>
           <Link
             href={mode === "signin" ? "/signup" : "/signin"}
-            className="block w-full rounded-md border border-sky-700 px-4 py-2 font-medium text-sky-700 hover:bg-sky-50"
+            className="block w-full rounded-md border border-slate-300 px-4 py-2 font-medium text-slate-700 shadow-sm hover:bg-slate-50"
           >
             {text.otherLink}
           </Link>

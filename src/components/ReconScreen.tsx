@@ -7,7 +7,24 @@
 // which refuses before approval. Nothing is sent from here: the accountant sends the files and
 // marks the run as sent. A run waiting for review can be started again (e.g. a corrected client
 // report): the old run is replaced, ADR-33. The month is in the URL (?period=2026-11).
+// Design system (ADR-36): the discrepancies are one dense table with a filter bar (by decision and
+// by type); a row opens to show the whole explanation and the source lines.
 import { useMutation, useQuery } from "convex/react";
+import {
+  Calendar,
+  ChevronDown,
+  ChevronLeft,
+  FileCheck,
+  FileSpreadsheet,
+  FileText,
+  ListFilter,
+  Printer,
+  RotateCw,
+  Send,
+  SearchCheck,
+  TriangleAlert,
+  Upload,
+} from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "@/convex/_generated/api";
@@ -16,29 +33,44 @@ import type { ClientReport, ReviewItem, SourceLine } from "@/convex/lib/reconRep
 import { fileKind, MAX_FILE_BYTES } from "@/convex/lib/reportFiles";
 import {
   DECISION_LABELS,
-  DECISION_STYLES,
+  DECISION_TONES,
   DISCREPANCY_TYPE_LABELS,
+  DISCREPANCY_TYPE_TONES,
   RECON_ERROR_MESSAGES,
   REJECT_REASON_LABELS,
   REPORT_ERROR_LABELS,
   REPORT_STATUS_LABELS,
   RUN_STATUS_LABELS,
-  RUN_STATUS_STYLES,
+  RUN_STATUS_TONES,
   SOURCE_LABELS,
+  TONE_CLASSES,
   errorMessage,
+  type Tone,
 } from "@/src/lib/labels";
 import { downloadExcel, formatAmount, formatApproved, formatDay, formatPeriod, reportFileName } from "@/src/lib/reconExport";
 import { textDir } from "@/src/lib/textDir";
-import { Button, ErrorText, Panel, type Company } from "./WorkScreen";
+import { Badge, Button, ErrorText, FIELD, ICON, Muted, Panel, Segmented, THEAD, TROW, Td, Th } from "./ui";
+import type { Company } from "./WorkScreen";
 
 type Role = Doc<"staff">["role"];
 type RunStatus = Doc<"recon_runs">["status"];
-type Decision = Exclude<Doc<"discrepancies">["decision"], "pending">;
+type DecisionValue = Doc<"discrepancies">["decision"];
+type Decision = Exclude<DecisionValue, "pending">;
+type DiscrepancyType = Doc<"discrepancies">["type"];
+type Item = ReviewItem<Id<"discrepancies">>;
 
 export const RECON_ROLES: readonly Role[] = ["accountant", "manager", "admin"];
 const ACTIVE: readonly RunStatus[] = ["queued", "normalizing", "matching", "explaining"];
 const DONE: readonly RunStatus[] = ["approved", "sent"];
 const DECISIONS: Decision[] = ["confirmed", "to_fix", "not_relevant"];
+const ALL_DECISIONS: DecisionValue[] = ["pending", ...DECISIONS];
+
+const REPORT_STATUS_TONES: Record<Doc<"expense_reports">["status"], Tone> = {
+  uploaded: "neutral",
+  normalizing: "ai",
+  normalized: "success",
+  failed: "danger",
+};
 
 /** The month that ended, in Israel time: the month the cron of the 3rd reconciles. */
 function previousMonth(): string {
@@ -67,7 +99,7 @@ export function ReconScreen({ company, role }: { company: Company; role: Role })
     return (
       <main className="flex flex-1 items-center justify-center p-6">
         <Panel title="אין הרשאה">
-          <p className="text-slate-600">את מסך ההתאמות רואים רק הנהלת חשבונות, מנהל/ת מרכז השירות ומנהל/ת מערכת.</p>
+          <p className="text-sm text-slate-600">את מסך ההתאמות רואים רק הנהלת חשבונות, מנהל/ת מרכז השירות ומנהל/ת מערכת.</p>
         </Panel>
       </main>
     );
@@ -78,28 +110,36 @@ export function ReconScreen({ company, role }: { company: Company; role: Role })
 
   return (
     <>
-      <main dir="ltr" className="grid flex-1 grid-cols-1 gap-4 p-4 print:hidden lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <aside dir="rtl" className="flex max-h-[calc(100vh-6rem)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <h2 className="border-b border-slate-200 px-4 py-2 font-semibold">ריצות התאמה · {company.name}</h2>
+      <main dir="ltr" className="grid flex-1 grid-cols-1 gap-4 p-4 print:hidden lg:grid-cols-[14rem_minmax(0,1fr)] lg:p-6">
+        <aside
+          dir="rtl"
+          className="flex max-h-[calc(100vh-8.5rem)] flex-col self-start overflow-hidden rounded-lg border border-slate-200/80 bg-white shadow-sm"
+        >
+          <header className="flex items-center gap-2 border-b border-slate-100 px-4 py-2.5">
+            <FileCheck {...ICON} aria-hidden className="text-slate-400" />
+            <h2 className="shrink-0 text-sm font-semibold text-slate-900">ריצות התאמה</h2>
+            <span className="truncate text-xs text-slate-500">{company.name}</span>
+          </header>
           <RunList runs={runs} period={period} onOpen={openPeriod} />
         </aside>
         <div dir="rtl" className="flex min-w-0 flex-col gap-4">
           <Panel>
-            <label className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="font-medium">חודש:</span>
+            <label className="flex flex-wrap items-center gap-3 text-sm">
+              <Calendar {...ICON} aria-hidden className="text-slate-400" />
+              <span className="font-medium text-slate-800">חודש</span>
               <input
                 type="month"
                 value={period}
                 onChange={(e) => e.target.value && openPeriod(e.target.value)}
-                className="rounded-md border border-slate-300 px-2 py-1"
+                className={`${FIELD} py-1`}
               />
-              <span className="text-slate-500">ההתאמה רצה לבד ב-3 לכל חודש על החודש הקודם. אפשר גם להתחיל ריצה מכאן.</span>
+              <span className="text-xs text-slate-500">ההתאמה רצה לבד ב-3 לכל חודש על החודש הקודם. אפשר גם להתחיל ריצה מכאן.</span>
             </label>
           </Panel>
           <ReportsPanel key={`reports-${period}`} company={company} period={period} runStatus={latest?.status ?? null} />
           {runs === undefined ? (
             <Panel>
-              <p className="text-slate-500">טוען…</p>
+              <Muted>טוען…</Muted>
             </Panel>
           ) : latest ? (
             <RunView key={latest._id} company={company} runId={latest._id} onPrint={setPrint} />
@@ -129,19 +169,22 @@ function RunList({
   const seen = new Set<string>();
   const latest = runs.filter((r) => (seen.has(r.period) ? false : (seen.add(r.period), true)));
   return (
-    <ul className="overflow-y-auto">
+    <ul className="divide-y divide-slate-100 overflow-y-auto">
       {latest.map((r) => (
         <li key={r._id}>
           <button
             type="button"
             onClick={() => onOpen(r.period)}
-            className={`flex w-full items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 text-start hover:bg-slate-50 ${r.period === period ? "bg-sky-50" : ""}`}
+            aria-current={r.period === period ? "true" : undefined}
+            className={`flex w-full flex-col gap-1.5 border-s-2 px-4 py-3 text-start transition-colors ${
+              r.period === period ? "border-indigo-600 bg-slate-50" : "border-transparent hover:bg-slate-50"
+            }`}
           >
-            <span className="font-medium">{formatPeriod(r.period)}</span>
-            <span className="flex items-center gap-2 text-xs">
-              {r.discrepancies !== null ? <span className="text-slate-500">{r.discrepancies} חריגים</span> : null}
-              <RunBadge status={r.status} />
+            <span className="flex w-full items-center gap-2">
+              <span className="text-sm font-medium text-slate-900">{formatPeriod(r.period)}</span>
+              {r.discrepancies !== null ? <span className="ms-auto text-xs tabular-nums text-slate-500">{r.discrepancies} חריגים</span> : null}
             </span>
+            <RunBadge status={r.status} />
           </button>
         </li>
       ))}
@@ -150,7 +193,7 @@ function RunList({
 }
 
 function RunBadge({ status }: { status: RunStatus }) {
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${RUN_STATUS_STYLES[status]}`}>{RUN_STATUS_LABELS[status]}</span>;
+  return <Badge tone={RUN_STATUS_TONES[status]}>{RUN_STATUS_LABELS[status]}</Badge>;
 }
 
 // ---------- the client's expense reports ----------
@@ -189,58 +232,62 @@ function ReportsPanel({ company, period, runStatus }: { company: Company; period
   };
 
   return (
-    <Panel title={`דוחות ההוצאות של הלקוח · ${formatPeriod(period)}`}>
+    <Panel title={`דוחות ההוצאות של הלקוח · ${formatPeriod(period)}`} icon={FileSpreadsheet}>
       {reports === undefined ? (
-        <p className="text-sm text-slate-500">טוען…</p>
+        <Muted>טוען…</Muted>
       ) : reports.length === 0 ? (
         <p className="text-sm text-slate-600">
           לא הועלה דוח לחודש הזה. בלי דוח, ההתאמה רצה על שורות דוח הלקוח שכבר במערכת (נתוני הדוגמה).
         </p>
       ) : (
         <ul className="flex flex-col gap-2 text-sm">
-          {reports.map((r) => (
-            <li key={r._id} className="rounded-md border border-slate-200 p-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium" dir="ltr">
-                  {r.fileName}
-                </span>
-                <span className={`rounded-full px-2 py-0.5 text-xs ${r.status === "failed" ? "bg-red-100 text-red-800" : "bg-slate-100 text-slate-700"}`}>
-                  {REPORT_STATUS_LABELS[r.status]}
-                </span>
-                {r.lineCount !== null ? (
-                  <span className="text-slate-500">
-                    {r.lineCount} שורות נקלטו{r.rowCount !== null ? ` מתוך ${r.rowCount} שורות בקובץ` : ""}
+          {reports.map((r) => {
+            const FileIcon = r.fileName.toLowerCase().endsWith(".pdf") ? FileText : FileSpreadsheet;
+            return (
+              <li key={r._id} className="rounded-md border border-slate-200 px-3 py-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <FileIcon {...ICON} aria-hidden className="text-slate-400" />
+                  <span className="font-medium text-slate-900" dir="ltr">
+                    {r.fileName}
                   </span>
+                  <Badge tone={REPORT_STATUS_TONES[r.status]}>{REPORT_STATUS_LABELS[r.status]}</Badge>
+                  {r.lineCount !== null ? (
+                    <span className="text-xs text-slate-500">
+                      {r.lineCount} שורות נקלטו{r.rowCount !== null ? ` מתוך ${r.rowCount} שורות בקובץ` : ""}
+                    </span>
+                  ) : null}
+                </div>
+                {r.error ? <p className="mt-1 text-rose-700">{REPORT_ERROR_LABELS[r.error] ?? r.error}</p> : null}
+                {r.rejectedRows.length > 0 ? (
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-amber-700">{r.rejectedRows.length} שורות לא נקלטו: צריך לבדוק אותן בקובץ</summary>
+                    <ul className="mt-1 list-inside list-disc text-slate-700">
+                      {r.rejectedRows.map((x) => (
+                        <li key={x.row}>
+                          שורה {x.row}: {REJECT_REASON_LABELS[x.reason] ?? x.reason}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
                 ) : null}
-              </div>
-              {r.error ? <p className="mt-1 text-red-700">{REPORT_ERROR_LABELS[r.error] ?? r.error}</p> : null}
-              {r.rejectedRows.length > 0 ? (
-                <details className="mt-1">
-                  <summary className="cursor-pointer text-amber-800">{r.rejectedRows.length} שורות לא נקלטו: צריך לבדוק אותן בקובץ</summary>
-                  <ul className="mt-1 list-inside list-disc text-slate-700">
-                    {r.rejectedRows.map((x) => (
-                      <li key={x.row}>
-                        שורה {x.row}: {REJECT_REASON_LABELS[x.reason] ?? x.reason}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              ) : null}
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Upload {...ICON} aria-hidden className="text-slate-400" />
         <input
           ref={input}
           type="file"
           accept=".csv,.xlsx,.xls,.pdf"
           disabled={busy || locked}
+          aria-label="העלאת דוח הוצאות"
           onChange={(e) => {
             const file = e.target.files?.[0];
             if (file) void upload(file);
           }}
-          className="text-sm file:me-2 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-1"
+          className="text-sm text-slate-600 file:me-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50 disabled:opacity-60"
         />
         <span className="text-xs text-slate-500">
           {locked ? "הריצה של החודש בתהליך או אושרה: אי אפשר להעלות עכשיו." : "Excel, CSV או PDF עד 10MB. הדוח נקרא בריצה הבאה, והקובץ נמחק אחרי הקריאה."}
@@ -259,10 +306,11 @@ function StartPanel({ company, period }: { company: Company; period: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <Panel title="ריצת התאמה">
+    <Panel title="ריצת התאמה" icon={SearchCheck}>
       <p className="text-sm text-slate-600">אין עדיין ריצה לחודש {formatPeriod(period)}.</p>
       <div className="mt-3">
         <Button
+          icon={SearchCheck}
           disabled={busy}
           onClick={async () => {
             setBusy(true);
@@ -291,7 +339,7 @@ function RunView({ company, runId, onPrint }: { company: Company; runId: Id<"rec
   if (detail === undefined) {
     return (
       <Panel>
-        <p className="text-slate-500">טוען…</p>
+        <Muted>טוען…</Muted>
       </Panel>
     );
   }
@@ -302,10 +350,10 @@ function RunView({ company, runId, onPrint }: { company: Company; runId: Id<"rec
     <>
       <Panel>
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-lg font-semibold">ריצת התאמה · {formatPeriod(run.period)}</h2>
+          <h2 className="text-base font-semibold text-slate-900">ריצת התאמה · {formatPeriod(run.period)}</h2>
           <RunBadge status={run.status} />
-          {run.approvedAt ? <span className="text-sm text-slate-500">אושר ב-{formatApproved(run.approvedAt)}</span> : null}
-          {run.sentAt ? <span className="text-sm text-slate-500">· סומן כנשלח ב-{formatApproved(run.sentAt)}</span> : null}
+          {run.approvedAt ? <span className="text-xs text-slate-500">אושר ב-{formatApproved(run.approvedAt)}</span> : null}
+          {run.sentAt ? <span className="text-xs text-slate-500">· סומן כנשלח ב-{formatApproved(run.sentAt)}</span> : null}
         </div>
         {ACTIVE.includes(run.status) ? (
           <p className="mt-2 text-sm text-slate-600">
@@ -313,7 +361,7 @@ function RunView({ company, runId, onPrint }: { company: Company; runId: Id<"rec
           </p>
         ) : null}
         {run.stats ? (
-          <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
+          <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
             <Stat label="שורות שנבדקו" value={run.stats.totalLines} />
             <Stat label="הותאמו אוטומטית" value={run.stats.exactMatched} />
             <Stat label="התאמות מוצעות" value={run.stats.fuzzyMatched} />
@@ -324,25 +372,18 @@ function RunView({ company, runId, onPrint }: { company: Company; runId: Id<"rec
       </Panel>
 
       {items.length > 0 && !ACTIVE.includes(run.status) ? (
-        <section className="flex flex-col gap-3">
-          <h3 className="font-semibold">
-            חריגים ({items.length}){reviewing && pending > 0 ? ` · ${pending} ממתינים להחלטה` : ""}
-          </h3>
-          {items.map((item, i) => (
-            <DiscrepancyCard key={item._id} company={company} item={item} index={i + 1} editable={reviewing} />
-          ))}
-        </section>
+        <DiscrepancyTable company={company} items={items} editable={reviewing} pending={reviewing ? pending : 0} />
       ) : null}
 
       {suggested.length > 0 ? (
-        <Panel title={`התאמות מוצעות (${suggested.length})`}>
+        <Panel title={`התאמות מוצעות (${suggested.length})`} icon={SearchCheck}>
           <p className="mb-2 text-sm text-slate-600">
             שורה בדוח הלקוח שנראית שייכת לחשבונית (אותו נוסע, עד יומיים ועד 3% הפרש), בלי קוד הזמנה תואם. כדאי לוודא שזו אותה הוצאה.
           </p>
           {suggested.map((s, i) => (
-            <div key={i} className="mb-3 border-t border-slate-100 pt-2 first:border-0 first:pt-0">
+            <div key={i} className="mb-3 border-t border-slate-100 pt-3 first:border-0 first:pt-0">
               <p className="text-sm text-slate-700">
-                הפרש סכום: <span dir="ltr">{formatAmount(s.amountDiff)}</span> · הפרש תאריך:{" "}
+                הפרש סכום: <span dir="ltr" className="tabular-nums">{formatAmount(s.amountDiff)}</span> · הפרש תאריך:{" "}
                 {s.dayDiff === 0 ? "אותו יום" : Math.abs(s.dayDiff) === 1 ? "יום אחד" : `${Math.abs(s.dayDiff)} ימים`}
               </p>
               <LinesTable lines={[s.invoice, s.expense].filter((l): l is SourceLine => l !== null)} />
@@ -352,7 +393,7 @@ function RunView({ company, runId, onPrint }: { company: Company; runId: Id<"rec
       ) : null}
 
       {unmatched.length > 0 ? (
-        <Panel title={`שורות בדוח הלקוח בלי חיוב תואם (${unmatched.length})`}>
+        <Panel title={`שורות בדוח הלקוח בלי חיוב תואם (${unmatched.length})`} icon={TriangleAlert}>
           <p className="mb-2 text-sm text-slate-600">לא נמצאה להן חשבונית, או שנמצאו שתי חשבוניות מתאימות באותה מידה. הן נכללות בדוח ללקוח.</p>
           <LinesTable lines={unmatched} />
         </Panel>
@@ -367,86 +408,220 @@ function RunView({ company, runId, onPrint }: { company: Company; runId: Id<"rec
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-md bg-slate-50 p-2">
+    <div className="rounded-md border border-slate-200 px-3 py-2.5">
       <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="text-lg font-semibold">{value}</dd>
+      <dd className="mt-0.5 text-xl font-semibold tabular-nums text-slate-900">{value}</dd>
     </div>
   );
 }
 
-function DiscrepancyCard({
-  company,
-  item,
-  index,
-  editable,
-}: {
-  company: Company;
-  item: ReviewItem<Id<"discrepancies">>;
-  index: number;
-  editable: boolean;
-}) {
+// ---------- the discrepancies: one dense table ----------
+
+function DiscrepancyTable({ company, items, editable, pending }: { company: Company; items: Item[]; editable: boolean; pending: number }) {
+  const [decision, setDecision] = useState<DecisionValue | "all">("all");
+  const [type, setType] = useState<DiscrepancyType | "all">("all");
+  // The number of each discrepancy stays the one of the whole run, also when filtered
+  const numbered = items.map((item, i) => ({ item, no: i + 1 }));
+  const shown = numbered.filter(({ item }) => (decision === "all" || item.decision === decision) && (type === "all" || item.type === type));
+  const count = (pick: (item: Item) => boolean) => items.filter(pick).length;
+  const types = (Object.keys(DISCREPANCY_TYPE_LABELS) as DiscrepancyType[]).filter((t) => items.some((item) => item.type === t));
+
+  return (
+    <Panel
+      flush
+      title={`חריגים (${items.length})`}
+      icon={TriangleAlert}
+      aside={pending > 0 ? <Badge tone="warning">{pending} ממתינים להחלטה</Badge> : null}
+    >
+      <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-4 py-2.5">
+        <ListFilter {...ICON} aria-hidden className="text-slate-400" />
+        <Segmented
+          label="סינון לפי החלטה"
+          value={decision}
+          onChange={setDecision}
+          options={[
+            { value: "all", label: `הכל · ${items.length}` },
+            ...ALL_DECISIONS.map((d) => ({ value: d, label: `${DECISION_LABELS[d]} · ${count((item) => item.decision === d)}` })),
+          ]}
+        />
+        <select
+          aria-label="סינון לפי סוג החריג"
+          value={type}
+          onChange={(e) => setType(e.target.value as DiscrepancyType | "all")}
+          className={`${FIELD} py-1 text-xs`}
+        >
+          <option value="all">כל סוגי החריגים</option>
+          {types.map((t) => (
+            <option key={t} value={t}>
+              {DISCREPANCY_TYPE_LABELS[t]} ({count((item) => item.type === t)})
+            </option>
+          ))}
+        </select>
+        <span className="ms-auto text-xs tabular-nums text-slate-500">
+          מציג {shown.length} מתוך {items.length}
+        </span>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead className={THEAD}>
+            <tr>
+              <Th className="w-12">#</Th>
+              <Th>הזמנה</Th>
+              <Th>חיוב Amadeus</Th>
+              <Th>חיוב Priority</Th>
+              <Th>דוח הוצאות</Th>
+              <Th>הפרש</Th>
+              <Th>סטטוס התאמה</Th>
+              <Th>סיבת אי-התאמה</Th>
+              <Th>החלטה</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map(({ item, no }) => (
+              <DiscrepancyRow key={item._id} company={company} item={item} no={no} editable={editable} />
+            ))}
+          </tbody>
+        </table>
+        {shown.length === 0 ? <p className="px-4 py-6 text-center text-sm text-slate-500">אין חריגים שמתאימים לסינון.</p> : null}
+      </div>
+    </Panel>
+  );
+}
+
+const COLUMNS = 9;
+
+function DiscrepancyRow({ company, item, no, editable }: { company: Company; item: Item; no: number; editable: boolean }) {
   const decide = useMutation(api.reconciliation.decide);
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const lines = [item.trip, ...item.invoices, item.expense].filter((l): l is SourceLine => l !== null);
+  const first = <K extends "pnr" | "ticketNumber" | "travelerName">(key: K) => lines.find((l) => l[key])?.[key] ?? null;
+  const pnr = first("pnr");
+  const ticketNumber = first("ticketNumber");
+  const traveler = first("travelerName");
+  const Chevron = open ? ChevronDown : ChevronLeft;
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-slate-500">#{index}</span>
-        <span className="font-semibold">{DISCREPANCY_TYPE_LABELS[item.type]}</span>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${DECISION_STYLES[item.decision]}`}>{DECISION_LABELS[item.decision]}</span>
-        {item.amountDiff && !item.currencyMismatch ? (
-          <span className="ms-auto text-sm font-medium" dir="ltr">
-            {formatAmount(item.amountDiff)}
-          </span>
-        ) : item.currencyMismatch ? (
-          <span className="ms-auto text-sm text-amber-800">מטבעות שונים: לא הושוו</span>
-        ) : null}
-      </div>
-      <p className="mt-2 rounded-md bg-sky-50 p-3 text-sm leading-relaxed">{item.explanation}</p>
-      <p className="mt-1 text-xs text-slate-500">
-        {item.explanationSource === "ai" ? "ההסבר נוסח על ידי Claude ונבדק בקוד מול השורות." : "הסבר קבוע שנכתב בקוד מאותן שורות."} הסכומים
-        וסוג החריג חושבו בקוד.
-      </p>
-      <LinesTable lines={lines} />
-      <div className="mt-3 flex flex-wrap gap-2">
-        {DECISIONS.map((d) => (
+    <>
+      <tr className={`border-b border-slate-100 align-top transition-colors ${open ? "bg-slate-50/70" : "hover:bg-slate-50/60"}`}>
+        <td className="whitespace-nowrap px-2 py-2">
           <button
-            key={d}
             type="button"
-            disabled={!editable || busy}
-            onClick={async () => {
-              setBusy(true);
-              setError(null);
-              try {
-                await decide({ companyId: company._id, discrepancyId: item._id, decision: d });
-              } catch (e) {
-                setError(failMessage(e));
-              } finally {
-                setBusy(false);
-              }
-            }}
-            className={`rounded-md border px-3 py-1.5 text-sm disabled:cursor-not-allowed disabled:opacity-60 ${
-              item.decision === d ? `${DECISION_STYLES[d]} border-transparent font-semibold` : "border-slate-300 bg-white hover:bg-slate-100"
-            }`}
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            aria-label={`פרטים ושורות המקור של חריג ${no}`}
+            className="inline-flex items-center gap-1 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
           >
-            {DECISION_LABELS[d]}
+            <Chevron {...ICON} aria-hidden />
+            <span className="text-xs tabular-nums">{no}</span>
           </button>
-        ))}
-      </div>
-      <ErrorText error={error} />
-    </section>
+        </td>
+        <Td>
+          <div className="font-mono text-xs text-slate-900" dir="ltr">
+            {pnr ?? ticketNumber ?? "—"}
+          </div>
+          {pnr && ticketNumber ? (
+            <div className="font-mono text-xs text-slate-400" dir="ltr">
+              {ticketNumber}
+            </div>
+          ) : null}
+          {traveler ? <div className="text-xs text-slate-500">{traveler}</div> : null}
+        </Td>
+        <Td ltr>{item.trip ? formatAmount(item.trip.amount) : "—"}</Td>
+        <Td ltr>
+          {item.invoices.length > 0
+            ? item.invoices.map((l, i) => (
+                <div key={i} className="tabular-nums">
+                  {formatAmount(l.amount)}
+                </div>
+              ))
+            : "—"}
+        </Td>
+        <Td ltr>{item.expense ? formatAmount(item.expense.amount) : "—"}</Td>
+        <Td>
+          {item.currencyMismatch ? (
+            <span className="text-xs text-amber-700">מטבעות שונים</span>
+          ) : item.amountDiff ? (
+            <span dir="ltr" className="font-medium tabular-nums text-slate-900">
+              {formatAmount(item.amountDiff)}
+            </span>
+          ) : (
+            "—"
+          )}
+        </Td>
+        <Td>
+          <Badge tone={DISCREPANCY_TYPE_TONES[item.type]}>{DISCREPANCY_TYPE_LABELS[item.type]}</Badge>
+        </Td>
+        <Td nowrap={false} className="min-w-[9rem] max-w-md">
+          <button type="button" onClick={() => setOpen(!open)} className="text-start" title="הצגת ההסבר המלא">
+            <span className="line-clamp-2 text-xs leading-relaxed text-slate-600">{item.explanation}</span>
+          </button>
+        </Td>
+        <Td>
+          {editable ? (
+            <div role="group" aria-label={`החלטה על חריג ${no}`} className="inline-flex flex-col gap-0.5 rounded-md border border-slate-200 bg-white p-0.5">
+              {DECISIONS.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  aria-pressed={item.decision === d}
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    setError(null);
+                    try {
+                      await decide({ companyId: company._id, discrepancyId: item._id, decision: d });
+                    } catch (e) {
+                      setError(failMessage(e));
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className={`whitespace-nowrap rounded border px-2 py-0.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                    item.decision === d ? TONE_CLASSES[DECISION_TONES[d]] : "border-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                  }`}
+                >
+                  {DECISION_LABELS[d]}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <Badge tone={DECISION_TONES[item.decision]}>{DECISION_LABELS[item.decision]}</Badge>
+          )}
+        </Td>
+      </tr>
+      {open || error ? (
+        <tr className="border-b border-slate-100 bg-slate-50/70">
+          <td colSpan={COLUMNS} className="px-4 pb-4 pt-1">
+            {open ? (
+              <>
+                <div className="rounded-md border border-slate-200 bg-white p-3">
+                  <p className="text-sm leading-relaxed text-slate-800">{item.explanation}</p>
+                  <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                    {item.explanationSource === "ai" ? <Badge tone="ai">הסבר AI</Badge> : <Badge>הסבר קבוע</Badge>}
+                    {item.explanationSource === "ai" ? "ההסבר נוסח על ידי Claude ונבדק בקוד מול השורות." : "הסבר קבוע שנכתב בקוד מאותן שורות."} הסכומים
+                    וסוג החריג חושבו בקוד.
+                  </p>
+                </div>
+                <LinesTable lines={lines} />
+              </>
+            ) : null}
+            <ErrorText error={error} />
+          </td>
+        </tr>
+      ) : null}
+    </>
   );
 }
 
 function LinesTable({ lines }: { lines: SourceLine[] }) {
   if (lines.length === 0) return null;
   return (
-    <div className="mt-3 overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-slate-200 text-start text-xs text-slate-500">
+    <div className="mt-3 overflow-x-auto rounded-md border border-slate-200 bg-white">
+      <table className="w-full text-xs">
+        <thead className={THEAD}>
+          <tr>
             <Th>מקור</Th>
             <Th>אסמכתא</Th>
             <Th>נוסע</Th>
@@ -459,7 +634,7 @@ function LinesTable({ lines }: { lines: SourceLine[] }) {
         </thead>
         <tbody>
           {lines.map((l, i) => (
-            <tr key={i} className="border-b border-slate-100 align-top last:border-0">
+            <tr key={i} className={`${TROW} align-top`}>
               <Td>{SOURCE_LABELS[l.source]}</Td>
               <Td ltr>{l.ref ?? "—"}</Td>
               <Td>{l.travelerName ?? "—"}</Td>
@@ -467,7 +642,7 @@ function LinesTable({ lines }: { lines: SourceLine[] }) {
               <Td ltr>{l.ticketNumber ?? "—"}</Td>
               <Td>{formatDay(l.date)}</Td>
               <Td ltr>{formatAmount(l.amount)}</Td>
-              <td className="px-2 py-1" dir={textDir(l.description)}>
+              <td className="px-3 py-2 text-slate-600" dir={textDir(l.description)}>
                 {l.description}
               </td>
             </tr>
@@ -478,11 +653,6 @@ function LinesTable({ lines }: { lines: SourceLine[] }) {
   );
 }
 
-const Th = ({ children }: { children: ReactNode }) => <th className="px-2 py-1 text-start font-medium">{children}</th>;
-const Td = ({ children, ltr }: { children: ReactNode; ltr?: boolean }) => (
-  <td className="whitespace-nowrap px-2 py-1">{ltr ? <span dir="ltr">{children}</span> : children}</td>
-);
-
 // ---------- approval, export, sent ----------
 
 function ApprovePanel({ company, runId, pending, total }: { company: Company; runId: Id<"recon_runs">; pending: number; total: number }) {
@@ -490,7 +660,7 @@ function ApprovePanel({ company, runId, pending, total }: { company: Company; ru
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <Panel title="אישור הדוח">
+    <Panel title="אישור הדוח" icon={FileCheck}>
       <p className="text-sm text-slate-600">
         {pending > 0
           ? `נשארו ${pending} מתוך ${total} חריגים בלי החלטה. אחרי שלכל חריג תהיה החלטה אפשר לאשר.`
@@ -498,6 +668,7 @@ function ApprovePanel({ company, runId, pending, total }: { company: Company; ru
       </p>
       <div className="mt-3">
         <Button
+          icon={FileCheck}
           disabled={busy || pending > 0}
           onClick={async () => {
             setBusy(true);
@@ -529,13 +700,13 @@ function RerunPanel({ company, period, decided }: { company: Company; period: st
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <Panel title="ריצה מחדש">
+    <Panel title="ריצה מחדש" icon={RotateCw}>
       <p className="text-sm text-slate-600">
         למשל אחרי שהלקוח שלח דוח מתוקן: מעלים אותו למעלה ומריצים שוב. הריצה הזו תסומן &quot;הוחלפה בריצה חדשה&quot;, ולא
         יהיה אפשר לאשר אותה.
       </p>
       {confirming ? (
-        <div className="mt-3 flex flex-col gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        <div className="mt-3 flex flex-col gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
           <p>
             {decided > 0
               ? `ההחלטות שכבר סימנת (${decided}) לא יעברו לריצה החדשה: החריגים יחושבו מחדש וצריך להחליט עליהם שוב.`
@@ -544,6 +715,7 @@ function RerunPanel({ company, period, decided }: { company: Company; period: st
           </p>
           <div className="flex gap-2">
             <Button
+              icon={RotateCw}
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
@@ -565,7 +737,7 @@ function RerunPanel({ company, period, decided }: { company: Company; period: st
         </div>
       ) : (
         <div className="mt-3">
-          <Button variant="secondary" onClick={() => setConfirming(true)}>
+          <Button variant="secondary" icon={RotateCw} onClick={() => setConfirming(true)}>
             ריצה מחדש
           </Button>
         </div>
@@ -603,20 +775,24 @@ function ExportPanel({
   };
 
   return (
-    <Panel title="הדוח ללקוח">
+    <Panel title="הדוח ללקוח" icon={FileText}>
       <p className="text-sm text-slate-600">
         הדוח כולל את החריגים שסומנו &quot;מאושר&quot; או &quot;לתיקון&quot; ואת שורות הלקוח בלי חיוב תואם. חריגים שסומנו &quot;לא
         רלוונטי&quot; מופיעים רק כמספר בסיכום. המערכת לא שולחת את הדוח: מורידים אותו ושולחים ללקוח.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button disabled={busy} onClick={() => run(async () => downloadExcel(await exportReport({ companyId: company._id, runId, format: "excel" }), company.code))}>
+        <Button
+          icon={FileSpreadsheet}
+          disabled={busy}
+          onClick={() => run(async () => downloadExcel(await exportReport({ companyId: company._id, runId, format: "excel" }), company.code))}
+        >
           ייצוא Excel
         </Button>
-        <Button disabled={busy} onClick={() => run(async () => onPrint(await exportReport({ companyId: company._id, runId, format: "pdf" })))}>
+        <Button icon={Printer} disabled={busy} onClick={() => run(async () => onPrint(await exportReport({ companyId: company._id, runId, format: "pdf" })))}>
           ייצוא PDF
         </Button>
         {status === "approved" ? (
-          <Button variant="secondary" disabled={busy} onClick={() => run(() => markSent({ companyId: company._id, runId }))}>
+          <Button variant="secondary" icon={Send} disabled={busy} onClick={() => run(() => markSent({ companyId: company._id, runId }))}>
             סימון: הדוח נשלח ללקוח
           </Button>
         ) : null}
