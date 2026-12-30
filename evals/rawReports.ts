@@ -6,7 +6,8 @@
 //   GALIL  CSV (UTF-8 BOM), Hebrew headers, dd/mm/yyyy, "₪3,288" amounts
 //   ORAN   Excel, a title row and a blank row, English headers, "08-Nov-2026" text dates
 //   BLUE   CSV with semicolons, a currency column, dd.mm.yyyy
-//   HELIX  Excel, a corporate card number column (must never reach the model)
+//   HELIX  Excel, a corporate card number column (must never reach the model), committed as the
+//          PDF that Excel makes of it (evals/reportToPdf.ps1): right-to-left Hebrew in a PDF
 //
 // Travelers appear by their full name, as a client writes them. Pure: no file access here, so the
 // tests can build them too. evals/writeRawReports.ts saves them to data/reconciliation/raw/.

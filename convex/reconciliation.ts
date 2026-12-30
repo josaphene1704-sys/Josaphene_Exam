@@ -54,7 +54,7 @@ export const generateUploadUrl = tenantMutation({
 });
 
 /**
- * The uploaded file as the client's expense report of a month (CSV or Excel, up to 10MB), read at
+ * The uploaded file as the client's expense report of a month (CSV, Excel or PDF, up to 10MB), read at
  * the next run of that month. A refused file is deleted: the result says why (reconRun.insertReport).
  */
 export const addReport = tenantMutation({

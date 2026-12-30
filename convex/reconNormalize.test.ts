@@ -4,6 +4,7 @@
 import type { Message } from "@anthropic-ai/sdk/resources/messages";
 import type { BatchCreateParams, MessageBatchIndividualResponse } from "@anthropic-ai/sdk/resources/messages/batches";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import helixPdf from "../data/reconciliation/raw/helix-expense-report-2026-11.pdf?inline";
 import expenseLines from "../data/reconciliation/expense_lines.json";
 import travelersJson from "../data/travelers.json";
 import { buildRawReports, type ExpenseLineJson } from "../evals/rawReports";
@@ -21,6 +22,12 @@ const MODEL = "claude-opus-5-5";
 const USAGE = { input_tokens: 2000, output_tokens: 700, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
 const RAW = buildRawReports(expenseLines as ExpenseLineJson[], travelersJson);
 const rawOf = (code: string) => RAW.find((f) => f.companyCode === code)!;
+// The committed HELIX report: a real Excel "Save as PDF" (evals/reportToPdf.ps1)
+const HELIX_PDF = {
+  companyCode: "HELIX",
+  fileName: "helix-expense-report-2026-11.pdf",
+  bytes: Uint8Array.from(atob(helixPdf.split(",")[1]), (c) => c.charCodeAt(0)),
+};
 
 type Answer = (content: string) => ReconNormalizeOutput["lines"] | { error: string };
 type Scheduled = { delay: number; args: Record<string, unknown> };
@@ -221,6 +228,28 @@ describe("a run with an uploaded client report", () => {
     expect(run?.unmatchedExpenseLineIds).toEqual([]);
   });
 
+  test("a PDF report (Hebrew, right to left): normalized to exactly the expected lines", async () => {
+    const as = await accountantOf("HELIX");
+    const { result, storageId } = await upload("HELIX", as, HELIX_PDF);
+    expect(result.ok).toBe(true);
+    const runId = await as.mutation(api.reconciliation.start, { companyId: company.HELIX, period: PERIOD });
+    await t.mutation(internal.reconRun.runMatching, { runId, inline: true });
+    const fake = fakeBatch(perfect);
+    await normalizeWith(ctx, runId, fake.client);
+    const content = String(fake.requests[0].params.messages[0].content);
+    for (const tr of travelersJson.filter((x) => x.companyCode === "HELIX")) expect(content).not.toContain(tr.displayName);
+    expect(content).not.toMatch(/4580 ?1234/);
+
+    await pollWith(ctx, scheduled[0].args as never, fake.client);
+    const reportId = (result as { reportId: Id<"expense_reports"> }).reportId;
+    expect(await reportOf(reportId)).toMatchObject({ status: "normalized", lineCount: 10, rejectedRows: [] });
+    expect(await fileExists(storageId)).toBe(false);
+    const expected = (expenseLines as ExpenseLineJson[]).filter((l) => l.companyCode === "HELIX");
+    expect((await linesOf("HELIX")).map(keyFields).sort((a, b) => a.lineNo - b.lineNo)).toEqual(
+      expected.sort((a, b) => a.lineNo - b.lineNo).map((l) => keyFields(l as never)),
+    );
+  });
+
   test("what the model receives: TRV codes, no name, no card number; one call logged per request", async () => {
     const { runId } = await uploadAndStart("HELIX");
     const fake = fakeBatch(perfect);
@@ -293,6 +322,24 @@ describe("when the normalization fails", () => {
     });
   });
 
+  test("a scanned PDF (no text) → failed SCANNED_PDF, nothing sent to the model", async () => {
+    const as = await accountantOf("BLUE");
+    const scan = new TextEncoder().encode(
+      "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
+        "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
+    );
+    const { result } = await upload("BLUE", as, { companyCode: "BLUE", fileName: "blue-scan.pdf", bytes: scan });
+    const runId = await as.mutation(api.reconciliation.start, { companyId: company.BLUE, period: PERIOD });
+    await t.mutation(internal.reconRun.runMatching, { runId, inline: true });
+    const fake = fakeBatch(perfect);
+    await normalizeWith(ctx, runId, fake.client);
+    expect(fake.requests).toHaveLength(0);
+    expect(await reportOf((result as { reportId: Id<"expense_reports"> }).reportId)).toMatchObject({
+      status: "failed",
+      error: "SCANNED_PDF",
+    });
+  });
+
   test("no model configured → no batch, the report failed, the run goes on (scheduled path)", async () => {
     vi.unstubAllEnvs();
     const as = await accountantOf("HELIX");
@@ -305,9 +352,9 @@ describe("when the normalization fails", () => {
 });
 
 describe("uploading a report", () => {
-  test("CSV and Excel only: anything else is refused and its file deleted", async () => {
+  test("CSV, Excel and PDF only: anything else is refused and its file deleted", async () => {
     const as = await accountantOf("NOVA");
-    const { storageId, result } = await upload("NOVA", as, { companyCode: "NOVA", fileName: "scan.pdf", bytes: new Uint8Array([1]) });
+    const { storageId, result } = await upload("NOVA", as, { companyCode: "NOVA", fileName: "report.docx", bytes: new Uint8Array([1]) });
     expect(result).toEqual({ ok: false, error: "UNSUPPORTED_FILE" });
     expect(await fileExists(storageId)).toBe(false);
   });

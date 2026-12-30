@@ -11,6 +11,7 @@
 // - Every call to Claude here is real and billed. Nothing runs it automatically (not in CI).
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import { internalAction, type ActionCtx } from "./_generated/server";
 import { getDefaultClient, type ClaudeClient } from "./ai/claude";
 import { BATCH_DISCOUNT } from "./ai/pricing";
@@ -19,9 +20,10 @@ import { explainDirect } from "./reconAgent";
 import type { ReconEvalReport, ReconEvalResult } from "./reconEvalData";
 import { normalizeDirect } from "./reconNormalize";
 
-type Ctx = Pick<ActionCtx, "runQuery" | "runMutation" | "storage">;
+type Ctx = Pick<ActionCtx, "runQuery" | "runMutation" | "storage">; // storage: read by the normalization
 
-export type RawReport = { fileName: string; base64: string };
+/** A raw client report, already uploaded by evals/recon.ts (reconEvalData.uploadUrl). */
+export type RawReport = { fileName: string; storageId: Id<"_storage"> };
 
 export type ReconEvalRun = ReconEvalResult & {
   companyCode: string;
@@ -40,13 +42,11 @@ export async function runCompanyWith(
 ): Promise<ReconEvalRun> {
   const started = Date.now();
   for (const raw of reports) {
-    const bytes = Buffer.from(raw.base64, "base64");
-    const storageId = await ctx.storage.store(new Blob([bytes], { type: "application/octet-stream" }));
     const added = await ctx.runMutation(internal.reconEvalData.addReport, {
       companyCode,
       period,
       fileName: raw.fileName,
-      storageId,
+      storageId: raw.storageId,
     });
     if (!added.ok) throw new Error(`${raw.fileName}: ${added.error}`);
   }
@@ -77,7 +77,7 @@ export const runCompany = internalAction({
   args: {
     companyCode: v.string(),
     period: v.string(),
-    reports: v.optional(v.array(v.object({ fileName: v.string(), base64: v.string() }))),
+    reports: v.optional(v.array(v.object({ fileName: v.string(), storageId: v.id("_storage") }))),
   },
   handler: async (ctx, args): Promise<ReconEvalRun> => runCompanyWith(ctx, args, getDefaultClient()),
 });

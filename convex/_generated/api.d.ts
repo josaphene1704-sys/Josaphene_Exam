@@ -39,6 +39,7 @@ import type * as lib_match from "../lib/match.js";
 import type * as lib_money from "../lib/money.js";
 import type * as lib_night from "../lib/night.js";
 import type * as lib_normalize from "../lib/normalize.js";
+import type * as lib_pdfText from "../lib/pdfText.js";
 import type * as lib_pii from "../lib/pii.js";
 import type * as lib_recon from "../lib/recon.js";
 import type * as lib_reportFiles from "../lib/reportFiles.js";
@@ -109,6 +110,7 @@ declare const fullApi: ApiFromModules<{
   "lib/money": typeof lib_money;
   "lib/night": typeof lib_night;
   "lib/normalize": typeof lib_normalize;
+  "lib/pdfText": typeof lib_pdfText;
   "lib/pii": typeof lib_pii;
   "lib/recon": typeof lib_recon;
   "lib/reportFiles": typeof lib_reportFiles;

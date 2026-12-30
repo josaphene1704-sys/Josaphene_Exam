@@ -6,16 +6,22 @@ import expenseLines from "../../data/reconciliation/expense_lines.json";
 import travelersJson from "../../data/travelers.json";
 import { buildRawReports, type ExpenseLineJson } from "../../evals/rawReports";
 import { checkReport, normalizeUserContent, prepareReport, type ModelLine } from "./normalize";
-import { readSheet } from "./spreadsheet";
+import helixPdf from "../../data/reconciliation/raw/helix-expense-report-2026-11.pdf?inline";
+import { readReport } from "./spreadsheet";
 
 const lines = expenseLines as ExpenseLineJson[];
-const files = buildRawReports(lines, travelersJson);
+// The committed HELIX report is the PDF Excel made from its sheet (evals/reportToPdf.ps1)
+const bytesOfDataUrl = (dataUrl: string) => Uint8Array.from(atob(dataUrl.split(",")[1]), (c) => c.charCodeAt(0));
+const files = [
+  ...buildRawReports(lines, travelersJson),
+  { companyCode: "HELIX", fileName: "helix-expense-report-2026-11.pdf", bytes: bytesOfDataUrl(helixPdf) },
+];
 const PERIOD = "2026-11";
 
-describe.each(files.map((f) => [f.fileName, f] as const))("%s", (_name, file) => {
+describe.each(files.map((f) => [f.fileName, f] as const))("%s", async (_name, file) => {
   const travelers = travelersJson.filter((t) => t.companyCode === file.companyCode);
   const expected = lines.filter((l) => l.companyCode === file.companyCode).sort((a, b) => a.lineNo - b.lineNo);
-  const rows = readSheet(file.bytes, file.fileName);
+  const rows = await readReport(file.bytes, file.fileName);
   const prepared = prepareReport(rows, travelers);
   const content = prepared.chunks.map((c) => normalizeUserContent(file.fileName, PERIOD, prepared, c)).join("\n");
 
@@ -50,12 +56,13 @@ describe.each(files.map((f) => [f.fileName, f] as const))("%s", (_name, file) =>
   });
 });
 
-test("five reports, one per company, in five layouts", () => {
+test("five companies in five layouts: Excel, CSV and PDF", () => {
   expect(files.map((f) => f.fileName)).toEqual([
     "nova-expense-report-2026-11.xlsx",
     "galil-expense-report-2026-11.csv",
     "oran-expense-report-2026-11.xlsx",
     "blue-expense-report-2026-11.csv",
-    "helix-expense-report-2026-11.xlsx",
+    "helix-expense-report-2026-11.xlsx", // built here, committed as the PDF below
+    "helix-expense-report-2026-11.pdf",
   ]);
 });

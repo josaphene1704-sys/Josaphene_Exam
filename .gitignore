@@ -22,6 +22,8 @@ Thumbs.db
 
 # assignment materials (not for the public repo)
 *.pdf
+# synthetic client expense reports (eval and test data) are committed
+!data/reconciliation/raw/*.pdf
 
 # AI agent skills installed by `npx convex dev` (regenerated locally)
 .agents/

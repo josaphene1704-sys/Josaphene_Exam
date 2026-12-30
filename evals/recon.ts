@@ -60,12 +60,25 @@ function assertDevDeployment() {
 
 const RAW_DIR = join(ROOT, "data", "reconciliation", "raw");
 
-/** The raw client report(s) of a company (evals/writeRawReports.ts), as the eval uploads them. */
-function rawReportsOf(companyCode: string): { fileName: string; base64: string }[] {
+/**
+ * The raw client report(s) of a company (evals/writeRawReports.ts), uploaded to File Storage the
+ * way the app does it: a one-time upload URL, then a POST of the file.
+ */
+async function uploadRawReports(companyCode: string): Promise<{ fileName: string; storageId: string }[]> {
   const prefix = `${companyCode.toLowerCase()}-`;
-  return readdirSync(RAW_DIR)
-    .filter((name) => name.startsWith(prefix))
-    .map((fileName) => ({ fileName, base64: readFileSync(join(RAW_DIR, fileName)).toString("base64") }));
+  const out = [];
+  for (const fileName of readdirSync(RAW_DIR).filter((name) => name.startsWith(prefix))) {
+    const { url } = (await convexRun("reconEvalData:uploadUrl", {})) as { url: string };
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: readFileSync(join(RAW_DIR, fileName)),
+    });
+    if (!response.ok) throw new Error(`Upload of ${fileName} failed: ${response.status}`);
+    const { storageId } = (await response.json()) as { storageId: string };
+    out.push({ fileName, storageId });
+  }
+  return out;
 }
 
 /** `npx convex run <fn> <args>` without a shell, so the JSON arguments pass as they are. */
@@ -119,7 +132,7 @@ async function main() {
   for (const [i, companyCode] of companies.entries()) {
     let run: ReconRunOutcome;
     try {
-      const reports = rawReportsOf(companyCode);
+      const reports = await uploadRawReports(companyCode);
       run = (await convexRun("reconEvals:runCompany", { companyCode, period: data.period, reports })) as ReconRunOutcome;
     } catch (error) {
       run = { companyCode, error: error instanceof Error ? error.message : String(error) };

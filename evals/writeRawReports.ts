@@ -1,6 +1,7 @@
 // Writes the synthetic raw client reports (evals/rawReports.ts) to data/reconciliation/raw/.
 //
 //   node evals/writeRawReports.ts
+//   powershell -ExecutionPolicy Bypass -File evals/reportToPdf.ps1   # Windows + Excel: HELIX → PDF
 //
 // Run again only when data/reconciliation/expense_lines.json changes. The files are committed:
 // they are what evals:recon uploads, and what a person can upload on the reconciliation screen.

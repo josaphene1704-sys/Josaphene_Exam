@@ -17,7 +17,13 @@ async function companyByCode(ctx: QueryCtx, companyCode: string): Promise<Id<"co
   return company._id;
 }
 
-/** A raw client report already in File Storage (reconEvals.ts stored it), attached like an upload. */
+/** A one-time upload URL: evals/recon.ts uploads each raw report file the way the app does. */
+export const uploadUrl = internalMutation({
+  args: {},
+  handler: async (ctx): Promise<{ url: string }> => ({ url: await ctx.storage.generateUploadUrl() }),
+});
+
+/** A raw client report already uploaded to File Storage, attached like an upload. */
 export const addReport = internalMutation({
   args: { companyCode: v.string(), period: v.string(), fileName: v.string(), storageId: v.id("_storage") },
   handler: async (ctx: MutationCtx, { companyCode, ...args }): Promise<AddReportResult> =>

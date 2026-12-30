@@ -1,6 +1,7 @@
-// Reading a client expense report (spec.md §3.4 step 1, architecture.md §2.3): CSV or Excel in
-// any column layout → rows of text cells, each with its row number in the file. Code only: no
-// model, no database. The model later maps these rows to expense lines (lib/normalize.ts).
+// Reading a client expense report (spec.md §3.4 step 1, architecture.md §2.3): CSV, Excel or PDF
+// in any layout → rows of text cells, each with its row number in the file (a PDF: its line
+// number). Code only: no model, no database. The model later maps these rows to expense lines
+// (lib/normalize.ts).
 //
 // - Limits (architecture.md §6.3): 10MB per file, 5,000 rows with content.
 // - Every cell becomes text as the client sees it: dates of Excel cells as yyyy-mm-dd, numbers
@@ -8,19 +9,14 @@
 //   returns against the row it came from.
 // - CSV: comma, semicolon or tab, UTF-8 or Windows-1255 (Hebrew Excel exports). Read here, not by
 //   the Excel library, so "06/11/2026" stays text and is never turned into a US date.
+// - PDF: its text layer, line by line (lib/pdfText.ts). A scan with no text is refused.
 import * as XLSX from "xlsx";
-import { fileKind, MAX_FILE_BYTES, MAX_ROWS, type SheetRow } from "./reportFiles";
+import { pdfLines } from "./pdfText";
+import { fileKind, MAX_FILE_BYTES, MAX_ROWS, SheetError, type SheetRow } from "./reportFiles";
+
+export { SheetError, type SheetErrorCode } from "./reportFiles";
 
 export const MAX_CELL_CHARS = 300;
-
-export type SheetErrorCode = "UNSUPPORTED_FILE" | "FILE_TOO_LARGE" | "TOO_MANY_ROWS" | "UNREADABLE_FILE" | "EMPTY_FILE";
-
-export class SheetError extends Error {
-  constructor(readonly code: SheetErrorCode) {
-    super(code);
-    this.name = "SheetError";
-  }
-}
 
 /** UTF-8 when it is valid UTF-8, else Windows-1255 (Hebrew Windows). The BOM is dropped. */
 export function decodeText(bytes: Uint8Array): string {
@@ -143,15 +139,25 @@ function readWorkbook(bytes: Uint8Array, kind: "xlsx" | "xls"): { first: number;
 }
 
 /**
- * A report file → its rows with content. Blank rows are skipped, the row numbers stay those of
- * the file. Throws SheetError: unsupported, too large, too many rows, unreadable or empty.
+ * A CSV or Excel file → its rows with content. Blank rows are skipped, the row numbers stay those
+ * of the file. Throws SheetError: unsupported, too large, too many rows, unreadable or empty.
  */
 export function readSheet(bytes: Uint8Array, fileName: string): SheetRow[] {
   const kind = fileKind(fileName);
-  if (!kind) throw new SheetError("UNSUPPORTED_FILE");
+  if (!kind || kind === "pdf") throw new SheetError("UNSUPPORTED_FILE");
   if (bytes.byteLength > MAX_FILE_BYTES) throw new SheetError("FILE_TOO_LARGE");
   const { first, grid } = kind === "csv" ? { first: 1, grid: parseCsv(decodeText(bytes)) } : readWorkbook(bytes, kind);
+  return toRows(first, grid);
+}
 
+/** Any report file (CSV, Excel or PDF) → its rows with content. The same errors as readSheet, and SCANNED_PDF. */
+export async function readReport(bytes: Uint8Array, fileName: string): Promise<SheetRow[]> {
+  if (fileKind(fileName) !== "pdf") return readSheet(bytes, fileName);
+  if (bytes.byteLength > MAX_FILE_BYTES) throw new SheetError("FILE_TOO_LARGE");
+  return toRows(1, await pdfLines(bytes));
+}
+
+function toRows(first: number, grid: string[][]): SheetRow[] {
   const rows: SheetRow[] = [];
   for (const [i, raw] of grid.entries()) {
     const cells = raw.map((c) => c.replace(/\s+/g, " ").trim().slice(0, MAX_CELL_CHARS));

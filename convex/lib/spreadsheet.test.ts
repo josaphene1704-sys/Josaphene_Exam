@@ -24,11 +24,12 @@ function codeOf(fn: () => unknown): string | undefined {
 }
 
 describe("fileKind and the report name", () => {
-  test("CSV and Excel only", () => {
+  test("CSV, Excel and PDF only", () => {
     expect(fileKind("report.CSV")).toBe("csv");
     expect(fileKind("report.xlsx")).toBe("xlsx");
     expect(fileKind("old.xls")).toBe("xls");
-    expect(fileKind("scan.pdf")).toBeNull();
+    expect(fileKind("report.pdf")).toBe("pdf");
+    expect(fileKind("report.docx")).toBeNull();
     expect(fileKind("no-extension")).toBeNull();
   });
 
@@ -111,7 +112,8 @@ describe("Excel", () => {
 
 describe("limits", () => {
   test("unsupported file", () => {
-    expect(codeOf(() => readSheet(text("%PDF-1.7"), "r.pdf"))).toBe("UNSUPPORTED_FILE");
+    expect(codeOf(() => readSheet(text("x"), "r.docx"))).toBe("UNSUPPORTED_FILE");
+    expect(codeOf(() => readSheet(text("%PDF-1.7"), "r.pdf"))).toBe("UNSUPPORTED_FILE"); // PDFs go through readReport
   });
 
   test("over 10MB", () => {

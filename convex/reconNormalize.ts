@@ -1,7 +1,8 @@
 "use node";
 // Flow 3, step 1: the client expense reports of the month → expense lines (spec.md §3.4 step 1,
 // architecture.md §2.3, ADR-31). Scheduled by reconRun.runMatching when reports were uploaded.
-// - normalize: every report is read from File Storage and parsed in code (lib/spreadsheet.ts),
+// - normalize: every report (CSV, Excel or a text PDF) is read from File Storage and parsed in
+//   code (lib/spreadsheet.ts, lib/pdfText.ts),
 //   scrubbed and pseudonymized (lib/normalize.ts), then sent as ONE batch, one request per 100
 //   rows (half price, ADR-12). Then it polls every minute until the batch ended.
 // - poll: once ended, the files are read again (the same rows) and every line is checked in code
@@ -25,7 +26,7 @@ import {
 import { RECON_NORMALIZE_V1 } from "./ai/prompts/recon_normalize_v1";
 import { ReconNormalizeOutput } from "./ai/schemas";
 import { checkReport, normalizeUserContent, prepareReport, type PreparedReport } from "./lib/normalize";
-import { readSheet, SheetError } from "./lib/spreadsheet";
+import { readReport, SheetError } from "./lib/spreadsheet";
 import { MAX_WAIT_MS, POLL_MS } from "./reconAgent";
 import type { NormalizeInput } from "./reconRun";
 
@@ -57,7 +58,7 @@ async function prepareAll(ctx: Pick<ActionCtx, "storage">, input: NormalizeInput
       continue;
     }
     try {
-      const rows = readSheet(new Uint8Array(await blob.arrayBuffer()), ref.fileName);
+      const rows = await readReport(new Uint8Array(await blob.arrayBuffer()), ref.fileName);
       const report = prepareReport(rows, input.travelers);
       if (report.chunks.length === 0) out.push({ ref, ok: false, error: "NO_ROWS" });
       else out.push({ ref, ok: true, rowCount: rows.length, report });
