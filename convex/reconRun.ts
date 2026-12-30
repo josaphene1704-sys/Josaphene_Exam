@@ -50,6 +50,10 @@ export async function reportsOf(ctx: QueryCtx, companyId: Id<"companies">, perio
 /**
  * A new run for one company and month, status queued, and its matching scheduled.
  * Refused while another run of that month is in progress, or once one was approved.
+ * A run of the month waiting for review (pending_review) is replaced when a person starts the
+ * month again (status superseded: no decision, approval or report on it any more, ADR-33), so a
+ * month never holds two runs to approve. The monthly cron never replaces a person's review work:
+ * it is refused (RUN_PENDING_REVIEW) and skips that company.
  * `startedBy` unset = the monthly cron. `schedule: false` (evals only): the caller runs the steps.
  */
 export async function createRun(
@@ -61,6 +65,8 @@ export async function createRun(
   const runs = await runsOf(ctx, companyId, period);
   if (runs.some((r) => ACTIVE.includes(r.status))) throw new ConvexError("RUN_IN_PROGRESS");
   if (runs.some((r) => DONE.includes(r.status))) throw new ConvexError("RUN_ALREADY_APPROVED");
+  const waiting = runs.filter((r) => r.status === "pending_review");
+  if (waiting.length > 0 && !startedBy) throw new ConvexError("RUN_PENDING_REVIEW");
 
   const now = Date.now();
   const runId = await ctx.db.insert("recon_runs", {
@@ -70,6 +76,19 @@ export async function createRun(
     startedAt: now,
     ...(startedBy ? { startedBy } : {}),
   });
+  for (const old of waiting) {
+    await ctx.db.patch("recon_runs", old._id, { status: "superseded", supersededBy: runId, supersededAt: now });
+    await ctx.db.insert("audit_logs", {
+      companyId,
+      actorType: "user",
+      actorId: startedBy,
+      action: "recon.superseded",
+      entityTable: "recon_runs",
+      entityId: old._id,
+      details: JSON.stringify({ period, by: runId }),
+      at: now,
+    });
+  }
   await ctx.db.insert("audit_logs", {
     companyId,
     actorType: startedBy ? "user" : "system",
@@ -499,7 +518,7 @@ export const monthly = internalMutation({
         await createRun(ctx, company._id, period);
         started++;
       } catch (error) {
-        // Already running or approved for that month (a person started it): nothing to do
+        // Already running, waiting for review or approved for that month: nothing to do
         if (!(error instanceof ConvexError)) throw error;
       }
     }

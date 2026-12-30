@@ -485,3 +485,77 @@ describe("the review screen and the report to the client (#50)", () => {
     }
   });
 });
+
+describe("starting a month again (#54, ADR-33)", () => {
+  /** start → matching → fixed explanations → pending_review, as `accountant`. */
+  async function toReview(code: string, accountant?: Awaited<ReturnType<typeof staffUser>>["as"]) {
+    const as = accountant ?? (await staffUser("accountant", [code])).as;
+    const runId = await as.mutation(api.reconciliation.start, { companyId: company[code], period: PERIOD });
+    await t.mutation(internal.reconRun.runMatching, { runId, inline: true });
+    const fake = fakeBatch({ error: "x" }, 0);
+    await explainWith(ctx, runId, fake.client);
+    await pollWith(ctx, scheduled.at(-1)!.args as never, fake.client);
+    expect((await runOf(runId))?.status).toBe("pending_review");
+    return { runId, as };
+  }
+
+  test("a person's new run replaces the run waiting for review: nothing can be decided, approved or exported on it", async () => {
+    const companyId = company.NOVA;
+    const { runId: oldId, as } = await toReview("NOVA");
+    const [first] = await discrepanciesOf(oldId);
+    await as.mutation(api.reconciliation.decide, { companyId, discrepancyId: first._id, decision: "confirmed" });
+
+    const newId = await as.mutation(api.reconciliation.start, { companyId, period: PERIOD });
+    const old = await runOf(oldId);
+    expect(old).toMatchObject({ status: "superseded", supersededBy: newId });
+    expect(old?.supersededAt).toBeGreaterThan(0);
+    expect((await runOf(newId))?.status).toBe("queued");
+
+    await expect(as.mutation(api.reconciliation.decide, { companyId, discrepancyId: first._id, decision: "to_fix" })).rejects.toThrow(
+      /NOT_PENDING_REVIEW/,
+    );
+    await expect(as.mutation(api.reconciliation.approve, { companyId, runId: oldId })).rejects.toThrow(/NOT_PENDING_REVIEW/);
+    await expect(as.mutation(api.reconciliation.exportReport, { companyId, runId: oldId, format: "excel" })).rejects.toThrow(
+      /NOT_APPROVED/,
+    );
+    await expect(as.mutation(api.reconciliation.markSent, { companyId, runId: oldId })).rejects.toThrow(/NOT_APPROVED/);
+
+    // the screen opens the new run: the latest of the month comes first
+    const list = await as.query(api.reconciliation.runs, { companyId });
+    expect(list.map((r) => [r._id, r.status])).toEqual([
+      [newId, "queued"],
+      [oldId, "superseded"],
+    ]);
+    const actions = await t.run((c) => c.db.query("audit_logs").withIndex("by_company_at", (q) => q.eq("companyId", companyId)).collect());
+    const replaced = actions.filter((a) => a.action === "recon.superseded");
+    expect(replaced).toHaveLength(1);
+    expect(replaced[0]).toMatchObject({ entityId: oldId, actorType: "user" });
+  });
+
+  test("a month ends with one approved run at most", async () => {
+    const companyId = company.GALIL;
+    const { runId: oldId, as } = await toReview("GALIL");
+    const { runId: newId } = await toReview("GALIL", as);
+    for (const d of await discrepanciesOf(newId)) {
+      await as.mutation(api.reconciliation.decide, { companyId, discrepancyId: d._id, decision: "confirmed" });
+    }
+    await as.mutation(api.reconciliation.approve, { companyId, runId: newId });
+    await expect(as.mutation(api.reconciliation.approve, { companyId, runId: oldId })).rejects.toThrow(/NOT_PENDING_REVIEW/);
+    await expect(as.mutation(api.reconciliation.start, { companyId, period: PERIOD })).rejects.toThrow(/RUN_ALREADY_APPROVED/);
+    const runs = await t.run((c) =>
+      c.db.query("recon_runs").withIndex("by_company_period", (q) => q.eq("companyId", companyId).eq("period", PERIOD)).collect(),
+    );
+    expect(runs.map((r) => r.status).sort()).toEqual(["approved", "superseded"]);
+  });
+
+  test("the monthly cron never replaces a run waiting for review: it skips that company", async () => {
+    const { runId } = await toReview("NOVA");
+    const result = await t.mutation(internal.reconRun.monthly, {});
+    expect(result).toEqual({ period: PERIOD, started: Object.keys(company).length - 1 });
+    expect((await runOf(runId))?.status).toBe("pending_review");
+    const novaRuns = await t.run((c) =>
+      c.db.query("recon_runs").withIndex("by_company_period", (q) => q.eq("companyId", company.NOVA).eq("period", PERIOD)).collect(),
+    );
+    expect(novaRuns).toHaveLength(1);
+  });
+});

@@ -161,6 +161,7 @@ export const RUN_STATUS_LABELS: Record<Run["status"], string> = {
   pending_review: "ממתין לבדיקה",
   approved: "אושר",
   sent: "נשלח ללקוח",
+  superseded: "הוחלפה בריצה חדשה",
 };
 
 export const RUN_STATUS_STYLES: Record<Run["status"], string> = {
@@ -171,6 +172,7 @@ export const RUN_STATUS_STYLES: Record<Run["status"], string> = {
   pending_review: "bg-sky-100 text-sky-800",
   approved: "bg-emerald-100 text-emerald-800",
   sent: "bg-emerald-100 text-emerald-800",
+  superseded: "bg-slate-200 text-slate-600",
 };
 
 export const DISCREPANCY_TYPE_LABELS: Record<Discrepancy["type"], string> = {
@@ -245,6 +247,7 @@ export const RECON_ERROR_MESSAGES: Record<string, string> = {
   NOT_APPROVED: "את הדוח אפשר לייצא ולסמן כנשלח רק אחרי אישור.",
   ALREADY_SENT: "הדוח כבר סומן כנשלח.",
   INVALID_PERIOD: "החודש לא תקין.",
+  RUN_PENDING_REVIEW: "יש ריצה של החודש שממתינה לבדיקה.",
   ...REPORT_ERROR_LABELS,
 };
 

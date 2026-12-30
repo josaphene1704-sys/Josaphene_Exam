@@ -5,7 +5,8 @@
 // lines, a decision on each (confirmed / to fix / not relevant), approval, then the report to the
 // client as Excel and PDF (ADR-32). The report is built only from reconciliation.exportReport,
 // which refuses before approval. Nothing is sent from here: the accountant sends the files and
-// marks the run as sent. The month is in the URL (?period=2026-11), so a link or a reload keeps it.
+// marks the run as sent. A run waiting for review can be started again (e.g. a corrected client
+// report): the old run is replaced, ADR-33. The month is in the URL (?period=2026-11).
 import { useMutation, useQuery } from "convex/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -358,6 +359,7 @@ function RunView({ company, runId, onPrint }: { company: Company; runId: Id<"rec
       ) : null}
 
       {reviewing ? <ApprovePanel company={company} runId={run._id} pending={pending} total={items.length} /> : null}
+      {reviewing ? <RerunPanel company={company} period={run.period} decided={items.length - pending} /> : null}
       {DONE.includes(run.status) ? <ExportPanel company={company} runId={run._id} status={run.status} onPrint={onPrint} /> : null}
     </>
   );
@@ -512,6 +514,62 @@ function ApprovePanel({ company, runId, pending, total }: { company: Company; ru
           אישור הדוח
         </Button>
       </div>
+      <ErrorText error={error} />
+    </Panel>
+  );
+}
+
+/**
+ * Start the month again, e.g. after the client sent a corrected report: the run on screen is
+ * replaced (superseded) and its decisions are not carried over (ADR-33). Asks once before.
+ */
+function RerunPanel({ company, period, decided }: { company: Company; period: string; decided: number }) {
+  const start = useMutation(api.reconciliation.start);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <Panel title="ריצה מחדש">
+      <p className="text-sm text-slate-600">
+        למשל אחרי שהלקוח שלח דוח מתוקן: מעלים אותו למעלה ומריצים שוב. הריצה הזו תסומן &quot;הוחלפה בריצה חדשה&quot;, ולא
+        יהיה אפשר לאשר אותה.
+      </p>
+      {confirming ? (
+        <div className="mt-3 flex flex-col gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <p>
+            {decided > 0
+              ? `ההחלטות שכבר סימנת (${decided}) לא יעברו לריצה החדשה: החריגים יחושבו מחדש וצריך להחליט עליהם שוב.`
+              : "החריגים יחושבו מחדש."}{" "}
+            להתחיל ריצה חדשה?
+          </p>
+          <div className="flex gap-2">
+            <Button
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setError(null);
+                try {
+                  await start({ companyId: company._id, period });
+                } catch (e) {
+                  setError(failMessage(e));
+                  setBusy(false);
+                }
+              }}
+            >
+              כן, להריץ מחדש
+            </Button>
+            <Button variant="secondary" disabled={busy} onClick={() => setConfirming(false)}>
+              ביטול
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-3">
+          <Button variant="secondary" onClick={() => setConfirming(true)}>
+            ריצה מחדש
+          </Button>
+        </div>
+      )}
       <ErrorText error={error} />
     </Panel>
   );

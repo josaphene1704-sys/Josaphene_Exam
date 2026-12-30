@@ -159,6 +159,21 @@ describe("source scan: the reconciliation (component 3)", () => {
     }
   });
 
+  test("superseded is written only when a run is started (reconRun.createRun), never by the Claude side", () => {
+    const writers = allWrites().filter((w) => w.table === "recon_runs" && /"superseded"/.test(w.text));
+    expect(writers.length).toBeGreaterThan(0);
+    expect([...new Set(writers.map((w) => w.file))]).toEqual(["./reconRun.ts"]);
+    const source = sources["./reconRun.ts"];
+    const start = source.indexOf("export async function createRun");
+    const end = start + source.slice(start).search(/\r?\n\}\r?\n/); // the function's closing brace (CRLF or LF)
+    expect(end).toBeGreaterThan(start);
+    for (const w of writers) {
+      const at = source.indexOf(w.text);
+      expect(at).toBeGreaterThan(start);
+      expect(at).toBeLessThan(end);
+    }
+  });
+
   test("the run's internal side never writes a decision or decidedBy", () => {
     for (const file of ["./reconRun.ts", "./reconAgent.ts", "./reconNormalize.ts"]) {
       const writes = allWrites().filter((w) => w.file === file && w.table === "discrepancies");
