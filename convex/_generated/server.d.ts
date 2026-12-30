@@ -37,6 +37,7 @@ type Env = {
   readonly MODEL_NIGHT_ASSISTANT: string;
   readonly MODEL_PROPOSALS_EXTRACT: string;
   readonly MODEL_PROPOSALS_SELECT: string;
+  readonly MODEL_RECONCILIATION: string;
   readonly WHATSAPP_ACCESS_TOKEN: string | undefined;
   readonly WHATSAPP_API_VERSION: string | undefined;
   readonly WHATSAPP_APP_SECRET: string | undefined;

@@ -1,5 +1,6 @@
 "use node";
-// Claude client wrapper (architecture.md §4.3). Every call to Claude goes through callStructured().
+// Claude client wrapper (architecture.md §4.3). Every call to Claude goes through callStructured(),
+// or, for the monthly reconciliation, through submitBatch() + collectBatch() (Batches API, ADR-12).
 //
 // - Prompt order is fixed (architecture.md §4.2, §3.3 layer 5): the shared system block first,
 //   then ONE company's policy block, both cached; the variable user content last, not cached.
@@ -12,6 +13,11 @@
 // - No refusal fallback model (ADR-17): a refusal is a failed attempt and goes to a human.
 import Anthropic from "@anthropic-ai/sdk";
 import type { Message, MessageCreateParamsNonStreaming } from "@anthropic-ai/sdk/resources/messages";
+import type {
+  BatchCreateParams,
+  MessageBatch,
+  MessageBatchIndividualResponse,
+} from "@anthropic-ai/sdk/resources/messages/batches";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type * as z from "zod";
 import { internal } from "../_generated/api";
@@ -27,6 +33,8 @@ export const CALL_KINDS = {
   // Component 2 (night assistant): routing on Haiku, terms + on-call summary in ONE Opus call (ADR-25)
   night_route: { modelEnv: "MODEL_CLASSIFIER", component: "night_assistant", effort: "low", maxTokens: 256 },
   night_explain: { modelEnv: "MODEL_NIGHT_ASSISTANT", component: "night_assistant", effort: "medium", maxTokens: 4000 },
+  // Component 3: all discrepancies of one run in ONE request, sent through the Batches API (ADR-12)
+  recon_explain: { modelEnv: "MODEL_RECONCILIATION", component: "reconciliation", effort: "low", maxTokens: 16000 },
 } as const;
 
 export type CallKind = keyof typeof CALL_KINDS;
@@ -54,11 +62,31 @@ export type ClaudeClient = {
   modelOverride?: Partial<Record<CallKind, string>>;
 };
 
+/** The part of the Anthropic client the Batches path uses. Tests pass a fake. */
+export type BatchClient = {
+  messages: {
+    batches: {
+      create(body: BatchCreateParams): PromiseLike<MessageBatch>;
+      retrieve(id: string): PromiseLike<MessageBatch>;
+      results(id: string): PromiseLike<AsyncIterable<MessageBatchIndividualResponse>>;
+    };
+  };
+};
+
 let defaultClient: Anthropic | undefined;
-/** The real Anthropic client, with the key from the Convex environment. */
-export function getDefaultClient(): ClaudeClient {
+function anthropic(): Anthropic {
   defaultClient ??= new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   return defaultClient;
+}
+
+/** The real Anthropic client, with the key from the Convex environment. */
+export function getDefaultClient(): ClaudeClient {
+  return anthropic();
+}
+
+/** The real client's Batches API. */
+export function getBatchClient(): BatchClient {
+  return anthropic();
 }
 
 /** The model returned no usable output: refusal, cut off, or not matching the schema. */
@@ -112,22 +140,9 @@ export async function callStructured<S extends z.ZodType>(
       at: started,
     });
 
-  const system: Anthropic.TextBlockParam[] = [
-    { type: "text", text: opts.system, cache_control: { type: "ephemeral" } },
-  ];
-  if (opts.policyBlock) {
-    system.push({ type: "text", text: opts.policyBlock, cache_control: { type: "ephemeral" } });
-  }
-
   let response: Message;
   try {
-    response = await client.messages.create({
-      model,
-      max_tokens: kind.maxTokens,
-      system,
-      output_config: { effort: kind.effort, format: zodOutputFormat(opts.schema) },
-      messages: [{ role: "user", content: opts.userContent }],
-    });
+    response = await client.messages.create(requestParams(opts, model));
   } catch (error) {
     await log(NO_USAGE, "api_error", false);
     throw error;
@@ -139,6 +154,101 @@ export async function callStructured<S extends z.ZodType>(
   await log(usage, stopReason, parsed.ok);
   if (!parsed.ok) throw new AiOutputError(stopReason, parsed.detail);
   return { data: parsed.data, model, usage, costUsd: costUsd(model, usage) };
+}
+
+/** The request body of a call: the same for a direct call and for a Batch request. */
+function requestParams<S extends z.ZodType>(opts: CallOptions<S>, model: string): MessageCreateParamsNonStreaming {
+  const kind = CALL_KINDS[opts.kind];
+  const system: Anthropic.TextBlockParam[] = [
+    { type: "text", text: opts.system, cache_control: { type: "ephemeral" } },
+  ];
+  if (opts.policyBlock) {
+    system.push({ type: "text", text: opts.policyBlock, cache_control: { type: "ephemeral" } });
+  }
+  return {
+    model,
+    max_tokens: kind.maxTokens,
+    system,
+    output_config: { effort: kind.effort, format: zodOutputFormat(opts.schema) },
+    messages: [{ role: "user", content: opts.userContent }],
+  };
+}
+
+// ---------- Message Batches API (ADR-12: half price, not urgent) ----------
+// One request per batch here: submit, then poll until it ended, then collect. The result is
+// checked with the same Zod schema and logged in ai_calls at the batch price.
+
+export type SubmittedBatch = { batchId: string; model: string; submittedAt: number };
+
+/** Sends one request as a batch. `customId`: [a-zA-Z0-9_-], at most 64 characters. Fails before any spend when the model is unset. */
+export async function submitBatch<S extends z.ZodType>(
+  opts: CallOptions<S> & { customId: string },
+  client?: BatchClient,
+): Promise<SubmittedBatch> {
+  const model = modelFor(opts.kind);
+  const submittedAt = Date.now();
+  const batch = await (client ?? getBatchClient()).messages.batches.create({
+    requests: [{ custom_id: opts.customId, params: requestParams(opts, model) }],
+  });
+  return { batchId: batch.id, model, submittedAt };
+}
+
+export type BatchOutcome<T> =
+  | { status: "processing" }
+  | { status: "ended"; ok: true; data: T; costUsd: number }
+  | { status: "ended"; ok: false; detail: string };
+
+/**
+ * The result of a submitted batch, or "processing". Logs the call in ai_calls once it ended
+ * (latency = from submit to now). An errored, expired or canceled request is a failed call.
+ */
+export async function collectBatch<S extends z.ZodType>(
+  ctx: Pick<ActionCtx, "runMutation">,
+  opts: {
+    kind: CallKind;
+    companyId?: Id<"companies">;
+    promptVersion: string;
+    schema: S;
+    customId: string;
+  } & SubmittedBatch,
+  client?: BatchClient,
+): Promise<BatchOutcome<z.infer<S>>> {
+  const api = client ?? getBatchClient();
+  const batch = await api.messages.batches.retrieve(opts.batchId);
+  if (batch.processing_status !== "ended") return { status: "processing" };
+
+  let found: MessageBatchIndividualResponse | undefined;
+  for await (const item of await api.messages.batches.results(opts.batchId)) {
+    if (item.custom_id === opts.customId) found = item;
+  }
+  const log = (usage: TokenUsage, stopReason: string, passed: boolean) =>
+    ctx.runMutation(internal.aiCalls.record, {
+      companyId: opts.companyId,
+      component: CALL_KINDS[opts.kind].component,
+      model: opts.model,
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      cacheReadTokens: usage.cacheReadTokens,
+      cacheWriteTokens: usage.cacheWriteTokens,
+      costUsd: costUsd(opts.model, usage, { batch: true }),
+      latencyMs: Date.now() - opts.submittedAt,
+      stopReason,
+      validation: passed ? "passed" : "failed",
+      promptVersion: opts.promptVersion,
+      at: opts.submittedAt,
+    });
+
+  if (found?.result.type !== "succeeded") {
+    const kind = found ? `batch_${found.result.type}` : "batch_missing";
+    await log(NO_USAGE, kind, false);
+    return { status: "ended", ok: false, detail: kind };
+  }
+  const response = found.result.message;
+  const usage = tokenUsage(response);
+  const parsed = parseOutput(response, opts.schema);
+  await log(usage, response.stop_reason ?? "unknown", parsed.ok);
+  if (!parsed.ok) return { status: "ended", ok: false, detail: parsed.detail };
+  return { status: "ended", ok: true, data: parsed.data, costUsd: costUsd(opts.model, usage, { batch: true }) };
 }
 
 /** The token counts of a response, in the shape the price table uses. */

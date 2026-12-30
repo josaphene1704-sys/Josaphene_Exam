@@ -19,6 +19,7 @@ const app = defineApp({
     MODEL_PROPOSALS_EXTRACT: v.string(),
     MODEL_PROPOSALS_SELECT: v.string(),
     MODEL_NIGHT_ASSISTANT: v.string(), // component 2: terms explanation + on-call summary (Opus 5.5)
+    MODEL_RECONCILIATION: v.string(), // component 3: discrepancy explanations, Batch API (Opus 5.5)
     // Night assistant hours (convex/lib/businessHours.ts). Unset = "SUN-THU 08:00-18:00", Israel time.
     BUSINESS_HOURS: v.optional(v.string()),
     // WhatsApp Business Cloud API (ADR-23). All optional: until they are set the webhook answers

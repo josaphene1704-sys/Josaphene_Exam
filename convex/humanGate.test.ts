@@ -126,6 +126,42 @@ describe("source scan: the night assistant (component 2)", () => {
   });
 });
 
+// Component 3: a reconciliation run is approved only by the accountant (spec.md §3.4 step 7).
+describe("source scan: the reconciliation (component 3)", () => {
+  test("approved / sent on a run or a discrepancy are written only in reconciliation.ts, approved only in approve", () => {
+    const writes = allWrites().filter((w) => ["recon_runs", "discrepancies"].includes(w.table ?? ""));
+    expect(writes.filter((w) => w.file === "./reconRun.ts").length).toBeGreaterThan(0);
+    const gated = writes.filter((w) => /"(approved|sent)"/.test(w.text));
+    expect(gated.length).toBeGreaterThan(0);
+    expect([...new Set(gated.map((w) => w.file))]).toEqual(["./reconciliation.ts"]);
+    const source = sources["./reconciliation.ts"];
+    const start = source.indexOf("export const approve");
+    expect(start).toBeGreaterThan(-1);
+    for (const w of gated) expect(source.indexOf(w.text)).toBeGreaterThan(start);
+  });
+
+  test("reconciliation.ts is tenant functions only (role + company checks), never internal or Node", () => {
+    const source = sources["./reconciliation.ts"];
+    expect(source).not.toMatch(/internal(Mutation|Action|Query)\b/);
+    expect(source).not.toMatch(/"use node"/);
+    for (const m of source.matchAll(/export const (\w+) = (\w+)\(/g)) {
+      expect([m[1], m[2]]).toEqual([m[1], expect.stringMatching(/^tenant(Mutation|Query)$/)]);
+    }
+  });
+
+  test("the run's internal side never writes a decision or decidedBy", () => {
+    for (const file of ["./reconRun.ts", "./reconAgent.ts"]) {
+      const writes = allWrites().filter((w) => w.file === file && w.table === "discrepancies");
+      for (const w of writes) expect(w.text, file).not.toMatch(/decidedBy|"(confirmed|to_fix|not_relevant)"/);
+    }
+  });
+
+  test("the Claude side (reconAgent.ts) writes nothing itself: only through the checked mutations", () => {
+    expect(sources["./reconAgent.ts"]).toBeDefined();
+    expect(sources["./reconAgent.ts"]).not.toMatch(/ctx\.db\./);
+  });
+});
+
 describe("runtime guards of the internal functions", () => {
   let t: TestConvex;
   let requestId: Id<"travel_requests">;
