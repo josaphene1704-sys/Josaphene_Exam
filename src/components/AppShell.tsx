@@ -1,7 +1,7 @@
 "use client";
 
 // The frame of the agent app: who is signed in, their role, the company they work on, the
-// pages (work screen, test console, on-call, reconciliation) and sign-out. The chosen company is in the URL
+// pages (work screen, test console, on-call, reconciliation, users) and sign-out. The chosen company is in the URL
 // (?company=NOVA), so a link or a reload keeps it. The on-call screen covers all the agent's
 // companies at once, so it has no company picker.
 import { useAuthActions } from "@convex-dev/auth/react";
@@ -14,9 +14,10 @@ import { OFFICE_LABELS, ROLE_LABELS } from "@/src/lib/labels";
 import { OnCallScreen } from "./OnCallScreen";
 import { RECON_ROLES, ReconScreen } from "./ReconScreen";
 import { TestConsole } from "./TestConsole";
+import { USERS_ROLES, UsersScreen } from "./UsersScreen";
 import { WorkScreen } from "./WorkScreen";
 
-export type View = "work" | "console" | "on_call" | "recon";
+export type View = "work" | "console" | "on_call" | "recon" | "users";
 
 const ON_CALL_ROLES = ["on_call", "manager", "admin"];
 
@@ -37,7 +38,7 @@ export function AppShell({ preloadedMe, view }: { preloadedMe: Preloaded<typeof 
       <header className="flex flex-wrap items-center gap-4 border-b border-slate-200 bg-white px-6 py-3 print:hidden">
         <span className="text-lg font-semibold text-sky-800">מצפן AI</span>
 
-        {company && view !== "on_call" ? (
+        {company && view !== "on_call" && view !== "users" ? (
           <label className="flex items-center gap-2 text-sm">
             <span className="text-slate-600">חברה:</span>
             <select
@@ -71,6 +72,11 @@ export function AppShell({ preloadedMe, view }: { preloadedMe: Preloaded<typeof 
             {RECON_ROLES.includes(me.staff.role) ? (
               <NavLink href={withCompany("/recon")} active={view === "recon"}>
                 התאמות חודשיות
+              </NavLink>
+            ) : null}
+            {USERS_ROLES.includes(me.staff.role) ? (
+              <NavLink href="/users" active={view === "users"}>
+                משתמשים
               </NavLink>
             ) : null}
           </nav>
@@ -109,6 +115,8 @@ export function AppShell({ preloadedMe, view }: { preloadedMe: Preloaded<typeof 
             החשבון נוצר, אבל עוד לא שויך לתפקיד ולחברות. מנהל/ת המערכת צריך/ה לשייך אותו, ואז המסך ייפתח.
           </Notice>
         </Centered>
+      ) : me?.staff && view === "users" ? (
+        <UsersScreen role={me.staff.role} />
       ) : me?.staff && company ? (
         view === "on_call" ? (
           <OnCallScreen companies={companies} role={me.staff.role} />
