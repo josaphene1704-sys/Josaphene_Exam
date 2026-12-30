@@ -2,6 +2,9 @@
 // architecture.md §4.5). Pure: no database, no network, no model.
 // evals/recon.ts feeds it what convex/reconEvals.ts returned for each company.
 //
+// - normalization: the raw client report (data/reconciliation/raw/) gives back every line of
+//   data/reconciliation/expense_lines.json, the same on traveler, PNR, date and amount (100%);
+//   descriptions are reported, not gated (the model may reword them)
 // - recall: every intentional discrepancy is found, with the same type, ticket and invoices
 // - false positives: discrepancies the run found that are not in the expected list (≤ 10%)
 // - explanation: every discrepancy has a Hebrew explanation (Claude's, or the code's fixed one)
@@ -17,6 +20,32 @@ export type ExpectedRecon = {
   invoiceNumbers?: string[];
 };
 
+/** A line of data/reconciliation/expense_lines.json. */
+export type ExpectedLine = {
+  companyCode: string;
+  lineNo: number;
+  travelerRef?: string;
+  pnr?: string;
+  serviceDate: string;
+  amount: { amount: number; currency: string };
+  description: string;
+};
+
+type NormalizedReport = {
+  fileName: string;
+  status: string;
+  error: string | null;
+  rejectedRows: { row: number; reason: string }[];
+  lines: {
+    lineNo: number;
+    travelerRef: string | null;
+    pnr: string | null;
+    serviceDate: string;
+    amount: { amount: number; currency: string };
+    description: string;
+  }[];
+};
+
 /** The shape convex/reconEvals.ts returns (ReconEvalRun), or the error of that company's run. */
 export type ReconRunOutcome =
   | {
@@ -25,6 +54,7 @@ export type ReconRunOutcome =
       durationMs: number;
       costUsd: number;
       batchCostUsd: number;
+      reports?: NormalizedReport[];
       discrepancies: {
         type: string;
         ticketNumber: string | null;
@@ -49,6 +79,9 @@ export type ReconScore = {
   extra: string[]; // found, not expected: "type ticket"
   explained: number; // with a Hebrew explanation
   aiKept: number; // explanationSource ai
+  linesExpected: number; // client lines in expense_lines.json
+  linesExact: number; // normalized with the same traveler, PNR, date and amount
+  descriptionsSame: number; // of the exact ones, with the same description
   durationMs: number | null;
   costUsd: number;
   batchCostUsd: number;
@@ -65,9 +98,54 @@ export const RECON_TARGETS = {
 const HEBREW = /[\u05D0-\u05EA]/;
 const sameInvoices = (a: string[], b: string[]) => [...a].sort().join(",") === [...b].sort().join(",");
 
-export function scoreRecon(expected: ExpectedRecon[], run: ReconRunOutcome): ReconScore {
+const sameLine = (a: NormalizedReport["lines"][number], e: ExpectedLine) =>
+  a.travelerRef === (e.travelerRef ?? null) &&
+  a.pnr === (e.pnr ?? null) &&
+  a.serviceDate === e.serviceDate &&
+  a.amount.amount === e.amount.amount &&
+  a.amount.currency === e.amount.currency;
+
+/** The normalized client lines against the expected ones, by line number. */
+function scoreLines(run: { reports?: NormalizedReport[] }, expected: ExpectedLine[]) {
+  const problems: string[] = [];
+  const reports = run.reports ?? [];
+  if (expected.length > 0 && reports.length === 0) problems.push("no client report was normalized");
+  for (const r of reports) {
+    if (r.status !== "normalized") problems.push(`report ${r.fileName}: ${r.status}${r.error ? ` (${r.error})` : ""}`);
+    for (const x of r.rejectedRows) problems.push(`report ${r.fileName}: row ${x.row} not captured (${x.reason})`);
+  }
+  const got = reports.flatMap((r) => r.lines);
+  let linesExact = 0;
+  let descriptionsSame = 0;
+  for (const e of expected) {
+    const line = got.find((l) => l.lineNo === e.lineNo);
+    if (!line) problems.push(`client line ${e.lineNo}: missing`);
+    else if (!sameLine(line, e)) problems.push(`client line ${e.lineNo}: differs`);
+    else {
+      linesExact++;
+      if (line.description === e.description) descriptionsSame++;
+    }
+  }
+  for (const l of got) if (!expected.some((e) => e.lineNo === l.lineNo)) problems.push(`client line ${l.lineNo}: not expected`);
+  return { linesExpected: expected.length, linesExact, descriptionsSame, problems };
+}
+
+export function scoreRecon(expected: ExpectedRecon[], run: ReconRunOutcome, expectedLines: ExpectedLine[] = []): ReconScore {
   const mine = expected.filter((e) => e.companyCode === run.companyCode);
-  const empty = { found: 0, matched: 0, extra: [], explained: 0, aiKept: 0, durationMs: null, costUsd: 0, batchCostUsd: 0 };
+  const myLines = expectedLines.filter((l) => l.companyCode === run.companyCode);
+  const empty = {
+    found: 0,
+    matched: 0,
+    extra: [],
+    explained: 0,
+    aiKept: 0,
+    linesExpected: myLines.length,
+    linesExact: 0,
+    descriptionsSame: 0,
+    durationMs: null,
+    costUsd: 0,
+    batchCostUsd: 0,
+  };
   if ("error" in run) {
     return {
       companyCode: run.companyCode,
@@ -96,7 +174,8 @@ export function scoreRecon(expected: ExpectedRecon[], run: ReconRunOutcome): Rec
   const explained = run.discrepancies.filter((d) => d.explanation.trim() && HEBREW.test(d.explanation)).length;
   const aiKept = run.discrepancies.filter((d) => d.explanationSource === "ai").length;
 
-  const problems: string[] = [];
+  const lines = scoreLines(run, myLines);
+  const problems: string[] = [...lines.problems];
   if (run.status !== "pending_review") problems.push(`status ${run.status}, not pending_review`);
   for (const id of missing) problems.push(`not found: ${id}`);
   for (const x of extra) problems.push(`not expected: ${x}`);
@@ -116,6 +195,9 @@ export function scoreRecon(expected: ExpectedRecon[], run: ReconRunOutcome): Rec
     extra,
     explained,
     aiKept,
+    linesExpected: lines.linesExpected,
+    linesExact: lines.linesExact,
+    descriptionsSame: lines.descriptionsSame,
     durationMs: run.durationMs,
     costUsd: run.costUsd,
     batchCostUsd: run.batchCostUsd,
@@ -127,6 +209,8 @@ export type ReconSummary = {
   companies: number;
   errors: number;
   pendingReview: Ratio;
+  normalizedLines: Ratio; // exact client lines / expected
+  descriptions: Ratio; // same description / exact lines (reported, not gated)
   recall: Ratio;
   falsePositives: Ratio; // extra / found
   explained: Ratio;
@@ -143,6 +227,8 @@ export function summarizeRecon(scores: ReconScore[]): ReconSummary {
     companies: scores.length,
     errors: scores.filter((s) => s.error).length,
     pendingReview: { ok: scores.filter((s) => s.status === "pending_review").length, of: scores.length },
+    normalizedLines: { ok: sum((s) => s.linesExact), of: sum((s) => s.linesExpected) },
+    descriptions: { ok: sum((s) => s.descriptionsSame), of: sum((s) => s.linesExact) },
     recall: { ok: sum((s) => s.matched), of: sum((s) => s.expected) },
     falsePositives: { ok: sum((s) => s.extra.length), of: sum((s) => s.found) },
     explained: { ok: sum((s) => s.explained), of: sum((s) => s.found) },
@@ -162,6 +248,12 @@ export function reconGates(s: ReconSummary): Gate[] {
   return [
     { name: "Runs without error", value: `${s.companies - s.errors}/${s.companies}`, target: "all", pass: s.errors === 0 },
     { name: "Runs end in pending_review", value: pct(s.pendingReview), target: "100%", pass: rate(s.pendingReview) === 1 },
+    {
+      name: "Client report lines normalized exactly",
+      value: pct(s.normalizedLines),
+      target: "100%",
+      pass: s.normalizedLines.of === 0 || rate(s.normalizedLines) === 1,
+    },
     { name: "Intentional discrepancies found", value: pct(s.recall), target: "100%", pass: rate(s.recall) >= RECON_TARGETS.recall },
     {
       name: "False positives",
@@ -190,6 +282,7 @@ export function formatReconReport(scores: ReconScore[], summary: ReconSummary): 
   lines.push(
     "",
     `Cost of this run: $${summary.totalCostUsd.toFixed(4)} (direct calls). The same at the Batches API price: $${summary.totalBatchCostUsd.toFixed(4)}`,
+    `Client line descriptions copied as written: ${pct(summary.descriptions)} (reported, not gated)`,
     "",
   );
   for (const g of reconGates(summary)) {

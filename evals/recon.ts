@@ -4,19 +4,28 @@
 //   npm run evals:recon                      all five synthetic companies
 //   npm run evals:recon -- --only NOVA,BLUE  a few companies (a cheaper check)
 //
-// Every run calls Claude for real and is BILLED: one Opus call per company for the explanations
-// (direct, not through the Batches API, so the result comes in a minute; the report also gives
-// the Batches API price). It never runs in CI.
+// Every run calls Claude for real and is BILLED: per company, one Opus call to normalize its raw
+// client report and one for the explanations (direct, not through the Batches API, so the result
+// comes in a minute; the report also gives the Batches API price). It never runs in CI.
 // Needs ANTHROPIC_API_KEY and MODEL_RECONCILIATION on the dev deployment.
 //
 // Steps: 1. reload the synthetic data on the DEV deployment (seed:default); 2. run each company
-// through convex/reconEvals.ts:runCompany; 3. score against data/expected/reconciliation.json
+// through convex/reconEvals.ts:runCompany with its raw report from data/reconciliation/raw/;
+// 3. score against data/expected/reconciliation.json and data/reconciliation/expense_lines.json
 // (evals/scoreRecon.ts), print, and save to evals/results/. Exit code 1 when a target is missed.
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { formatReconReport, reconGates, scoreRecon, summarizeRecon, type ExpectedRecon, type ReconRunOutcome } from "./scoreRecon.ts";
+import {
+  formatReconReport,
+  reconGates,
+  scoreRecon,
+  summarizeRecon,
+  type ExpectedLine,
+  type ExpectedRecon,
+  type ReconRunOutcome,
+} from "./scoreRecon.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CONVEX_CLI = join(ROOT, "node_modules", "convex", "bin", "main.js");
@@ -47,6 +56,29 @@ function assertDevDeployment() {
   if (!deployment?.startsWith("dev:")) {
     throw new Error("No dev deployment found (CONVEX_DEPLOYMENT=dev:... in .env.local). Run `npx convex dev` once first.");
   }
+}
+
+const RAW_DIR = join(ROOT, "data", "reconciliation", "raw");
+
+/**
+ * The raw client report(s) of a company (evals/writeRawReports.ts), uploaded to File Storage the
+ * way the app does it: a one-time upload URL, then a POST of the file.
+ */
+async function uploadRawReports(companyCode: string): Promise<{ fileName: string; storageId: string }[]> {
+  const prefix = `${companyCode.toLowerCase()}-`;
+  const out = [];
+  for (const fileName of readdirSync(RAW_DIR).filter((name) => name.startsWith(prefix))) {
+    const { url } = (await convexRun("reconEvalData:uploadUrl", {})) as { url: string };
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream" },
+      body: readFileSync(join(RAW_DIR, fileName)),
+    });
+    if (!response.ok) throw new Error(`Upload of ${fileName} failed: ${response.status}`);
+    const { storageId } = (await response.json()) as { storageId: string };
+    out.push({ fileName, storageId });
+  }
+  return out;
 }
 
 /** `npx convex run <fn> <args>` without a shell, so the JSON arguments pass as they are. */
@@ -81,6 +113,9 @@ async function main() {
     period: string;
     discrepancies: ExpectedRecon[];
   };
+  const expectedLines = JSON.parse(
+    readFileSync(join(ROOT, "data", "reconciliation", "expense_lines.json"), "utf8"),
+  ) as ExpectedLine[];
   let companies = [...new Set(data.discrepancies.map((d) => d.companyCode))];
   const only = options.only;
   if (only) {
@@ -97,7 +132,8 @@ async function main() {
   for (const [i, companyCode] of companies.entries()) {
     let run: ReconRunOutcome;
     try {
-      run = (await convexRun("reconEvals:runCompany", { companyCode, period: data.period })) as ReconRunOutcome;
+      const reports = await uploadRawReports(companyCode);
+      run = (await convexRun("reconEvals:runCompany", { companyCode, period: data.period, reports })) as ReconRunOutcome;
     } catch (error) {
       run = { companyCode, error: error instanceof Error ? error.message : String(error) };
     }
@@ -105,7 +141,7 @@ async function main() {
     console.log(`  [${i + 1}/${companies.length}] ${companyCode} ${"error" in run ? "error" : run.status}`);
   }
 
-  const scores = runs.map((r) => scoreRecon(data.discrepancies, r));
+  const scores = runs.map((r) => scoreRecon(data.discrepancies, r, expectedLines));
   const summary = summarizeRecon(scores);
   console.log(formatReconReport(scores, summary));
 

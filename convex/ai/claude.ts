@@ -33,7 +33,9 @@ export const CALL_KINDS = {
   // Component 2 (night assistant): routing on Haiku, terms + on-call summary in ONE Opus call (ADR-25)
   night_route: { modelEnv: "MODEL_CLASSIFIER", component: "night_assistant", effort: "low", maxTokens: 256 },
   night_explain: { modelEnv: "MODEL_NIGHT_ASSISTANT", component: "night_assistant", effort: "medium", maxTokens: 4000 },
-  // Component 3: all discrepancies of one run in ONE request, sent through the Batches API (ADR-12)
+  // Component 3, through the Batches API (ADR-12): the client reports, one request per 100 rows
+  // (ADR-31), then all discrepancies of one run in ONE request
+  recon_normalize: { modelEnv: "MODEL_RECONCILIATION", component: "reconciliation", effort: "low", maxTokens: 16000 },
   recon_explain: { modelEnv: "MODEL_RECONCILIATION", component: "reconciliation", effort: "low", maxTokens: 16000 },
 } as const;
 
@@ -175,32 +177,38 @@ function requestParams<S extends z.ZodType>(opts: CallOptions<S>, model: string)
 }
 
 // ---------- Message Batches API (ADR-12: half price, not urgent) ----------
-// One request per batch here: submit, then poll until it ended, then collect. The result is
-// checked with the same Zod schema and logged in ai_calls at the batch price.
+// Submit one batch of requests of the same kind, poll until it ended, then collect. Each result
+// is checked with the same Zod schema and logged in ai_calls at the batch price.
 
 export type SubmittedBatch = { batchId: string; model: string; submittedAt: number };
 
-/** Sends one request as a batch. `customId`: [a-zA-Z0-9_-], at most 64 characters. Fails before any spend when the model is unset. */
+/**
+ * Sends requests of ONE call kind as one batch. `customId`: [a-zA-Z0-9_-], at most 64 characters,
+ * unique in the batch. Fails before any spend when the model is unset.
+ */
 export async function submitBatch<S extends z.ZodType>(
-  opts: CallOptions<S> & { customId: string },
+  requests: (CallOptions<S> & { customId: string })[],
   client?: BatchClient,
 ): Promise<SubmittedBatch> {
-  const model = modelFor(opts.kind);
+  if (requests.length === 0) throw new Error("submitBatch: no requests");
+  const kind = requests[0].kind;
+  if (requests.some((r) => r.kind !== kind)) throw new Error("submitBatch: one call kind per batch");
+  const model = modelFor(kind);
   const submittedAt = Date.now();
   const batch = await (client ?? getBatchClient()).messages.batches.create({
-    requests: [{ custom_id: opts.customId, params: requestParams(opts, model) }],
+    requests: requests.map((r) => ({ custom_id: r.customId, params: requestParams(r, model) })),
   });
   return { batchId: batch.id, model, submittedAt };
 }
 
-export type BatchOutcome<T> =
-  | { status: "processing" }
-  | { status: "ended"; ok: true; data: T; costUsd: number }
-  | { status: "ended"; ok: false; detail: string };
+export type BatchResult<T> = { ok: true; data: T; costUsd: number } | { ok: false; detail: string };
+
+export type BatchOutcome<T> = { status: "processing" } | { status: "ended"; results: Map<string, BatchResult<T>> };
 
 /**
- * The result of a submitted batch, or "processing". Logs the call in ai_calls once it ended
- * (latency = from submit to now). An errored, expired or canceled request is a failed call.
+ * The results of a submitted batch by custom id, or "processing". Logs one call per request in
+ * ai_calls once it ended (latency = from submit to now). An errored, expired, canceled or missing
+ * request is a failed call.
  */
 export async function collectBatch<S extends z.ZodType>(
   ctx: Pick<ActionCtx, "runMutation">,
@@ -209,7 +217,7 @@ export async function collectBatch<S extends z.ZodType>(
     companyId?: Id<"companies">;
     promptVersion: string;
     schema: S;
-    customId: string;
+    customIds: string[];
   } & SubmittedBatch,
   client?: BatchClient,
 ): Promise<BatchOutcome<z.infer<S>>> {
@@ -217,10 +225,9 @@ export async function collectBatch<S extends z.ZodType>(
   const batch = await api.messages.batches.retrieve(opts.batchId);
   if (batch.processing_status !== "ended") return { status: "processing" };
 
-  let found: MessageBatchIndividualResponse | undefined;
-  for await (const item of await api.messages.batches.results(opts.batchId)) {
-    if (item.custom_id === opts.customId) found = item;
-  }
+  const byId = new Map<string, MessageBatchIndividualResponse>();
+  for await (const item of await api.messages.batches.results(opts.batchId)) byId.set(item.custom_id, item);
+
   const log = (usage: TokenUsage, stopReason: string, passed: boolean) =>
     ctx.runMutation(internal.aiCalls.record, {
       companyId: opts.companyId,
@@ -238,17 +245,27 @@ export async function collectBatch<S extends z.ZodType>(
       at: opts.submittedAt,
     });
 
-  if (found?.result.type !== "succeeded") {
-    const kind = found ? `batch_${found.result.type}` : "batch_missing";
-    await log(NO_USAGE, kind, false);
-    return { status: "ended", ok: false, detail: kind };
+  const results = new Map<string, BatchResult<z.infer<S>>>();
+  for (const customId of opts.customIds) {
+    const found = byId.get(customId);
+    if (found?.result.type !== "succeeded") {
+      const kind = found ? `batch_${found.result.type}` : "batch_missing";
+      await log(NO_USAGE, kind, false);
+      results.set(customId, { ok: false, detail: kind });
+      continue;
+    }
+    const response = found.result.message;
+    const usage = tokenUsage(response);
+    const parsed = parseOutput(response, opts.schema);
+    await log(usage, response.stop_reason ?? "unknown", parsed.ok);
+    results.set(
+      customId,
+      parsed.ok
+        ? { ok: true, data: parsed.data, costUsd: costUsd(opts.model, usage, { batch: true }) }
+        : { ok: false, detail: parsed.detail },
+    );
   }
-  const response = found.result.message;
-  const usage = tokenUsage(response);
-  const parsed = parseOutput(response, opts.schema);
-  await log(usage, response.stop_reason ?? "unknown", parsed.ok);
-  if (!parsed.ok) return { status: "ended", ok: false, detail: parsed.detail };
-  return { status: "ended", ok: true, data: parsed.data, costUsd: costUsd(opts.model, usage, { batch: true }) };
+  return { status: "ended", results };
 }
 
 /** The token counts of a response, in the shape the price table uses. */

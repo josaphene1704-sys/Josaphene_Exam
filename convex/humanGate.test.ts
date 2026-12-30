@@ -150,15 +150,18 @@ describe("source scan: the reconciliation (component 3)", () => {
   });
 
   test("the run's internal side never writes a decision or decidedBy", () => {
-    for (const file of ["./reconRun.ts", "./reconAgent.ts"]) {
+    for (const file of ["./reconRun.ts", "./reconAgent.ts", "./reconNormalize.ts"]) {
       const writes = allWrites().filter((w) => w.file === file && w.table === "discrepancies");
       for (const w of writes) expect(w.text, file).not.toMatch(/decidedBy|"(confirmed|to_fix|not_relevant)"/);
     }
   });
 
-  test("the Claude side (reconAgent.ts) writes nothing itself: only through the checked mutations", () => {
-    expect(sources["./reconAgent.ts"]).toBeDefined();
-    expect(sources["./reconAgent.ts"]).not.toMatch(/ctx\.db\./);
+  test("the Claude side (reconAgent.ts, reconNormalize.ts) writes nothing itself: only through the checked mutations", () => {
+    for (const file of ["./reconAgent.ts", "./reconNormalize.ts"]) {
+      expect(sources[file], file).toBeDefined();
+      expect(sources[file], file).not.toMatch(/ctx\.db\./);
+      expect(sources[file], file).not.toMatch(/storage\.(store|delete)\(/);
+    }
   });
 });
 

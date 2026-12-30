@@ -56,7 +56,7 @@ flowchart TB
     end
 
     subgraph L3["Layer 3 · Database & State — Convex DB"]
-        DB[("companies · policies · travelers<br/>travel_requests · proposals · flights_hotels<br/>bookings · change_tickets<br/>invoices · trip_lines · expense_lines<br/>recon_runs · discrepancies<br/>ai_calls · usage_counters · audit_logs")]
+        DB[("companies · policies · travelers<br/>travel_requests · proposals · flights_hotels<br/>bookings · change_tickets<br/>invoices · trip_lines · expense_reports · expense_lines<br/>recon_runs · discrepancies<br/>ai_calls · usage_counters · audit_logs")]
     end
 
     subgraph L4["Layer 4 · AI Model & Integrations"]
@@ -210,10 +210,13 @@ proxy.ts                  Next.js proxy: session refresh, signed-out → /signin
   requests.json           40 travel requests (email / WhatsApp), with sender, tagged by type
   inventory.json          120 flights and hotels
   reconciliation/         trip_lines.json · invoices.json · expense_lines.json (Nov 2026)
+                          raw/ = the same client lines as 5 raw reports (Excel / CSV / PDF, 5 layouts)
   expected/               Correct answers for evals (requests.json · reconciliation.json · night.json = 16 night scenarios)
 /evals                    run.ts = runner (npm run evals, billed, not in CI) · score.ts = scoring vs data/expected/
                           (pure, tested in CI) · night.ts + scoreNight.ts = the same for component 2
-                          (npm run evals:night) · results/ = saved reports, not committed
+                          (npm run evals:night) · recon.ts + scoreRecon.ts = component 3 (npm run evals:recon)
+                          rawReports.ts + writeRawReports.ts + reportToPdf.ps1 = builds data/reconciliation/raw/
+                          results/ = saved reports, not committed
 /.github/workflows/ci.yml typecheck + lint + tests on every PR
 eslint.config.mjs         Convex rules + tenant rules (section 3.3)
 vitest.config.mts         Test runner config (edge-runtime)
@@ -383,12 +386,13 @@ sequenceDiagram
     participant C as Claude API (Batch)
     participant M as lib/match.ts
 
-    U->>RC: start run (companyId, period) / upload files
+    U->>RC: upload client report (CSV / Excel / PDF → File Storage), start run (companyId, period)
     RC->>DB: import trip_lines (Amadeus) + invoices (Priority)
-    RC->>RC: scrubPii + pseudonymize names in expense report
-    RC->>C: normalize expense report → ExpenseLine[] (Opus 5.5, Batch)
+    RC->>RC: read the file in code (lib/spreadsheet.ts, lib/pdfText.ts) + scrubPii + names → TRV / PERSON_n
+    RC->>C: normalize rows → ExpenseLine[] (Opus 5.5, Batch, one request per 100 rows)
     C-->>RC: batch results (by custom_id)
-    RC->>DB: insert expense_lines
+    RC->>RC: every date / amount / PNR / TRV must be in its own row (lib/normalize.ts)
+    RC->>DB: replace expense_lines of that report, delete the file
     RC->>M: exact match (ticket/PNR + traveler + date + amount±tolerance)
     RC->>M: fuzzy match on leftovers (name, date ±2d, amount ±3%)
     M-->>RC: matched / suggested / unmatched
@@ -414,6 +418,8 @@ sequenceDiagram
 
 **הריצה (`reconciliation.ts`, `reconRun.ts`, `reconAgent.ts`, ADR-30):** מנהלת חשבונות, מנהל או אדמין מתחילים ריצה לחודש (`start`), או ה-cron ב-3 לחודש לכל החברות על החודש הקודם (שעון ישראל). אין ריצה שנייה לאותו חודש כשאחת בתהליך או אחרי אישור. `queued` → `matching` (המנוע, שומר חריגים, התאמות מוצעות ושורות לקוח לא מותאמות) → `explaining`: בקשה אחת ב-Batch API עם כל חריגי הריצה (`recon_explain_v1`, Opus 5.5, `MODEL_RECONCILIATION`), ובדיקה כל דקה עד שה-Batch מסתיים. כל הסבר נבדק בקוד (`lib/recon.ts`): עברית, עד 600 תווים, וכל מספר בו מופיע בשורות של אותו חריג. הסבר חסר או שנכשל, Batch שנכשל או שלא הסתיים תוך 25 שעות → הסבר קבוע שנכתב בקוד מאותם נתונים (`explanationSource: fixed`). בסוף `pending_review` עם הסבר על כל חריג. החלטה על חריג (`decide`) רק ב-`pending_review`; אישור (`approve`) רק כשלכל החריגים יש החלטה. `approved`/`sent` נקבעים רק בפונקציות tenant ב-`reconciliation.ts` (humanGate.test.ts). העלות נרשמת ב-`ai_calls` במחיר Batch (50%).
 
+**נרמול דוח הלקוח (`reconNormalize.ts`, `lib/spreadsheet.ts`, `lib/pdfText.ts`, `lib/normalize.ts`, ADR-31):** מנהלת החשבונות מעלה את דוח ההוצאות של הלקוח (CSV, `.xlsx`, `.xls` או PDF, בכל מבנה, כמו ב-spec §3.4) ל-Convex File Storage (`generateUploadUrl`, `addReport`). קובץ שנדחה (סוג אחר, מעל 10MB, ריצה בתהליך או חודש שאושר) נמחק מיד, והתשובה אומרת למה. דוח באותו שם (גם בפורמט אחר) שעוד לא נקרא מוחלף. בתחילת הריצה, אם יש דוחות שהועלו לחודש: `queued` → `normalizing`. הקובץ נקרא בקוד, לא במודל: שורות עם מספר השורה בקובץ, תאריכי Excel כ-yyyy-mm-dd, ו-CSV נקרא כטקסט כדי ש-06/11/2026 לא יהפוך לתאריך אמריקאי. PDF נקרא משכבת הטקסט שלו (pdf.js דרך `unpdf`): שורה לכל שורת טקסט, תאים לפי רווחים, ועברית מימין לשמאל בסדר קריאה. PDF סרוק (בלי טקסט) נדחה (`SCANNED_PDF`): כתמונה הוא היה מגיע למודל לפני שהקוד מסיר ממנו מספרי כרטיס ודרכון. כל תא עובר `scrubPii`, נוסעי החברה הופכים ל-`TRV-xxxx`, ושם לא מוכר בעמודת השם הופך ל-`PERSON_n` (המיפוי בזיכרון בלבד ולא נשמר). השורות נשלחות ב-Batch אחד לריצה, בקשה לכל 100 שורות עם שורות הכותרת כהקשר (`recon_normalize_v1`, Opus 5.5). כל שורה שהמודל מחזיר נבדקת בקוד מול השורה שהוא ציין: התאריך, הסכום, ה-PNR וקוד ה-TRV חייבים להופיע בה, והמטבע חייב להתאים לשורה או לכותרת (אין סימון מטבע → ILS). שורה שלא עברה, או שורה עם תאריך וסכום שהמודל לא החזיר, נרשמת כ"לא נקלטה" עם מספר השורה והסיבה בלבד, בלי התוכן. בקשה אחת שנכשלה → הדוח כולו `failed` ולא נכנסות ממנו שורות חלקיות. דוח שנורמל מחליף את שורות הלקוח של החודש שהגיעו מדוח באותו שם, הקובץ נמחק בכל מקרה, והריצה חוזרת ל-`queued` להתאמה. בלי דוח שהועלה, ההתאמה רצה על השורות שכבר במסד (ה-seed, סימולטור).
+
 ---
 
 ## 3. Database Schema & Multi-Tenant Isolation
@@ -437,6 +443,7 @@ sequenceDiagram
 | `night_messages` | הודעות השיחה, נכנסות (מנוקות) ויוצאות (תשובות הבוט + סטטוס מסירה) | חברה |
 | `trip_lines` | שורות נסיעה מ-Amadeus לחודש | חברה |
 | `invoices` | שורות חשבונית מ-Priority | חברה |
+| `expense_reports` | דוח הוצאות שהועלה: שם, סטטוס, מספר שורות ושורות שלא נקלטו (מספר שורה וסיבה). הקובץ עצמו נמחק אחרי הנרמול | חברה |
 | `expense_lines` | שורות דוח הוצאות של הלקוח אחרי נרמול | חברה |
 | `recon_runs` | ריצת התאמה חודשית וסטטיסטיקה | חברה |
 | `discrepancies` | חריגים, הסבר והחלטת מנהלת חשבונות | חברה |
@@ -722,9 +729,27 @@ export default defineSchema({
     description: v.string(),
   }).index("by_company_period", ["companyId", "period"]),
 
+  expense_reports: defineTable({ // ADR-31: the file is deleted once normalized
+    companyId: v.id("companies"),
+    period: v.string(),
+    fileName: v.string(),
+    storageId: v.optional(v.id("_storage")),
+    status: v.union(v.literal("uploaded"), v.literal("normalizing"),
+      v.literal("normalized"), v.literal("failed")),
+    uploadedBy: v.optional(v.id("users")),
+    uploadedAt: v.number(),
+    runId: v.optional(v.id("recon_runs")),
+    rowCount: v.optional(v.number()),
+    lineCount: v.optional(v.number()),
+    rejectedRows: v.optional(v.array(v.object({ row: v.number(), reason: v.string() }))),
+    error: v.optional(v.string()),
+  }).index("by_company_period", ["companyId", "period"])
+    .index("by_storage", ["storageId"]),
+
   expense_lines: defineTable({
     companyId: v.id("companies"),
     period: v.string(),
+    reportId: v.optional(v.id("expense_reports")), // unset = loaded by the seed
     sourceFileName: v.string(),
     lineNo: v.number(),
     travelerRef: v.optional(v.string()),
@@ -1089,7 +1114,7 @@ flowchart LR
 | תעודת זהות ישראלית | 9 ספרות עם ספרת ביקורת תקינה | `[ID_REMOVED]` |
 | CVV / תוקף | 3–4 ספרות או `MM/YY` בסמיכות לכרטיס שזוהה | `[CARD_REMOVED]` |
 | שם נוסע | התאמה לטבלת `travelers` של **אותה חברה**: שם מלא של כל נוסע בחברה, ושם פרטי רק של השולח שזוהה (שמות פרטיים רבים הם גם מילים, למשל "עמית"). מילה שלמה בלבד, כולל אות שימוש ("ליואב" → `ל-TRV-NO10`) | `TRV-xxxx` |
-| שם לא מוכר (בדוחות הוצאות) | עמודת שם בקובץ | `PERSON_n` (מיפוי זמני לריצה בלבד) |
+| שם לא מוכר (בדוחות הוצאות) | עמודת השם בקובץ (כותרת כמו "עובד", "נוסע", "Employee"), אחרי החלפת נוסעי החברה | `PERSON_n` (מיפוי בזיכרון בזמן הריצה בלבד, לא נשמר) |
 
 ```ts
 // convex/lib/pii.ts (sketch)
@@ -1130,7 +1155,7 @@ export function scrubPii(text: string) {
 | Webhooks | אימות חתימה לכל בקשה נכנסת (`X-Hub-Signature-256` ב-WhatsApp, `clientState` ב-Graph). בקשה בלי חתימה תקינה נדחית |
 | Prompt Injection | טקסט לקוח עטוף ב-`<client_message>` ומוגדר כנתונים. למודל אין כלים שמבצעים פעולה. מנוע הכללים בודק כל אפשרות בכל מקרה. אישור אנושי לפני כל יציאה |
 | הצפנה | HTTPS/TLS בתעבורה. הצפנה במנוחה ברירת מחדל של Convex ו-Vercel |
-| קבצים שהועלו | Convex File Storage, נמחקים אחרי נרמול. נשמר רק הפלט המנורמל |
+| קבצים שהועלו (CSV, Excel, PDF) | Convex File Storage, נמחקים אחרי הנרמול (גם כשנכשל) או מיד כשנדחו. נשמרים רק השורות המנורמלות, מספר השורות, ומספרי השורות שלא נקלטו עם הסיבה (ADR-31) |
 | שמירת נתונים | בקשות והצעות: 24 חודשים. `ai_calls`: 90 יום. `audit_logs`: 7 שנים. ניקוי אוטומטי ב-cron |
 | רגולציה | לפני ייצור: אישור יועץ פרטיות לעמידה בחוק הגנת הפרטיות ותקנות אבטחת מידע (כולל תיקון 13), והסכמי DPA מול Anthropic, Convex ו-Vercel |
 
@@ -1177,8 +1202,8 @@ export function scrubPii(text: string) {
 | עומס שיא (ראשון בבוקר, שביתה, סגירת שדה) | הבקשות נכנסות לתור ומעובדות לפי הסדר. הסוכן רואה "בעיבוד" ולא שגיאה | — |
 | הודעות לבוט ממספר אחד | `@convex-dev/rate-limiter` (חלון קבוע, לפי הנוסע, ADR-26). הודעה מעבר למגבלה לא נשמרת, רק שורת audit | 20 הודעות לשעה לנוסע |
 | ניסיונות אימות PNR | מונה בשיחה (`night_conversations.failedAttempts`, ADR-24) | 2 ניסיונות, אחר כך העברה לתורן |
-| העלאת קבצים להתאמות | מגבלת גודל ומספר שורות | 10MB, 5,000 שורות לקובץ |
-| Batch API | בקשה אחת לכל חברה וחודש, Batch נפרד לכל ריצה (ADR-30) | — |
+| העלאת קבצים להתאמות | גודל נבדק בהעלאה, מספר שורות בקריאה. קובץ שנדחה נמחק | 10MB, 5,000 שורות עם תוכן לקובץ, 50 דוחות לחברה בחודש |
+| Batch API | Batch נפרד לכל ריצה (חברה וחודש). נרמול: בקשה לכל 100 שורות של דוח (ADR-31). הסברים: בקשה אחת לריצה (ADR-30) | — |
 
 ### 6.4 תקרות לכל קריאה
 
@@ -1288,5 +1313,6 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-28 | 2026-12-29 | **צ׳אט הלילה בקונסולה עובר בדיוק במסלול של הודעת וואטסאפ** (`whatsapp.receiveOne`), עם זמן מדומה בתור `receivedAt`, ועבודות Claude רצות בתור הרגיל ולא ב-`inlineAi`. ההודעות מוצגות לפי סדר השמירה (`_creationTime`), לא לפי `at` | כך בודקים את מה שבאמת ירוץ, כולל שעות פעילות, אימות, מגבלת קצב והתור, בלי חשבון Meta. הזמן המדומה קובע את שעות הפעילות ואת חלון 24 השעות, אבל תשובות הבוט נשמרות בזמן האמיתי, ולכן מיון לפי `at` היה מערבב את השיחה | אם יידרש לשחק תרחיש ישן ולענות לו מהמסך של התורן: להזיז את תאריך התרחיש לאותו יום בשבוע בשבוע הנוכחי |
 | ADR-29 | 2026-12-29 | **מנוע ההתאמות: חריג אחד לכל כרטיס, לפי סדר עדיפות קבוע** (סעיף 2.3), בקוד טהור (`lib/match.ts`) שמקבל שורות של חברה אחת בלבד וזורק שגיאה על קלט מעורב. הסף להפרש סכום מחושב מסכום החשבונית (הגבוה מבין 5 ₪ ו-1%), וההתאמה העמומה (אותו נוסע, ±2 ימים, ±3%) רק בין דוח הלקוח לחשבונית, לא בין Amadeus ל-Priority. התאמה עמומה לא הופכת לחריג, וגם לא נבדק בה סף ההפרש | מנהלת החשבונות מטפלת בכרטיס, לא בזוג שורות: אותה בעיה שמופיעה פעמיים (למשל דמי שינוי שמופיעים גם מול הנסיעה וגם מול דוח הלקוח) הייתה מכפילה עבודה ומעלה את שיעור החריגים השגויים (יעד 10%, spec §9.4). ב-Amadeus וב-Priority יש מזהים, ולכן התאמה עמומה ביניהן הייתה עלולה להסתיר חיוב אמיתי בלי נסיעה. בדוח הלקוח המזהים חסרים לעתים קרובות, ושם היא חוסכת עבודה ידנית בלי להכריע: אדם מאשר | דוחות שבהם בעיות משניות בכרטיס (למשל חיוב כפול וגם הפרש) חשובות לחוד: להוסיף רשימת ממצאים משניים לחריג. מבנה שבו PNR אחד מכסה כמה שירותים בלי מספר כרטיס |
 | ADR-30 | 2026-12-30 | **הסברי החריגים: בקשה אחת לכל ריצה ב-Batch API, ובדיקת מספרים לכל חריג בנפרד** (סעיף 2.3). Batch נפרד לכל ריצה (חברה וחודש), ולא Batch אחד לכל החברות. בבקשה כל חריגי הריצה, כל אחד בבלוק עם מפתח משלו; מספר בהסבר מותר רק אם הוא בבלוק של אותו חריג. הסבר שנכשל מוחלף בהסבר קבוע מהקוד, והריצה ממשיכה. ה-Evals שולחים את אותה בקשה כקריאה רגילה | המחיר זהה (ההנחה היא לכל בקשה, לא לכל Batch), וכך כל ריצה עצמאית: ריצה ידנית לא מחכה ל-cron, וכשל של חברה אחת לא עוצר אחרות. בקשה אחת לריצה חוסכת את חזרת ה-system prompt. בדיקה לכל חריג בנפרד מונעת מספר נכון של חריג אחר בהסבר הלא נכון. Evals בקריאה רגילה נותנים תוצאה תוך דקה במקום עד 24 שעות | ריצות של מאות חריגים לחברה (הפלט ארוך מדי לבקשה אחת): בקשה לכל קבוצת חריגים. אם Batch מתעכב שוב ושוב מעבר ל-15 דקות: קריאה רגילה לריצות ידניות |
+| ADR-31 | 2026-12-30 | **נרמול דוח הלקוח: הקובץ נקרא בקוד, המודל רק ממפה שורות, וכל ערך נבדק מול השורה שלו** (סעיף 2.3). CSV, Excel ו-PDF כמו ב-spec §3.4: Excel ב-SheetJS 0.20.3 מהמקור הרשמי, CSV בפרסר שלנו, PDF משכבת הטקסט ב-`unpdf` (pdf.js). PDF סרוק (בלי טקסט) נדחה. בקשה ל-Opus 5.5 לכל 100 שורות ב-Batch אחד לריצה. תאריך, סכום, PNR וקוד TRV של כל שורה חייבים להופיע בשורה שהמודל ציין. שורה שלא עברה "לא נקלטה" (מספר שורה וסיבה), ובקשה שנכשלה מפילה את הדוח כולו. דוח מחליף שורות של דוח באותו שם; הקובץ נמחק בסוף | קריאה בקוד שומרת מספרי שורות ותאריכים כפי שהלקוח כתב, ומאפשרת לבדוק כל ערך: המודל לא יכול להמציא סכום או תאריך בלי שזה ייתפס. PDF נשלח למודל רק כטקסט אחרי הסרת מידע רגיש; שליחה כמסמך הייתה מעבירה מספרי כרטיס ודרכון לפני הסינון (spec §6.4), ולכן סריקה נדחית. דוח חלקי היה מייצר חריגים "חסר בדוח הלקוח" שגויים, ולכן הכל או כלום. exceljs נדחתה כי היא מושכת תלות עם חולשת אבטחה (`unzipper`, Zip Slip); עותק SheetJS ב-npm (0.18.5) ישן ועם CVE. `npm audit --omit=dev`: 0 חולשות | דוחות סרוקים: זיהוי טקסט (OCR) בצד השרת לפני הסינון, ואז אותו מסלול. PDF שבו תאים צמודים מדי (פער קטן מרווח) מתמזגים לתא אחד: הערכים עדיין בשורה והבדיקות עוברות, אבל מספר כרטיס צמוד לתאריך עלול להפיל את השורה ל"לא נקלטה". דוחות של אלפי שורות: Batch לכל דוח |
 
 </div>

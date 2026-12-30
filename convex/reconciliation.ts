@@ -1,5 +1,5 @@
 // Flow 3: the accountant's side of the monthly reconciliation (spec.md §3.4, architecture.md §2.3).
-// Start a run, read it, decide on each discrepancy, approve the run. These are the only functions
+// Upload the client's expense reports, start a run, read it, decide on each discrepancy, approve the run. These are the only functions
 // that set a run to `approved` (and, with the export in #50, `sent`); none of them is internal,
 // so no AI flow or scheduled job can reach them (ADR-11, humanGate.test.ts).
 //
@@ -11,7 +11,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { isPeriod } from "./lib/recon";
 import { ownedBy, tenantMutation, tenantQuery } from "./lib/tenant";
-import { createRun, MAX_LINES } from "./reconRun";
+import { createRun, insertReport, MAX_LINES, reportsOf, type AddReportResult } from "./reconRun";
 
 export const RECON_ROLES: readonly Doc<"staff">["role"][] = ["accountant", "manager", "admin"];
 
@@ -43,6 +43,47 @@ async function audit(
     at: Date.now(),
   });
 }
+
+/** A one-time URL to upload one client report file (File Storage). Then addReport. */
+export const generateUploadUrl = tenantMutation({
+  args: {},
+  handler: async (ctx): Promise<string> => {
+    requireReconRole(ctx.staff);
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
+/**
+ * The uploaded file as the client's expense report of a month (CSV, Excel or PDF, up to 10MB), read at
+ * the next run of that month. A refused file is deleted: the result says why (reconRun.insertReport).
+ */
+export const addReport = tenantMutation({
+  args: { period: v.string(), storageId: v.id("_storage"), fileName: v.string() },
+  handler: async (ctx, { period, storageId, fileName }): Promise<AddReportResult> => {
+    requireReconRole(ctx.staff);
+    checkPeriod(period);
+    return await insertReport(ctx, { companyId: ctx.companyId, period, fileName, storageId, uploadedBy: ctx.staff.userId });
+  },
+});
+
+/** The client reports of a month: status, counts and the row numbers not captured. Never the file. */
+export const reports = tenantQuery({
+  args: { period: v.string() },
+  handler: async (ctx, { period }) => {
+    requireReconRole(ctx.staff);
+    checkPeriod(period);
+    return (await reportsOf(ctx, ctx.companyId, period)).map((r) => ({
+      _id: r._id,
+      fileName: r.fileName,
+      status: r.status,
+      uploadedAt: r.uploadedAt,
+      rowCount: r.rowCount ?? null,
+      lineCount: r.lineCount ?? null,
+      rejectedRows: r.rejectedRows ?? [],
+      error: r.error ?? null,
+    }));
+  },
+});
 
 /** Start the reconciliation of one month ("yyyy-mm") for the caller's company. */
 export const start = tenantMutation({

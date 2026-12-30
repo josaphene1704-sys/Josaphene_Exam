@@ -334,9 +334,34 @@ export default defineSchema({
     description: v.string(),
   }).index("by_company_period", ["companyId", "period"]),
 
+  // A client expense report uploaded for a month (ADR-31). The file is deleted once normalized:
+  // only its lines, its counts and the row numbers that were not captured are kept.
+  expense_reports: defineTable({
+    companyId: v.id("companies"),
+    period: v.string(),
+    fileName: v.string(),
+    storageId: v.optional(v.id("_storage")), // unset once the file is deleted
+    status: v.union(
+      v.literal("uploaded"), // waiting for the next run of the month
+      v.literal("normalizing"),
+      v.literal("normalized"),
+      v.literal("failed"),
+    ),
+    uploadedBy: v.optional(v.id("users")), // unset = an eval upload
+    uploadedAt: v.number(),
+    runId: v.optional(v.id("recon_runs")), // the run that normalized it
+    rowCount: v.optional(v.number()), // rows with content in the file
+    lineCount: v.optional(v.number()), // expense lines kept
+    rejectedRows: v.optional(v.array(v.object({ row: v.number(), reason: v.string() }))), // "not captured"
+    error: v.optional(v.string()), // failed: an error code, never file content
+  })
+    .index("by_company_period", ["companyId", "period"])
+    .index("by_storage", ["storageId"]), // one report per uploaded file
+
   expense_lines: defineTable({
     companyId: v.id("companies"),
     period: v.string(),
+    reportId: v.optional(v.id("expense_reports")), // unset = loaded by the seed (simulator)
     sourceFileName: v.string(),
     lineNo: v.number(),
     travelerRef: v.optional(v.string()),

@@ -1,6 +1,14 @@
 // Scoring of the component-3 evals (evals/scoreRecon.ts). Made-up run results: no model, no cost.
 import { describe, expect, test } from "vitest";
-import { formatReconReport, reconGates, scoreRecon, summarizeRecon, type ExpectedRecon, type ReconRunOutcome } from "./scoreRecon.ts";
+import {
+  formatReconReport,
+  reconGates,
+  scoreRecon,
+  summarizeRecon,
+  type ExpectedLine,
+  type ExpectedRecon,
+  type ReconRunOutcome,
+} from "./scoreRecon.ts";
 
 const EXPECTED: ExpectedRecon[] = [
   { id: "D01", companyCode: "NOVA", type: "missing_in_client_report", ticketNumber: "220-1", pnr: "AAA111", invoiceNumbers: ["PR-1"] },
@@ -76,5 +84,49 @@ describe("gates", () => {
     const run = { ...NOVA_OK, discrepancies: [...NOVA_OK.discrepancies, found("amount_diff", "999-1", ["PR-9"])] };
     const gates = reconGates(summarizeRecon([scoreRecon(EXPECTED, run)]));
     expect(gates.find((g) => g.name === "False positives")?.pass).toBe(false);
+  });
+});
+
+describe("normalized client lines", () => {
+  const LINES: ExpectedLine[] = [
+    { companyCode: "NOVA", lineNo: 1, travelerRef: "TRV-NO10", pnr: "AAA111", serviceDate: "2026-11-06", amount: { amount: 100, currency: "ILS" }, description: "טיסה" },
+    { companyCode: "NOVA", lineNo: 2, travelerRef: "TRV-NO11", serviceDate: "2026-11-07", amount: { amount: 200, currency: "ILS" }, description: "מלון" },
+  ];
+  const asNormalized = (l: ExpectedLine) => ({
+    lineNo: l.lineNo,
+    travelerRef: l.travelerRef ?? null,
+    pnr: l.pnr ?? null,
+    serviceDate: l.serviceDate,
+    amount: l.amount,
+    description: l.description,
+  });
+  const report = (lines: ReturnType<typeof asNormalized>[], extra: object = {}) => ({
+    fileName: "nova.xlsx",
+    status: "normalized",
+    error: null,
+    rejectedRows: [],
+    lines,
+    ...extra,
+  });
+
+  test("every line back with the same key fields → 100%, a reworded description is only reported", () => {
+    const run = { ...NOVA_OK, reports: [report([asNormalized(LINES[0]), { ...asNormalized(LINES[1]), description: "Hotel" }])] };
+    const s = scoreRecon(EXPECTED, run, LINES);
+    expect(s).toMatchObject({ linesExpected: 2, linesExact: 2, descriptionsSame: 1, problems: [] });
+    const summary = summarizeRecon([s]);
+    expect(summary.normalizedLines).toEqual({ ok: 2, of: 2 });
+    expect(reconGates(summary).find((g) => g.name.startsWith("Client report"))?.pass).toBe(true);
+    expect(formatReconReport([s], summary)).toContain("descriptions copied as written: 50% (1/2)");
+  });
+
+  test("a wrong amount, a missing line, a rejected row or no report at all fail the gate", () => {
+    const wrong = { ...NOVA_OK, reports: [report([{ ...asNormalized(LINES[0]), amount: { amount: 101, currency: "ILS" } }], { rejectedRows: [{ row: 3, reason: "amount_not_in_row" }] })] };
+    const s = scoreRecon(EXPECTED, wrong, LINES);
+    expect(s.linesExact).toBe(0);
+    expect(s.problems).toEqual(
+      expect.arrayContaining(["client line 1: differs", "client line 2: missing", "report nova.xlsx: row 3 not captured (amount_not_in_row)"]),
+    );
+    expect(reconGates(summarizeRecon([s])).find((g) => g.name.startsWith("Client report"))?.pass).toBe(false);
+    expect(scoreRecon(EXPECTED, NOVA_OK, LINES).problems).toContain("no client report was normalized");
   });
 });
