@@ -382,6 +382,7 @@ export default defineSchema({
       v.literal("pending_review"),
       v.literal("approved"),
       v.literal("sent"),
+      v.literal("superseded"), // a person started the month again before approving this run (#54)
     ),
     stats: v.optional(
       v.object({
@@ -414,6 +415,8 @@ export default defineSchema({
     approvedAt: v.optional(v.number()),
     sentBy: v.optional(v.id("users")), // the accountant marked the exported report as sent to the client
     sentAt: v.optional(v.number()),
+    supersededBy: v.optional(v.id("recon_runs")), // the run that replaced this one
+    supersededAt: v.optional(v.number()),
   }).index("by_company_period", ["companyId", "period"]),
 
   discrepancies: defineTable({
