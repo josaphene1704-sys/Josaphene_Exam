@@ -37,15 +37,18 @@ export function hasPrice(model: string): boolean {
   return Object.hasOwn(MODEL_PRICES, model);
 }
 
-/** Cost of one call in USD, from the token usage the API reported. */
-export function costUsd(model: string, usage: TokenUsage): number {
+/** Message Batches API: every token at half price (ADR-12). */
+export const BATCH_DISCOUNT = 0.5;
+
+/** Cost of one call in USD, from the token usage the API reported. `batch`: sent through the Batches API. */
+export function costUsd(model: string, usage: TokenUsage, options: { batch?: boolean } = {}): number {
   if (!hasPrice(model)) throw new Error(`No price for model "${model}" in convex/ai/pricing.ts`);
   const p = MODEL_PRICES[model];
-  return (
+  const full =
     (usage.inputTokens * p.input +
       usage.outputTokens * p.output +
       usage.cacheReadTokens * p.cacheRead +
       usage.cacheWriteTokens * p.cacheWrite) /
-    1_000_000
-  );
+    1_000_000;
+  return options.batch ? full * BATCH_DISCOUNT : full;
 }

@@ -364,9 +364,27 @@ export default defineSchema({
         exactMatched: v.number(),
         fuzzyMatched: v.number(),
         discrepancies: v.number(),
+        withinTolerance: v.optional(v.number()), // small differences under the threshold, not discrepancies
       }),
     ),
-    batchId: v.optional(v.string()),
+    // Fuzzy matches (lib/match.ts): not discrepancies, the accountant confirms them (#50)
+    suggestedMatches: v.optional(
+      v.array(
+        v.object({
+          invoiceId: v.id("invoices"),
+          expenseLineId: v.id("expense_lines"),
+          dayDiff: v.number(),
+          amountDiff: money, // invoice minus the client line
+        }),
+      ),
+    ),
+    // Client lines with no invoice and no trip: shown to the accountant, never dropped
+    unmatchedExpenseLineIds: v.optional(v.array(v.id("expense_lines"))),
+    batchId: v.optional(v.string()), // the Claude Batch of the explanations
+    batchSubmittedAt: v.optional(v.number()),
+    startedBy: v.optional(v.id("users")), // unset = the monthly cron
+    startedAt: v.optional(v.number()),
+    finishedAt: v.optional(v.number()), // reached pending_review
     approvedBy: v.optional(v.id("users")),
     approvedAt: v.optional(v.number()),
   }).index("by_company_period", ["companyId", "period"]),
@@ -382,10 +400,14 @@ export default defineSchema({
       v.literal("missing_in_client_report"),
     ),
     tripLineId: v.optional(v.id("trip_lines")),
-    invoiceId: v.optional(v.id("invoices")),
+    invoiceIds: v.array(v.id("invoices")), // all invoices of the ticket: 2+ for duplicate_charge
     expenseLineId: v.optional(v.id("expense_lines")),
-    amountDiff: v.optional(money),
-    explanation: v.string(),
+    against: v.optional(v.union(v.literal("trip"), v.literal("expense"))), // amount_diff: the side compared
+    amountDiff: v.optional(money), // amount_diff: invoice minus the other side, computed in code
+    currencyMismatch: v.optional(v.boolean()), // amount_diff between two currencies: not compared
+    explanation: v.string(), // "" until explained
+    // ai = Claude's text passed the code checks; fixed = the code's own text (lib/recon.ts)
+    explanationSource: v.optional(v.union(v.literal("ai"), v.literal("fixed"))),
     decision: v.union(
       v.literal("pending"),
       v.literal("confirmed"),

@@ -412,6 +412,8 @@ sequenceDiagram
 
 **סדר ההתאמה (`lib/match.ts`, ADR-29):** היחידה היא "כרטיס": שורת נסיעה והחשבוניות שלה, לפי מספר כרטיס (ואם אין, לפי PNR + נוסע). שורת דוח הלקוח מוצמדת לכרטיס לפי PNR (+ נוסע), ואם אין, בהתאמה עמומה. לכל כרטיס חריג אחד לכל היותר, לפי סדר העדיפות: חיוב בלי נסיעה → נסיעה בלי חיוב → חיוב כפול → הפרש חשבונית מול נסיעה → הפרש חשבונית מול דוח הלקוח → חסר בדוח הלקוח. התאמה עמומה היא "התאמה מוצעת" ולא חריג. הפרש קטן מהסף נרשם (`withinTolerance`) ולא נחשב חריג. מטבעות שונים לא מושווים: הפרש סכום עם `currencyMismatch`. שורת לקוח שלא נמצא לה כרטיס, או שיש לה שני מועמדים טובים באותה מידה, מוחזרת ב-`unmatchedExpenseLineIds` ומוצגת למנהלת החשבונות.
 
+**הריצה (`reconciliation.ts`, `reconRun.ts`, `reconAgent.ts`, ADR-30):** מנהלת חשבונות, מנהל או אדמין מתחילים ריצה לחודש (`start`), או ה-cron ב-3 לחודש לכל החברות על החודש הקודם (שעון ישראל). אין ריצה שנייה לאותו חודש כשאחת בתהליך או אחרי אישור. `queued` → `matching` (המנוע, שומר חריגים, התאמות מוצעות ושורות לקוח לא מותאמות) → `explaining`: בקשה אחת ב-Batch API עם כל חריגי הריצה (`recon_explain_v1`, Opus 5.5, `MODEL_RECONCILIATION`), ובדיקה כל דקה עד שה-Batch מסתיים. כל הסבר נבדק בקוד (`lib/recon.ts`): עברית, עד 600 תווים, וכל מספר בו מופיע בשורות של אותו חריג. הסבר חסר או שנכשל, Batch שנכשל או שלא הסתיים תוך 25 שעות → הסבר קבוע שנכתב בקוד מאותם נתונים (`explanationSource: fixed`). בסוף `pending_review` עם הסבר על כל חריג. החלטה על חריג (`decide`) רק ב-`pending_review`; אישור (`approve`) רק כשלכל החריגים יש החלטה. `approved`/`sent` נקבעים רק בפונקציות tenant ב-`reconciliation.ts` (humanGate.test.ts). העלות נרשמת ב-`ai_calls` במחיר Batch (50%).
+
 ---
 
 ## 3. Database Schema & Multi-Tenant Isolation
@@ -742,8 +744,18 @@ export default defineSchema({
     stats: v.optional(v.object({
       totalLines: v.number(), exactMatched: v.number(),
       fuzzyMatched: v.number(), discrepancies: v.number(),
+      withinTolerance: v.optional(v.number()),
     })),
+    suggestedMatches: v.optional(v.array(v.object({          // fuzzy: the accountant confirms
+      invoiceId: v.id("invoices"), expenseLineId: v.id("expense_lines"),
+      dayDiff: v.number(), amountDiff: money,
+    }))),
+    unmatchedExpenseLineIds: v.optional(v.array(v.id("expense_lines"))),
     batchId: v.optional(v.string()),
+    batchSubmittedAt: v.optional(v.number()),
+    startedBy: v.optional(v.id("users")),                      // unset = the monthly cron
+    startedAt: v.optional(v.number()),
+    finishedAt: v.optional(v.number()),                        // reached pending_review
     approvedBy: v.optional(v.id("users")),
     approvedAt: v.optional(v.number()),
   }).index("by_company_period", ["companyId", "period"]),
@@ -756,10 +768,13 @@ export default defineSchema({
       v.literal("amount_diff"), v.literal("duplicate_charge"), v.literal("missing_in_client_report"),
     ),
     tripLineId: v.optional(v.id("trip_lines")),
-    invoiceId: v.optional(v.id("invoices")),
+    invoiceIds: v.array(v.id("invoices")),                     // 2+ for duplicate_charge
     expenseLineId: v.optional(v.id("expense_lines")),
+    against: v.optional(v.union(v.literal("trip"), v.literal("expense"))), // amount_diff
     amountDiff: v.optional(money),
+    currencyMismatch: v.optional(v.boolean()),
     explanation: v.string(),
+    explanationSource: v.optional(v.union(v.literal("ai"), v.literal("fixed"))),
     decision: v.union(
       v.literal("pending"), v.literal("confirmed"), v.literal("to_fix"), v.literal("not_relevant"),
     ),
@@ -1163,7 +1178,7 @@ export function scrubPii(text: string) {
 | הודעות לבוט ממספר אחד | `@convex-dev/rate-limiter` (חלון קבוע, לפי הנוסע, ADR-26). הודעה מעבר למגבלה לא נשמרת, רק שורת audit | 20 הודעות לשעה לנוסע |
 | ניסיונות אימות PNR | מונה בשיחה (`night_conversations.failedAttempts`, ADR-24) | 2 ניסיונות, אחר כך העברה לתורן |
 | העלאת קבצים להתאמות | מגבלת גודל ומספר שורות | 10MB, 5,000 שורות לקובץ |
-| Batch API | בקשה אחת לכל חברה וחודש, נאספות ל-batch אחד | — |
+| Batch API | בקשה אחת לכל חברה וחודש, Batch נפרד לכל ריצה (ADR-30) | — |
 
 ### 6.4 תקרות לכל קריאה
 
@@ -1272,5 +1287,6 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-27 | 2026-12-29 | **מסך התורן מאחד את הפניות של כל החברות שלו בדפדפן**, משאילתת `changeTickets.queue` נפרדת לכל חברה (`useQueries`), ולא בשאילתה אחת שחוצה חברות. רק `on_call` / `manager` / `admin` רואים פניות; סוכן והנהלת חשבונות לא. תורן לוקח פנייה; רק מנהל/ת או מנהל/ת מערכת יכולים להעביר פנייה שכבר נלקחה | בלילה תורן אחד מכסה כמה חברות, ופנייה דחופה של חברה שלא נבחרה בתפריט לא יכולה להתפספס. כל שאילתה עוברת את בדיקת החברה של `tenantQuery`, כך שאין פונקציה שקוראת נתונים של כמה חברות יחד (סעיף 3.3). שיוך ברור מונע ששני תורנים יענו לאותו נוסע | תורן שמכסה עשרות חברות: שאילתה אחת לפי `staff.companyIds` עם בדיקה לכל שורה, או טבלת תור משותפת. התראות פוש לטלפון (Web Push) במקום כותרת הטאב |
 | ADR-28 | 2026-12-29 | **צ׳אט הלילה בקונסולה עובר בדיוק במסלול של הודעת וואטסאפ** (`whatsapp.receiveOne`), עם זמן מדומה בתור `receivedAt`, ועבודות Claude רצות בתור הרגיל ולא ב-`inlineAi`. ההודעות מוצגות לפי סדר השמירה (`_creationTime`), לא לפי `at` | כך בודקים את מה שבאמת ירוץ, כולל שעות פעילות, אימות, מגבלת קצב והתור, בלי חשבון Meta. הזמן המדומה קובע את שעות הפעילות ואת חלון 24 השעות, אבל תשובות הבוט נשמרות בזמן האמיתי, ולכן מיון לפי `at` היה מערבב את השיחה | אם יידרש לשחק תרחיש ישן ולענות לו מהמסך של התורן: להזיז את תאריך התרחיש לאותו יום בשבוע בשבוע הנוכחי |
 | ADR-29 | 2026-12-29 | **מנוע ההתאמות: חריג אחד לכל כרטיס, לפי סדר עדיפות קבוע** (סעיף 2.3), בקוד טהור (`lib/match.ts`) שמקבל שורות של חברה אחת בלבד וזורק שגיאה על קלט מעורב. הסף להפרש סכום מחושב מסכום החשבונית (הגבוה מבין 5 ₪ ו-1%), וההתאמה העמומה (אותו נוסע, ±2 ימים, ±3%) רק בין דוח הלקוח לחשבונית, לא בין Amadeus ל-Priority. התאמה עמומה לא הופכת לחריג, וגם לא נבדק בה סף ההפרש | מנהלת החשבונות מטפלת בכרטיס, לא בזוג שורות: אותה בעיה שמופיעה פעמיים (למשל דמי שינוי שמופיעים גם מול הנסיעה וגם מול דוח הלקוח) הייתה מכפילה עבודה ומעלה את שיעור החריגים השגויים (יעד 10%, spec §9.4). ב-Amadeus וב-Priority יש מזהים, ולכן התאמה עמומה ביניהן הייתה עלולה להסתיר חיוב אמיתי בלי נסיעה. בדוח הלקוח המזהים חסרים לעתים קרובות, ושם היא חוסכת עבודה ידנית בלי להכריע: אדם מאשר | דוחות שבהם בעיות משניות בכרטיס (למשל חיוב כפול וגם הפרש) חשובות לחוד: להוסיף רשימת ממצאים משניים לחריג. מבנה שבו PNR אחד מכסה כמה שירותים בלי מספר כרטיס |
+| ADR-30 | 2026-12-30 | **הסברי החריגים: בקשה אחת לכל ריצה ב-Batch API, ובדיקת מספרים לכל חריג בנפרד** (סעיף 2.3). Batch נפרד לכל ריצה (חברה וחודש), ולא Batch אחד לכל החברות. בבקשה כל חריגי הריצה, כל אחד בבלוק עם מפתח משלו; מספר בהסבר מותר רק אם הוא בבלוק של אותו חריג. הסבר שנכשל מוחלף בהסבר קבוע מהקוד, והריצה ממשיכה. ה-Evals שולחים את אותה בקשה כקריאה רגילה | המחיר זהה (ההנחה היא לכל בקשה, לא לכל Batch), וכך כל ריצה עצמאית: ריצה ידנית לא מחכה ל-cron, וכשל של חברה אחת לא עוצר אחרות. בקשה אחת לריצה חוסכת את חזרת ה-system prompt. בדיקה לכל חריג בנפרד מונעת מספר נכון של חריג אחר בהסבר הלא נכון. Evals בקריאה רגילה נותנים תוצאה תוך דקה במקום עד 24 שעות | ריצות של מאות חריגים לחברה (הפלט ארוך מדי לבקשה אחת): בקשה לכל קבוצת חריגים. אם Batch מתעכב שוב ושוב מעבר ל-15 דקות: קריאה רגילה לריצות ידניות |
 
 </div>

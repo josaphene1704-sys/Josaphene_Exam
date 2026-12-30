@@ -71,6 +71,8 @@ export type Discrepancy = {
   tripLineId?: string;
   invoiceIds: string[]; // all invoices of the ticket (2+ for duplicate_charge)
   expenseLineId?: string;
+  /** amount_diff only: which side the invoice was compared with. */
+  against?: "trip" | "expense";
   /** amount_diff only: invoice minus the other side (trip, or the client line). */
   amountDiff?: Money;
   /** amount_diff only: the two sides are in different currencies and were not compared. */
@@ -310,11 +312,11 @@ export function reconcile(
 
     const vsTrip = compareAmounts(inv.amount, tk.trip.amount, t);
     if (vsTrip === "over") {
-      add("amount_diff", { amountDiff: diff(inv.amount, tk.trip.amount) });
+      add("amount_diff", { against: "trip", amountDiff: diff(inv.amount, tk.trip.amount) });
       continue;
     }
     if (vsTrip === "currency_mismatch") {
-      add("amount_diff", { currencyMismatch: true });
+      add("amount_diff", { against: "trip", currencyMismatch: true });
       continue;
     }
     if (vsTrip === "within") {
@@ -333,11 +335,11 @@ export function reconcile(
     }
     const vsClient = compareAmounts(inv.amount, tk.expense.amount, t);
     if (vsClient === "over") {
-      add("amount_diff", { amountDiff: diff(inv.amount, tk.expense.amount) });
+      add("amount_diff", { against: "expense", amountDiff: diff(inv.amount, tk.expense.amount) });
       continue;
     }
     if (vsClient === "currency_mismatch") {
-      add("amount_diff", { currencyMismatch: true });
+      add("amount_diff", { against: "expense", currencyMismatch: true });
       continue;
     }
     if (vsClient === "within") {

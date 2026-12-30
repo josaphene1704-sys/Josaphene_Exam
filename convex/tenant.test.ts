@@ -1,6 +1,6 @@
 // Multi-tenant isolation test (architecture.md §3.3, layer 8).
 // REQUIRED: a failure here blocks every merge (practice.md §5.1).
-import { beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { newTest, signInAs, type TestConvex } from "./test.setup";
@@ -176,6 +176,77 @@ describe("tenant isolation: catalog and negotiated rates", () => {
     expect(result.status === "ok" && result.policyId).toBe(
       oranPolicy?.activePolicyId,
     );
+  });
+});
+
+describe("tenant isolation: reconciliation (component 3)", () => {
+  // The jobs start() schedules stay queued: each test runs the steps itself
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** A run of `code` in pending_review, with the code's fixed explanations. */
+  async function pendingRun(code: string) {
+    const admin = await staffUser("admin", []);
+    const runId = await admin.mutation(api.reconciliation.start, { companyId: company[code], period: "2026-11" });
+    await t.mutation(internal.reconRun.runMatching, { runId, inline: true });
+    const input = await t.query(internal.reconRun.explainInput, { runId });
+    await t.mutation(internal.reconRun.recordExplanations, {
+      runId,
+      explanations: (input?.items ?? []).map((i) => ({ discrepancyId: i.discrepancyId, explanation: "הסבר", source: "fixed" as const })),
+    });
+    const rows = await t.run((ctx) =>
+      ctx.db.query("discrepancies").withIndex("by_company_run", (q) => q.eq("companyId", company[code]).eq("runId", runId)).collect(),
+    );
+    return { runId, rows };
+  }
+
+  test("an accountant of company A cannot start, read, decide or approve for company B", async () => {
+    const accountantA = await staffUser("accountant", ["NOVA"]);
+    const b = await pendingRun("GALIL");
+    const GALIL = company.GALIL;
+    await expect(accountantA.mutation(api.reconciliation.start, { companyId: GALIL, period: "2026-10" })).rejects.toThrow(/FORBIDDEN/);
+    await expect(accountantA.query(api.reconciliation.latestRun, { companyId: GALIL, period: "2026-11" })).rejects.toThrow(/FORBIDDEN/);
+    await expect(
+      accountantA.mutation(api.reconciliation.decide, { companyId: GALIL, discrepancyId: b.rows[0]._id, decision: "confirmed" }),
+    ).rejects.toThrow(/FORBIDDEN/);
+    await expect(accountantA.mutation(api.reconciliation.approve, { companyId: GALIL, runId: b.runId })).rejects.toThrow(/FORBIDDEN/);
+  });
+
+  test("company B's run and discrepancies read as not found through company A's id", async () => {
+    const accountantA = await staffUser("accountant", ["NOVA"]);
+    const b = await pendingRun("GALIL");
+    const NOVA = company.NOVA;
+    await expect(
+      accountantA.mutation(api.reconciliation.decide, { companyId: NOVA, discrepancyId: b.rows[0]._id, decision: "confirmed" }),
+    ).rejects.toThrow(/NOT_FOUND/);
+    await expect(accountantA.mutation(api.reconciliation.approve, { companyId: NOVA, runId: b.runId })).rejects.toThrow(/NOT_FOUND/);
+    const after = await t.run((ctx) => ctx.db.get("discrepancies", b.rows[0]._id));
+    expect(after?.decision).toBe("pending");
+  });
+
+  test("each company's run holds only its own lines", async () => {
+    const accountant = await staffUser("accountant", Object.keys(company));
+    for (const code of Object.keys(company)) {
+      await pendingRun(code);
+      const view = await accountant.query(api.reconciliation.latestRun, { companyId: company[code], period: "2026-11" });
+      expect(view?.run.companyId).toBe(company[code]);
+      expect(view?.discrepancies.every((d) => d.companyId === company[code])).toBe(true);
+      const owners = await t.run(async (ctx) => {
+        const docs = [];
+        for (const d of view!.discrepancies) {
+          if (d.tripLineId) docs.push(await ctx.db.get("trip_lines", d.tripLineId));
+          if (d.expenseLineId) docs.push(await ctx.db.get("expense_lines", d.expenseLineId));
+          for (const id of d.invoiceIds) docs.push(await ctx.db.get("invoices", id));
+        }
+        return docs.map((doc) => doc?.companyId);
+      });
+      expect(owners.length).toBeGreaterThan(0);
+      expect(owners.every((o) => o === company[code])).toBe(true);
+    }
   });
 });
 

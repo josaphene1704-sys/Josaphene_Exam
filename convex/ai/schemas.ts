@@ -77,3 +77,15 @@ export const NightExplainOutput = z.object({
   estimatedFee: z.object({ amount: z.number(), currency: z.string() }).nullable(),
 });
 export type NightExplainOutput = z.infer<typeof NightExplainOutput>;
+
+// ---------- component 3: reconciliation ----------
+
+/**
+ * A Hebrew explanation per discrepancy of one run, by the key the request gave it.
+ * Checked in code (lib/recon.ts checkExplanations): a missing key, or a number that is not in
+ * that discrepancy's lines → the code's fixed text instead.
+ */
+export const ReconExplainOutput = z.object({
+  items: z.array(z.object({ key: z.string(), explanation: z.string() })),
+});
+export type ReconExplainOutput = z.infer<typeof ReconExplainOutput>;

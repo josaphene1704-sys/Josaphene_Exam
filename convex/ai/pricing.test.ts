@@ -34,6 +34,12 @@ describe("costUsd", () => {
   test("zero usage costs nothing", () => {
     expect(costUsd("claude-opus-5-5", usage(0, 0))).toBe(0);
   });
+
+  test("a Batches API call costs half (ADR-12)", () => {
+    const full = costUsd("claude-opus-5-5", usage(1_000_000, 1_000_000));
+    expect(full).toBe(24);
+    expect(costUsd("claude-opus-5-5", usage(1_000_000, 1_000_000), { batch: true })).toBe(12);
+  });
 });
 
 describe("MODEL_PRICES", () => {
