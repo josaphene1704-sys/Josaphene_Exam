@@ -1,8 +1,9 @@
 // Seed script: clears the business tables and loads the synthetic data from data/.
 // Run: npx convex run seed:default
 //
-// - Dev / preview deployments only. It refuses to run if the DB holds any company
-//   that is not one of the synthetic ones (see assertOnlySyntheticCompanies).
+// - Synthetic-data deployments only: dev, preview, and the demo production (ADR-34).
+//   It refuses to run if the DB holds any company that is not one of the synthetic
+//   ones (see assertOnlySyntheticCompanies).
 // - Every insert is validated against convex/schema.ts by Convex itself, so a bad
 //   value in a JSON file fails the whole run and nothing is written.
 // - The data files are the source of truth (practice.md, Never List #4): change the
