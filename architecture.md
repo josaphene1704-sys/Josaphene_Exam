@@ -117,7 +117,8 @@ export interface AmadeusAdapter {
 ### 1.5 מבנה הריפו (מוצע)
 
 ```
-/app                      Next.js App Router, Hebrew RTL (layout.tsx: lang="he" dir="rtl", Tailwind CSS v4)
+/app                      Next.js App Router, Hebrew RTL (layout.tsx: lang="he" dir="rtl", Tailwind CSS v4, the Heebo
+                          font through next/font, served from the site; ADR-36)
   page.tsx                Work screen (?company=NOVA&request=…): role + companies preloaded on the server (staff.me)
   test-console/           Two tabs: a request by hand (samples from data/requests.json or free text) →
                           requests.submit; a night chat as a traveler at a simulated time (?tab=night)
@@ -131,16 +132,21 @@ export interface AmadeusAdapter {
   lib/serverAuth.ts       setupConvexAuthServer: which functions may sign in (allowlist)
   lib/convexAuth.tsx      setupConvexAuthNextjs: proxy helpers, server token, provider
   lib/labels.ts           Hebrew labels (roles, statuses, channels, compliance, PII kinds, ticket statuses,
-                          actions, policy rules) + Hebrew error messages
+                          actions, policy rules) + Hebrew error messages + the tone of each status (TONE_CLASSES:
+                          the six badge colors of the design system, ADR-36)
   lib/textDir.ts          Direction of a client's text (English → ltr) inside the Hebrew rtl screen
   lib/reconExport.ts      The client's reconciliation report as Excel sheets (SheetJS, rtl), built in the browser (ADR-32)
-  components/             AppShell (header, company picker, nav, sign-out), WorkScreen (queue · request + draft ·
-                          the four buttons · copy-ready text), TestConsole, AuthForm, OnCallScreen (tickets list ·
-                          traveler file · take / reply / resolved), NightChat (simulated WhatsApp + night.json
-                          scenarios with their expected result), ReconScreen (runs · client reports + upload · run ·
-                          discrepancies with source lines + decisions · suggested / unmatched lines · approve · export
-                          Excel / print to PDF · mark as sent), UsersScreen (waiting accounts · staff · role +
-                          companies editor · revoke)
+  components/ui.tsx       The design system's shared pieces (ADR-36): Panel, Button, Badge, Quote, table cells,
+                          underline tabs, segmented control, field classes, icon size (lucide-react line icons)
+  components/             AppShell (header with the connection indicator, company picker, profile, underline tabs,
+                          sign-out), WorkScreen (queue · request + policy tag + draft · the three options side by
+                          side · the four buttons · copy-ready text), TestConsole, AuthForm, OnCallScreen (tickets:
+                          a table on a wide screen, cards on a phone · traveler file · take / reply / resolved),
+                          NightChat (simulated WhatsApp + night.json scenarios with their expected result),
+                          ReconScreen (runs · client reports + upload · run · one dense discrepancies table with a
+                          filter by decision and type, source lines on expand, decisions in the row · suggested /
+                          unmatched lines · approve · export Excel / print to PDF · mark as sent), UsersScreen
+                          (waiting accounts · staff · role + companies editor · revoke)
 proxy.ts                  Next.js proxy: session refresh, signed-out → /signin (not middleware.ts)
 /convex
   schema.ts               Database schema (section 3)
@@ -1338,5 +1344,6 @@ npx convex env set ANTHROPIC_API_KEY "sk-ant-..." --prod   # production deployme
 | ADR-33 | 2026-12-30 | **ריצה חדשה של חודש מחליפה את הריצה שממתינה לבדיקה** (#54). כשאדם מתחיל ריצה לחודש שיש בו ריצה ב-`pending_review`, הישנה עוברת ל-`superseded` (עם `supersededBy`, נרשם ב-`audit_logs`), ואי אפשר עוד להחליט עליה, לאשר או לייצא אותה. ה-cron החודשי לא מחליף ריצה כזו אלא מדלג על החברה. ההחלטות מהריצה הישנה לא מועברות | בלי זה אפשר היה לאשר שתי ריצות לאותו חודש ולשלוח ללקוח שני דוחות שונים. ריצה מחדש נדרשת בפועל: הלקוח שולח דוח מתוקן אחרי שהריצה כבר הסתיימה. ה-cron רץ בלי אדם, ולכן לא ימחק עבודת בדיקה שבתהליך. החריגים בריצה חדשה מחושבים מחדש ויכולים להשתנות, ולכן החלטה ישנה לא בהכרח שייכת לחריג החדש | צורך לשמור החלטות בין ריצות: העברה לפי מפתח יציב של החריג (סוג + כרטיס/חשבוניות), כהצעה שמנהלת החשבונות מאשרת |
 | ADR-34 | 2026-12-30 | **האב-טיפוס באוויר: Vercel Production מול Convex Production, עם הנתונים הסינתטיים בלבד** (#57, סעיף 7.2). `vercel.json` בריפו: `npx convex deploy --cmd 'npm run build'`, ו-`ignoreCommand` (`scripts/vercel-ignore.mjs`) שבונה רק Production או main. בדיקת shell של `VERCEL_ENV` בלבד דילגה גם על בניית main (#61). Vercel מחובר לריפו ב-GitHub, וכל מיזוג ל-main מפרסם את האתר ואת פונקציות Convex יחד. ה-Production של Convex נפרד מה-dev ונטען ב-`seed:default`. `CONVEX_DEPLOY_KEY` (Vercel) ו-`ANTHROPIC_API_KEY` (Convex) מוזנים על ידי בעלת החשבון ולא דרך קוד | מי שבודק את האב-טיפוס צריך כתובת שעובדת בלי התקנה. dev נשאר לבדיקות ול-Evals, שמוחקים וטוענים מחדש את הנתונים, בלי לשבור את הדמו. הגדרות ה-build בקובץ בריפו ולא רק בלוח של Vercel, כך שהן נבדקות ב-PR. נרשמים חדשים לא רואים נתונים עד שיש להם תפקיד (ADR-21), ולכן אתר פתוח לא חושף נתונים ולא מפעיל קריאות AI | פיילוט עם נתונים אמיתיים: חשבונות על שם מצפן (spec §7.3), אזור אחסון ו-DPA (spec §6.2), דומיין משלה, ומפתח Anthropic ייצור נפרד. Preview לכל PR: מפתח פריסה ל-Preview ו-`--preview-run seed:default` |
 | ADR-35 | 2026-12-30 | **מסך משתמשים: מנהל מערכת ומנהלת מרכז השירות מאשרים חשבונות ומנהלים הרשאות** (#65, spec §3.1). עטיפה חדשה ב-`lib/tenant.ts`, `staffAdminQuery` / `staffAdminMutation`, שמכניסה רק `admin` או `manager`. מה מותר נבדק לכל חשבון ב-`accessError` (`staff.ts`): אף אחד לא משנה או מבטל את ההרשאה של עצמו; admin רשאי כל השאר; manager נותן רק תפקידי עבודה (סוכן, תורן, הנהלת חשבונות), רק בחברות שלו, ולא נוגע ב-admin, ב-manager או בעובד עם חברות מחוץ לתחום שלו. כל שינוי נרשם ב-`audit_logs` (`staff.approve` / `staff.change` / `staff.revoke`). את ה-admin הראשון יוצר `staff:grant` מה-CLI. בלי מייל בהרשמה | ב-spec §3.1 ההרשאות בידי מנהלת מרכז השירות, שלא מריצה פקודות. האישור הוא השער: חשבון בלי אישור לא קורא אף נתון. הכללים לכל חשבון מונעים ממנהלת להעלות הרשאות מעבר לשלה. ביטול ההרשאה של עצמך חסום, ולכן תמיד נשאר admin. מייל היה דורש שירות שליחה, ובייצור ההתחברות היא SSO | ייצור עם Microsoft Entra ID (ADR-14): התפקידים מגיעים מקבוצות בארגון, והמסך נשאר לשיוך חברות. ארגון עם יותר מ-300 חשבונות: חיפוש ועמודים |
+| ADR-36 | 2026-12-30 | **מערכת עיצוב אחידה למסכים** (#67). רקע slate-50, כרטיסים לבנים עם מסגרת דקה וצל קל, טקסט ופס עליון ב-slate-900, וכפתור ראשי ב-indigo-600. שישה גוונים, לתגיות בלבד (`TONE_CLASSES` ב-`labels.ts`): ירוק (emerald) = תואם / אושר, ענבר (amber) = חריגה קלה או ממתין, אדום (rose) = חריגה מהנוהל או אי-התאמה כספית, אינדיגו = בעיבוד AI, טורקיז (teal) = ממתין לבדיקת אדם, אפור = סגור. כל סטטוס במערכת ממופה לגוון אחד במפה אחת. הגופן Heebo דרך `next/font` (נשמר באתר, הדפדפן לא פונה לגוגל). אייקוני קו של `lucide-react` בגודל 16 ובאפור, בלי אימוג'י בממשק. החלקים המשותפים ב-`src/components/ui.tsx`. במסך העבודה: תגית נוהל עם התקרות מ-`policies.getActive`, רק כשגרסת הנוהל הפעילה היא זו שההצעה נבדקה מולה. בהתאמות: טבלה אחת עם סינון לפי החלטה וסוג חריג (אין שדה חומרה בנתונים). אין כפתור טעינת נתונים בממשק | הסוכנים, התורנים ומנהלת החשבונות עובדים במסכים האלה שעות. צבע מסמן רק מצב, ולכן העין מוצאת חריגה בלי לקרוא. מפה אחת של גוונים מונעת שאותו סטטוס ייצבע אחרת בשני מסכים. אימוג'י נראים שונה בכל מערכת הפעלה, ואייקון קו נשאר נקי. גופן מהאתר עצמו נטען גם ברשת ארגונית סגורה ולא מעביר לגוגל מידע על המשתמשים. התקרות בתגית הנוהל רק כשהגרסה זהה, כדי לא להציג לסוכן תקרה מנוהל חדש ליד הצעה שנבדקה מול הישן. טעינת הנתונים (`seed`) מוחקת הכל, ולכן נשארת ב-CLI בלבד | מיתוג של מצפן (לוגו, צבעי מותג). מצב כהה. דרישת נגישות מעבר ל-AA: בדיקת ניגודיות לכל גוון. שדה חומרה לחריגים: סינון לפי חומרה |
 
 </div>

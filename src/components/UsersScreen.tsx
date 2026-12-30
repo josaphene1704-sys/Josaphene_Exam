@@ -3,13 +3,15 @@
 // The users screen (/users, issue #65, ADR-35): admins and managers approve accounts that wait
 // for a role, and change or revoke staff access. The server decides what each caller may do
 // (convex/staff.ts accessError); this screen only offers what `accounts` says is allowed.
+// Design system: ADR-36.
 import { useMutation, useQuery } from "convex/react";
-import { useState } from "react";
+import { UserPlus, Users } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import type { Account, AccountsView } from "@/convex/staff";
 import { ROLE_LABELS, USERS_ERROR_MESSAGES, errorMessage } from "@/src/lib/labels";
-import { Button, ErrorText } from "./WorkScreen";
+import { Badge, Button, ErrorText, FIELD, Panel } from "./ui";
 
 type Role = Doc<"staff">["role"];
 
@@ -31,14 +33,14 @@ export function UsersScreen({ role }: { role: Role }) {
   if (!allowed) {
     return (
       <main className="p-6">
-        <Panel>המסך הזה מיועד למנהל/ת מערכת ולמנהל/ת מרכז השירות בלבד.</Panel>
+        <Centered>המסך הזה מיועד למנהל/ת מערכת ולמנהל/ת מרכז השירות בלבד.</Centered>
       </main>
     );
   }
   if (view === undefined) {
     return (
       <main className="p-6">
-        <Panel>טוען…</Panel>
+        <Centered>טוען…</Centered>
       </main>
     );
   }
@@ -48,15 +50,14 @@ export function UsersScreen({ role }: { role: Role }) {
 
   return (
     <main className="mx-auto w-full max-w-4xl space-y-6 p-4 sm:p-6">
-      <section className="rounded-xl border border-amber-200 bg-white">
-        <h2 className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 font-semibold">
-          ממתינים לאישור
-          {waiting.length > 0 ? (
-            <span className="rounded-full bg-amber-600 px-2 text-xs text-white">{waiting.length}</span>
-          ) : null}
-        </h2>
+      <Panel
+        flush
+        title="ממתינים לאישור"
+        icon={UserPlus}
+        aside={waiting.length > 0 ? <Badge tone="warning">{waiting.length}</Badge> : null}
+      >
         {waiting.length === 0 ? (
-          <p className="px-4 py-3 text-sm text-slate-600">אין חשבונות שממתינים לאישור.</p>
+          <p className="px-4 py-3 text-sm text-slate-500">אין חשבונות שממתינים לאישור.</p>
         ) : (
           <ul className="divide-y divide-slate-100">
             {waiting.map((a) => (
@@ -64,16 +65,15 @@ export function UsersScreen({ role }: { role: Role }) {
             ))}
           </ul>
         )}
-      </section>
+      </Panel>
 
-      <section className="rounded-xl border border-slate-200 bg-white">
-        <h2 className="border-b border-slate-200 px-4 py-2 font-semibold">צוות ({staff.length})</h2>
+      <Panel flush title={`צוות (${staff.length})`} icon={Users}>
         <ul className="divide-y divide-slate-100">
           {staff.map((a) => (
             <AccountRow key={a.userId} account={a} view={view} />
           ))}
         </ul>
-      </section>
+      </Panel>
 
       <p className="text-xs text-slate-500">
         מי שנרשם באתר מופיע כאן עד שמאשרים לו תפקיד וחברות. כל שינוי נרשם ביומן הפעולות.
@@ -91,13 +91,13 @@ function AccountRow({ account, view }: { account: Account; view: AccountsView })
   return (
     <li className="px-4 py-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="font-medium" dir="ltr">
+        <span className="font-medium text-slate-900" dir="ltr">
           {account.username ?? "—"}
         </span>
         {account.self ? <span className="text-xs text-slate-500">(החשבון שלך)</span> : null}
         {access ? (
           <>
-            <span className="rounded-full bg-sky-50 px-2 text-xs text-sky-900">{ROLE_LABELS[access.role]}</span>
+            <Badge>{ROLE_LABELS[access.role]}</Badge>
             <span className="text-sm text-slate-600">
               {access.role === "admin"
                 ? "כל החברות"
@@ -114,7 +114,7 @@ function AccountRow({ account, view }: { account: Account; view: AccountsView })
         )}
         {account.editable && !editing ? (
           <span className="ms-auto">
-            <Button variant={access ? "secondary" : "primary"} onClick={() => setEditing(true)}>
+            <Button size="sm" variant={access ? "secondary" : "primary"} onClick={() => setEditing(true)}>
               {access ? "שינוי" : "אישור…"}
             </Button>
           </span>
@@ -155,11 +155,11 @@ function AccessEditor({ account, view, onDone }: { account: Account; view: Accou
   return (
     <div className="mt-3 space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
       <label className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium">תפקיד:</span>
+        <span className="font-medium text-slate-800">תפקיד:</span>
         <select
           value={role}
           onChange={(e) => setRole(e.target.value as Role)}
-          className="rounded-md border border-slate-300 bg-white px-2 py-1"
+          className={`${FIELD} py-1`}
         >
           {view.roles.map((r) => (
             <option key={r} value={r}>
@@ -171,11 +171,11 @@ function AccessEditor({ account, view, onDone }: { account: Account; view: Accou
 
       {needsCompanies ? (
         <fieldset className="text-sm">
-          <legend className="mb-1 font-medium">חברות:</legend>
+          <legend className="mb-1 font-medium text-slate-800">חברות:</legend>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             {view.companies.map((c) => (
               <label key={c._id} className="flex items-center gap-1">
-                <input type="checkbox" checked={companyIds.includes(c._id)} onChange={() => toggle(c._id)} />
+                <input type="checkbox" checked={companyIds.includes(c._id)} onChange={() => toggle(c._id)} className="accent-indigo-600" />
                 {c.name}
               </label>
             ))}
@@ -215,12 +215,16 @@ function AccessEditor({ account, view, onDone }: { account: Account; view: Accou
         ) : null}
       </div>
       {confirmRevoke ? (
-        <p className="text-sm text-red-800">החשבון יחזור למצב &quot;ממתין לשיוך תפקיד&quot; ולא יראה שום נתון.</p>
+        <p className="text-sm text-rose-700">החשבון יחזור למצב &quot;ממתין לשיוך תפקיד&quot; ולא יראה שום נתון.</p>
       ) : null}
     </div>
   );
 }
 
-function Panel({ children }: { children: React.ReactNode }) {
-  return <section className="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center text-slate-700">{children}</section>;
+function Centered({ children }: { children: ReactNode }) {
+  return (
+    <section className="mx-auto max-w-md rounded-lg border border-slate-200/80 bg-white p-6 text-center text-sm text-slate-700 shadow-sm">
+      {children}
+    </section>
+  );
 }

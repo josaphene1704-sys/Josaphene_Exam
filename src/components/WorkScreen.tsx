@@ -1,10 +1,39 @@
 "use client";
 
 // The agent's work screen (spec.md §3.2 steps 9-10, issue #23): the company's queue, one
-// request next to its draft, and the four buttons (approve / edit / ask the client / reject).
-// Nothing is sent from here: after approval the agent copies the text into Outlook or WhatsApp.
-// The open request is in the URL (?request=…), so a link opens it directly.
+// request next to its draft, the three options side by side, and the four buttons
+// (approve / edit / ask the client / reject). Nothing is sent from here: after approval the agent
+// copies the text into Outlook or WhatsApp. The open request is in the URL (?request=…), so a link
+// opens it directly. Styled with the design system (ADR-36, src/components/ui.tsx).
 import { useMutation, useQuery } from "convex/react";
+import {
+  Ban,
+  BedDouble,
+  Check,
+  CircleCheck,
+  Clock,
+  Copy,
+  FileText,
+  Inbox,
+  Keyboard,
+  LoaderCircle,
+  Lock,
+  Mail,
+  MessageCircle,
+  MessageCircleQuestion,
+  Pencil,
+  PlaneLanding,
+  PlaneTakeoff,
+  RotateCcw,
+  Scale,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Tag,
+  Ticket,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { api } from "@/convex/_generated/api";
@@ -14,18 +43,26 @@ import {
   CABIN_LABELS,
   CHANNEL_LABELS,
   COMPLIANCE_LABELS,
-  COMPLIANCE_STYLES,
+  COMPLIANCE_TONES,
   FIELD_LABELS,
   INTENT_LABELS,
   PII_LABELS,
   STATUS_LABELS,
-  STATUS_STYLES,
+  STATUS_TONES,
   errorMessage,
 } from "@/src/lib/labels";
 import { textDir } from "@/src/lib/textDir";
+import { Badge, Button, ErrorText, FIELD, ICON, Meta, Muted, Panel, Quote, Segmented } from "./ui";
 
 export type Company = { _id: Id<"companies">; name: string; code: string };
 type Role = Doc<"staff">["role"];
+type Money = { amount: number; currency: string };
+
+const CHANNEL_ICONS: Record<QueueItem["channel"], LucideIcon> = {
+  email: Mail,
+  whatsapp: MessageCircle,
+  manual: Keyboard,
+};
 
 export function WorkScreen({ company, role }: { company: Company; role: Role }) {
   const router = useRouter();
@@ -39,9 +76,17 @@ export function WorkScreen({ company, role }: { company: Company; role: Role }) 
   return (
     // The panels read right to left inside; the grid itself is left to right, so the queue
     // sits on the left and the action buttons on the right, next to the draft they act on.
-    <main dir="ltr" className="grid flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
-      <aside dir="rtl" className="flex max-h-[calc(100vh-6rem)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <h2 className="border-b border-slate-200 px-4 py-2 font-semibold">תור הבקשות · {company.name}</h2>
+    <main dir="ltr" className="grid flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-[20rem_minmax(0,1fr)] lg:p-6">
+      <aside
+        dir="rtl"
+        className="flex max-h-[calc(100vh-8.5rem)] flex-col overflow-hidden rounded-lg border border-slate-200/80 bg-white shadow-sm"
+      >
+        <header className="flex items-center gap-2 border-b border-slate-100 px-4 py-2.5">
+          <Inbox {...ICON} aria-hidden className="text-slate-400" />
+          <h2 className="text-sm font-semibold text-slate-900">תור הבקשות</h2>
+          <span className="truncate text-xs text-slate-500">{company.name}</span>
+          {queue ? <span className="ms-auto text-xs tabular-nums text-slate-400">{queue.length}</span> : null}
+        </header>
         <Queue items={queue} selected={requestId} onOpen={open} />
       </aside>
       <div dir="rtl" className="min-w-0">
@@ -49,7 +94,7 @@ export function WorkScreen({ company, role }: { company: Company; role: Role }) 
           <RequestView key={requestId} company={company} requestId={requestId} role={role} />
         ) : (
           <Panel>
-            <p className="text-slate-600">בחר/י בקשה מהתור כדי לראות את ההודעה, הטיוטה והאפשרויות.</p>
+            <Muted>בחר/י בקשה מהתור כדי לראות את ההודעה, הטיוטה והאפשרויות.</Muted>
           </Panel>
         )}
       </div>
@@ -79,17 +124,26 @@ function Queue({
           <button
             type="button"
             onClick={() => onOpen(item._id)}
-            className={`w-full px-4 py-3 text-start hover:bg-slate-50 ${selected === item._id ? "bg-sky-50" : ""}`}
+            aria-current={selected === item._id ? "true" : undefined}
+            className={`w-full border-s-2 px-4 py-3 text-start transition-colors ${
+              selected === item._id ? "border-indigo-600 bg-slate-50" : "border-transparent hover:bg-slate-50"
+            }`}
           >
-            <div className="flex items-center gap-2 text-xs">
-              <StatusBadge status={item.status} />
-              <span className="text-slate-500">{CHANNEL_LABELS[item.channel]}</span>
-              {item.piiRemoved ? <span title="הוסר מידע רגיש מההודעה">🔒</span> : null}
-              <span className="ms-auto text-slate-400">{formatReceived(item.receivedAt)}</span>
+            <div className="flex items-center gap-2">
+              <span className="truncate text-sm font-medium text-slate-900">{item.travelerName ?? "שולח לא מזוהה"}</span>
+              <span className="ms-auto shrink-0 text-xs tabular-nums text-slate-400">{formatReceived(item.receivedAt)}</span>
             </div>
-            <div className="mt-1 text-sm font-medium">{item.travelerName ?? "שולח לא מזוהה"}</div>
-            <div dir={textDir(item.preview)} className="mt-0.5 line-clamp-2 text-start text-xs text-slate-600">
+            <div dir={textDir(item.preview)} className="mt-1 line-clamp-2 text-start text-xs leading-relaxed text-slate-500">
               {item.preview}
+            </div>
+            <div className="mt-2 flex items-center gap-3 text-xs">
+              <StatusBadge status={item.status} />
+              <Meta icon={CHANNEL_ICONS[item.channel]}>{CHANNEL_LABELS[item.channel]}</Meta>
+              {item.piiRemoved ? (
+                <span title="הוסר מידע רגיש מההודעה" className="text-slate-400">
+                  <Lock {...ICON} size={14} aria-label="הוסר מידע רגיש מההודעה" />
+                </span>
+              ) : null}
             </div>
           </button>
         </li>
@@ -111,14 +165,15 @@ function RequestView({ company, requestId, role }: { company: Company; requestId
   const processing = request.status === "received" || request.status === "drafting";
 
   return (
-    <div dir="ltr" className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
+    <div dir="ltr" className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_17rem]">
       <div dir="rtl" className="flex min-w-0 flex-col gap-4">
-        <RequestHeader request={request} />
+        <RequestHeader company={company} request={request} policyVersion={proposal?.policyVersion ?? null} />
         {request.piiRemoved.length > 0 ? <PiiAlert kinds={request.piiRemoved} /> : null}
         {processing ? (
           <Panel>
-            <p className="flex items-center gap-2 text-slate-700">
-              <span className="inline-block h-3 w-3 animate-pulse rounded-full bg-sky-500" />
+            <p className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+              <LoaderCircle {...ICON} aria-hidden className="animate-spin text-slate-400" />
+              <Badge tone="ai">עיבוד AI</Badge>
               המערכת מעבדת את הבקשה. המסך יתעדכן לבד כשההצעה תהיה מוכנה.
             </p>
           </Panel>
@@ -126,50 +181,65 @@ function RequestView({ company, requestId, role }: { company: Company; requestId
         <StatusNote request={request} />
 
         <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2">
-          <Panel title="ההודעה המקורית">
-            <p dir={textDir(request.text)} className="whitespace-pre-wrap text-sm leading-relaxed">
+          <Panel title="ההודעה המקורית" icon={MessageCircle}>
+            <Quote dir={textDir(request.text)} className="whitespace-pre-wrap">
               {request.text}
-            </p>
+            </Quote>
             {request.extracted ? <Extracted trip={request.extracted} /> : null}
           </Panel>
           {proposal ? (
-            <Panel title={editing ? "עריכת הטיוטה" : "טיוטת התשובה ללקוח"}>
+            <Panel
+              title={editing ? "עריכה ידנית של הטיוטה" : "טיוטת התשובה ללקוח"}
+              icon={FileText}
+              aside={proposal.agentEdited ? <Badge>נערך ע״י סוכן</Badge> : null}
+            >
               {editing ? (
                 <textarea
                   dir={textDir(editing.emailDraft)}
                   value={editing.emailDraft}
                   onChange={(e) => setEditing({ ...editing, emailDraft: e.target.value })}
                   rows={14}
-                  className="w-full rounded-md border border-slate-300 p-2 text-sm leading-relaxed"
+                  className={`${FIELD} w-full leading-relaxed`}
                 />
               ) : (
-                <p dir={textDir(proposal.emailDraft)} className="whitespace-pre-wrap text-sm leading-relaxed">
+                <p dir={textDir(proposal.emailDraft)} className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
                   {proposal.emailDraft}
                 </p>
               )}
-              <p className="mt-3 text-xs text-slate-500">
-                נוצר ע״י {proposal.model} · נוהל גרסה {proposal.policyVersion}
-                {proposal.agentEdited ? " · נערך ע״י סוכן" : ""}
+              <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-400">
+                <Sparkles {...ICON} size={14} aria-hidden />
+                נוצר ע״י <span dir="ltr">{proposal.model}</span> · נוהל גרסה {proposal.policyVersion}
               </p>
             </Panel>
           ) : null}
         </div>
 
-        {proposal
-          ? proposal.options.map((option, i) => (
-              <OptionCard
-                key={i}
-                index={i}
-                option={option}
-                rationale={editing ? editing.rationales[i] : undefined}
-                onRationale={
-                  editing
-                    ? (text) => setEditing({ ...editing, rationales: editing.rationales.map((r, j) => (j === i ? text : r)) })
-                    : undefined
-                }
-              />
-            ))
-          : null}
+        {proposal ? (
+          // Equal width side by side when there is room for three (a container query on this column)
+          <section className="@container" aria-label="השוואת האפשרויות">
+            <div className="mb-2 flex items-baseline gap-2">
+              <h3 className="text-sm font-semibold text-slate-900">השוואת אפשרויות</h3>
+              <span className="text-xs text-slate-500">
+                {proposal.options.length} אפשרויות · נבדקו בקוד מול נוהל החברה
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-3">
+              {proposal.options.map((option, i) => (
+                <OptionCard
+                  key={i}
+                  index={i}
+                  option={option}
+                  rationale={editing ? editing.rationales[i] : undefined}
+                  onRationale={
+                    editing
+                      ? (text) => setEditing({ ...editing, rationales: editing.rationales.map((r, j) => (j === i ? text : r)) })
+                      : undefined
+                  }
+                />
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         {proposal?.status === "approved" || proposal?.status === "sent" ? (
           <SendDraftPanel
@@ -184,53 +254,108 @@ function RequestView({ company, requestId, role }: { company: Company; requestId
       </div>
 
       <aside dir="rtl">
-        <Actions
-          company={company}
-          detail={detail}
-          role={role}
-          editing={editing}
-          onStartEdit={() =>
-            proposal && setEditing({ emailDraft: proposal.emailDraft, rationales: proposal.options.map((o) => o.rationale) })
-          }
-          onStopEdit={() => setEditing(null)}
-        />
+        <div className="xl:sticky xl:top-4">
+          <Actions
+            company={company}
+            detail={detail}
+            role={role}
+            editing={editing}
+            onStartEdit={() =>
+              proposal && setEditing({ emailDraft: proposal.emailDraft, rationales: proposal.options.map((o) => o.rationale) })
+            }
+            onStopEdit={() => setEditing(null)}
+          />
+        </div>
       </aside>
     </div>
   );
 }
 
-function RequestHeader({ request }: { request: RequestDetail["request"] }) {
+function RequestHeader({
+  company,
+  request,
+  policyVersion,
+}: {
+  company: Company;
+  request: RequestDetail["request"];
+  policyVersion: number | null;
+}) {
   return (
     <Panel>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-        <StatusBadge status={request.status} />
-        <span className="font-semibold">{request.travelerName ?? "שולח לא מזוהה"}</span>
-        <span className="text-slate-600">{CHANNEL_LABELS[request.channel]}</span>
-        <span className="text-slate-600">{formatReceived(request.receivedAt)}</span>
-        {request.intent ? <span className="text-slate-600">{INTENT_LABELS[request.intent]}</span> : null}
-        {request.pnr ? (
-          <span className="text-slate-600">
-            PNR <span dir="ltr">{request.pnr}</span>
-          </span>
-        ) : null}
-        {request.sourceRef ? (
-          <span className="ms-auto text-xs text-slate-400" dir="ltr">
-            {request.sourceRef}
-          </span>
-        ) : null}
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-base font-semibold text-slate-900">{request.travelerName ?? "שולח לא מזוהה"}</h2>
+            <StatusBadge status={request.status} />
+          </div>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            <Meta icon={CHANNEL_ICONS[request.channel]}>{CHANNEL_LABELS[request.channel]}</Meta>
+            <Meta icon={Clock}>{formatReceived(request.receivedAt)}</Meta>
+            {request.intent ? <Meta icon={Tag}>{INTENT_LABELS[request.intent]}</Meta> : null}
+            {request.pnr ? (
+              <Meta icon={Ticket}>
+                PNR{" "}
+                <span dir="ltr" className="font-mono text-slate-700">
+                  {request.pnr}
+                </span>
+              </Meta>
+            ) : null}
+            {request.sourceRef ? (
+              <span className="text-slate-400" dir="ltr">
+                {request.sourceRef}
+              </span>
+            ) : null}
+          </div>
+        </div>
+        <div className="ms-auto">
+          <PolicyTag company={company} version={policyVersion} />
+        </div>
       </div>
     </Panel>
   );
 }
 
+/**
+ * The company and its policy, apart from the request: the policy version the draft was checked
+ * against, and its budget caps when that version is the one in use (policies.getActive).
+ */
+function PolicyTag({ company, version }: { company: Company; version: number | null }) {
+  const policy = useQuery(api.policies.getActive, { companyId: company._id });
+  const shown = version ?? policy?.version ?? null;
+  if (shown === null) return null;
+  const caps =
+    policy && policy.version === shown
+      ? [
+          policy.rules.maxFlightPrice ? `טיסה עד ${formatMoney(policy.rules.maxFlightPrice)}` : null,
+          policy.rules.approvalRequiredAbove ? `אישור מעל ${formatMoney(policy.rules.approvalRequiredAbove)}` : null,
+        ].filter((c): c is string => c !== null)
+      : [];
+  return (
+    <div className="flex flex-col items-start gap-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+      <span className="flex items-center gap-1.5 font-medium text-slate-700">
+        <Scale {...ICON} size={14} aria-hidden className="text-slate-400" />
+        נוהל{" "}
+        <span dir="ltr" className="font-mono">
+          {company.code}
+        </span>{" "}
+        · גרסה {shown}
+      </span>
+      {caps.length > 0 ? <span className="tabular-nums">{caps.join(" · ")}</span> : null}
+    </div>
+  );
+}
+
 function PiiAlert({ kinds }: { kinds: RequestDetail["request"]["piiRemoved"] }) {
   return (
-    <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-      <p className="font-semibold">🔒 הוסר מההודעה מידע רגיש: {kinds.map((k) => PII_LABELS[k]).join(", ")}</p>
-      <p className="mt-1">
-        המידע לא נשמר במערכת ולא נשלח למודל. אם צריך אותו להזמנה, יש לבקש מהלקוח להעביר אותו בערוץ המאובטח, ולא להעתיק
-        אותו לכאן.
-      </p>
+    <div role="alert" className="flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+      <Lock {...ICON} aria-hidden className="mt-0.5 shrink-0 opacity-70" />
+      <div>
+        <p className="font-medium">הוסר מההודעה מידע רגיש: {kinds.map((k) => PII_LABELS[k]).join(", ")}</p>
+        <p className="mt-1 text-amber-700">
+          המידע לא נשמר במערכת ולא נשלח למודל. אם צריך אותו להזמנה, יש לבקש מהלקוח להעביר אותו בערוץ המאובטח, ולא להעתיק
+          אותו לכאן.
+        </p>
+      </div>
     </div>
   );
 }
@@ -239,15 +364,15 @@ function PiiAlert({ kinds }: { kinds: RequestDetail["request"]["piiRemoved"] }) 
 function StatusNote({ request }: { request: RequestDetail["request"] }) {
   if (request.status === "needs_clarification") {
     return (
-      <Panel title="חסרים פרטים: שאלה ללקוח">
+      <Panel title="חסרים פרטים: שאלה ללקוח" icon={MessageCircleQuestion}>
         {request.missingFields.length > 0 ? (
-          <p className="text-sm">חסר: {request.missingFields.map((f) => FIELD_LABELS[f] ?? f).join(", ")}</p>
+          <p className="text-sm text-slate-700">חסר: {request.missingFields.map((f) => FIELD_LABELS[f] ?? f).join(", ")}</p>
         ) : null}
         {request.clarificationDraft ? (
           <>
-            <p dir={textDir(request.clarificationDraft)} className="mt-2 whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-sm">
+            <Quote dir={textDir(request.clarificationDraft)} className="mt-2 whitespace-pre-wrap">
               {request.clarificationDraft}
-            </p>
+            </Quote>
             <div className="mt-2">
               <CopyButton text={request.clarificationDraft} label="העתקת השאלה" />
             </div>
@@ -261,15 +386,15 @@ function StatusNote({ request }: { request: RequestDetail["request"] }) {
   }
   if (request.status === "needs_manual") {
     return (
-      <Panel title="לטיפול ידני">
-        <p className="text-sm">{request.errorReason ?? "הבקשה לא טופלה אוטומטית."}</p>
+      <Panel title="לטיפול ידני" icon={TriangleAlert}>
+        <p className="text-sm text-slate-700">{request.errorReason ?? "הבקשה לא טופלה אוטומטית."}</p>
       </Panel>
     );
   }
   if (request.status === "rejected" && request.errorReason) {
     return (
-      <Panel title="סיבת הדחייה">
-        <p className="text-sm">{request.errorReason}</p>
+      <Panel title="סיבת הדחייה" icon={Ban}>
+        <p className="text-sm text-slate-700">{request.errorReason}</p>
       </Panel>
     );
   }
@@ -287,23 +412,36 @@ function Extracted({ trip }: { trip: NonNullable<RequestDetail["request"]["extra
     ["הערות", trip.notes],
   ];
   return (
-    <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-slate-100 pt-3 text-xs">
-      {rows
-        .filter(([, value]) => value)
-        .map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className="text-slate-500">{label}</dt>
-            {/* notes and hotel wishes are the client's words, in their language */}
-            <dd dir={textDir(value ?? "")} className="text-start">
-              {value}
-            </dd>
-          </div>
-        ))}
-    </dl>
+    <div className="mt-4 border-t border-slate-100 pt-3">
+      <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-slate-500">
+        <Sparkles {...ICON} size={14} aria-hidden className="text-slate-400" />
+        פרטים שחולצו מההודעה
+      </p>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
+        {rows
+          .filter(([, value]) => value)
+          .map(([label, value]) => (
+            <div key={label} className="contents">
+              <dt className="text-slate-500">{label}</dt>
+              {/* notes and hotel wishes are the client's words, in their language */}
+              <dd dir={textDir(value ?? "")} className="text-start text-slate-800">
+                {value}
+              </dd>
+            </div>
+          ))}
+      </dl>
+    </div>
   );
 }
 
 // ---------- options ----------
+
+/** A violation in the tone of its option: the box, and the line beside the policy quote. */
+const VIOLATION_STYLES = {
+  green: { box: "border-slate-200 bg-slate-50 text-slate-700", quote: "border-slate-300" },
+  yellow: { box: "border-amber-200 bg-amber-50/60 text-amber-800", quote: "border-amber-300" },
+  red: { box: "border-rose-200 bg-rose-50/60 text-rose-800", quote: "border-rose-300" },
+} as const;
 
 function OptionCard({
   index,
@@ -317,74 +455,121 @@ function OptionCard({
   onRationale?: (text: string) => void;
 }) {
   return (
-    <section className={`rounded-xl border bg-white p-4 ${option.compliance === "red" ? "border-red-300" : "border-slate-200"}`}>
-      <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-semibold">אפשרות {index + 1}</h3>
-        <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${COMPLIANCE_STYLES[option.compliance]}`}>
-          {COMPLIANCE_LABELS[option.compliance]}
-        </span>
-        <span className="ms-auto font-semibold" dir="ltr">
-          {formatMoney(option.total)}
-        </span>
+    <article
+      className={`flex flex-col rounded-lg border bg-white shadow-sm ${option.compliance === "red" ? "border-rose-200" : "border-slate-200/80"}`}
+    >
+      <header className="flex items-start justify-between gap-2 border-b border-slate-100 px-4 py-3">
+        <div>
+          <p className="text-xs font-medium text-slate-500">אפשרות {index + 1}</p>
+          <p className="mt-0.5 text-xl font-semibold tabular-nums text-slate-900">
+            <span dir="ltr">{formatMoney(option.total)}</span>
+          </p>
+          <p className="text-xs text-slate-400">מחיר כולל</p>
+        </div>
+        <Badge tone={COMPLIANCE_TONES[option.compliance]}>{COMPLIANCE_LABELS[option.compliance]}</Badge>
+      </header>
+
+      <div className="flex flex-1 flex-col gap-3 px-4 py-3 text-sm">
+        {option.outbound ? <ItemRow icon={PlaneTakeoff} label="טיסת הלוך" item={option.outbound} /> : null}
+        {option.return ? <ItemRow icon={PlaneLanding} label="טיסת חזור" item={option.return} /> : null}
+        {option.hotel ? <ItemRow icon={BedDouble} label="מלון" item={option.hotel} /> : null}
+        <Cancellation option={option} />
       </div>
-      <ul className="mt-3 space-y-1 text-sm">
-        {option.outbound ? <ItemLine label="הלוך" item={option.outbound} /> : null}
-        {option.return ? <ItemLine label="חזור" item={option.return} /> : null}
-        {option.hotel ? <ItemLine label="מלון" item={option.hotel} /> : null}
-      </ul>
+
       {option.violations.length > 0 ? (
-        <ul className="mt-3 space-y-2">
+        <ul className="space-y-2 px-4 pb-3">
           {option.violations.map((v, i) => (
-            <li key={i} className="rounded-md bg-red-50 p-2 text-sm text-red-900">
+            <li key={i} className={`rounded-md border p-2.5 text-sm ${VIOLATION_STYLES[option.compliance].box}`}>
               <p>{v.message}</p>
-              <blockquote className="mt-1 border-s-2 border-red-300 ps-2 text-xs text-red-800">
+              <blockquote className={`mt-1.5 border-s-2 ps-2 text-xs ${VIOLATION_STYLES[option.compliance].quote}`}>
                 מתוך הנוהל: <q dir={textDir(v.sourceQuote)}>{v.sourceQuote}</q>
               </blockquote>
             </li>
           ))}
         </ul>
       ) : null}
-      {onRationale ? (
-        <textarea
-          dir={textDir(rationale ?? "")}
-          value={rationale}
-          onChange={(e) => onRationale(e.target.value)}
-          rows={3}
-          className="mt-3 w-full rounded-md border border-slate-300 p-2 text-sm"
-        />
-      ) : (
-        <p dir={textDir(option.rationale)} className="mt-3 text-sm text-slate-700">
-          {option.rationale}
+
+      <div className="border-t border-slate-100 px-4 py-3">
+        <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-500">
+          <Sparkles {...ICON} size={14} aria-hidden className="text-slate-400" />
+          נימוק
         </p>
-      )}
-    </section>
+        {onRationale ? (
+          <textarea
+            dir={textDir(rationale ?? "")}
+            value={rationale}
+            onChange={(e) => onRationale(e.target.value)}
+            rows={3}
+            className={`${FIELD} w-full`}
+          />
+        ) : (
+          <p dir={textDir(option.rationale)} className="text-sm leading-relaxed text-slate-700">
+            {option.rationale}
+          </p>
+        )}
+      </div>
+    </article>
   );
 }
 
-function ItemLine({ label, item }: { label: string; item: CatalogItem }) {
-  const text =
+function ItemRow({ icon: Icon, label, item }: { icon: LucideIcon; label: string; item: CatalogItem }) {
+  const [title, details] =
     item.kind === "flight"
       ? [
-          [item.airline, item.flightNumber].filter(Boolean).join(" "),
-          item.origin && item.destination ? `${item.origin} → ${item.destination}` : null,
-          item.departAt ? formatDateTime(item.departAt) : null,
-          item.stops === 0 ? "ישירה" : item.connectionAirport ? `עצירה ב-${item.connectionAirport}${item.layoverHours ? ` (${item.layoverHours} ש׳)` : ""}` : null,
-          item.cabin ? CABIN_LABELS[item.cabin] : null,
+          [
+            [item.airline, item.flightNumber].filter(Boolean).join(" "),
+            item.origin && item.destination ? `${item.origin} → ${item.destination}` : null,
+          ],
+          [
+            item.departAt ? formatDateTime(item.departAt) : null,
+            item.stops === 0
+              ? "ישירה"
+              : item.connectionAirport
+                ? `עצירה ב-${item.connectionAirport}${item.layoverHours ? ` (${item.layoverHours} ש׳)` : ""}`
+                : null,
+            item.cabin ? CABIN_LABELS[item.cabin] : null,
+          ],
         ]
       : [
-          item.hotelName,
-          item.stars ? "★".repeat(item.stars) : null,
-          item.area,
-          `${formatMoney(item.price)} ללילה`,
+          [item.hotelName],
+          [item.stars ? `${item.stars} כוכבים` : null, item.area, `${formatMoney(item.price)} ללילה`],
         ];
   return (
-    <li className="flex gap-2">
-      <span className="w-10 shrink-0 text-slate-500">{label}</span>
-      <span>
-        {text.filter(Boolean).join(" · ")}
-        <span className="text-xs text-slate-500">{item.refundable ? " · ניתן להחזר" : " · לא ניתן להחזר"}</span>
-      </span>
-    </li>
+    <div className="flex gap-2.5">
+      <Icon {...ICON} aria-hidden className="mt-0.5 shrink-0 text-slate-400" />
+      <div className="min-w-0">
+        <p className="text-xs text-slate-500">{label}</p>
+        <p className="text-slate-900">{title.filter(Boolean).join(" · ")}</p>
+        <p className="text-xs text-slate-500">{details.filter(Boolean).join(" · ")}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Cancellation terms of the option, from the catalog items' refundable flag. */
+function Cancellation({ option }: { option: ProposalOption }) {
+  const all: [string, CatalogItem | null][] = [
+    ["טיסת הלוך", option.outbound],
+    ["טיסת חזור", option.return],
+    ["מלון", option.hotel],
+  ];
+  const parts = all.filter((p): p is [string, CatalogItem] => p[1] !== null);
+  if (parts.length === 0) return null;
+  const notRefundable = parts.filter(([, item]) => !item.refundable).map(([label]) => label);
+  const text =
+    notRefundable.length === 0
+      ? "ניתן להחזר"
+      : notRefundable.length === parts.length
+        ? "לא ניתן להחזר"
+        : `לא ניתן להחזר: ${notRefundable.join(", ")}`;
+  return (
+    <div className="flex gap-2.5" title={parts.map(([label, item]) => `${label}: ${item.cancellationPolicy}`).join("\n")}>
+      <RotateCcw {...ICON} aria-hidden className="mt-0.5 shrink-0 text-slate-400" />
+      <div>
+        <p className="text-xs text-slate-500">תנאי ביטול</p>
+        <p className="text-slate-900">{text}</p>
+      </div>
+    </div>
   );
 }
 
@@ -418,7 +603,7 @@ function Actions({
   const { proposal } = detail;
   if (!proposal || !detail.canReview) {
     return (
-      <Panel title="פעולות">
+      <Panel title="החלטה" icon={ShieldCheck}>
         <p className="text-sm text-slate-600">
           {!proposal
             ? "אין עדיין הצעה לאשר."
@@ -446,10 +631,11 @@ function Actions({
 
   if (editing) {
     return (
-      <Panel title="עריכה">
+      <Panel title="עריכה ידנית" icon={Pencil}>
         <p className="text-sm text-slate-600">אפשר לשנות את נוסח הטיוטה וההסברים. הטיסות, המלונות, המחירים והבדיקה מול הנוהל לא משתנים.</p>
         <div className="mt-3 flex gap-2">
           <Button
+            icon={Check}
             disabled={busy}
             onClick={() =>
               run(async () => {
@@ -470,38 +656,63 @@ function Actions({
   }
 
   return (
-    <Panel title="פעולות">
-      <div className="flex flex-col gap-3">
+    <Panel title="החלטה" icon={ShieldCheck}>
+      <div className="flex flex-col gap-2">
         {redOptions.length > 0 ? (
-          <label className="flex gap-2 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
-            <input type="checkbox" checked={acknowledgedRed} onChange={(e) => setAcknowledgedRed(e.target.checked)} className="mt-1" />
+          <label className="mb-1 flex gap-2 rounded-md border border-rose-200 bg-rose-50/60 p-3 text-sm text-rose-800">
+            <input
+              type="checkbox"
+              checked={acknowledgedRed}
+              onChange={(e) => setAcknowledgedRed(e.target.checked)}
+              className="mt-1 accent-rose-700"
+            />
             <span>
               ראיתי שאפשרות {redOptions.join(", ")} חורגת מנוהל החברה, ואני מאשר/ת לשלוח אותה ללקוח בכל זאת.
             </span>
           </label>
         ) : null}
         <Button
+          full
+          icon={Check}
           disabled={busy || (redOptions.length > 0 && !acknowledgedRed)}
           onClick={() => run(() => approve({ ...args, ...(redOptions.length > 0 ? { acknowledgedRed } : {}) }))}
         >
-          אישור ההצעה
+          אישור והפקת הצעה
         </Button>
-        <Button variant="secondary" disabled={busy} onClick={onStartEdit}>
-          עריכת הטיוטה
+        <Button full variant="secondary" icon={Pencil} disabled={busy} onClick={onStartEdit}>
+          עריכה ידנית
         </Button>
-        <Button variant="secondary" disabled={busy} onClick={() => { setMode(mode === "ask" ? null : "ask"); setNote(""); }}>
+        <Button
+          full
+          variant="secondary"
+          icon={MessageCircleQuestion}
+          disabled={busy}
+          onClick={() => {
+            setMode(mode === "ask" ? null : "ask");
+            setNote("");
+          }}
+        >
           שאלה ללקוח
         </Button>
-        <Button variant="danger" disabled={busy} onClick={() => { setMode(mode === "reject" ? null : "reject"); setNote(""); }}>
+        <Button
+          full
+          variant="danger"
+          icon={Ban}
+          disabled={busy}
+          onClick={() => {
+            setMode(mode === "reject" ? null : "reject");
+            setNote("");
+          }}
+        >
           דחייה
         </Button>
 
         {mode ? (
-          <div className="flex flex-col gap-2 border-t border-slate-100 pt-3">
-            <label className="text-sm font-medium" htmlFor="note">
+          <div className="mt-1 flex flex-col gap-2 border-t border-slate-100 pt-3">
+            <label className="text-sm font-medium text-slate-800" htmlFor="note">
               {mode === "ask" ? "מה לשאול את הלקוח?" : "למה ההצעה נדחית?"}
             </label>
-            <textarea id="note" dir={textDir(note)} value={note} onChange={(e) => setNote(e.target.value)} rows={4} className="rounded-md border border-slate-300 p-2 text-sm" />
+            <textarea id="note" dir={textDir(note)} value={note} onChange={(e) => setNote(e.target.value)} rows={4} className={FIELD} />
             <p className="text-xs text-slate-500">
               {mode === "ask"
                 ? "ההצעה תונח בצד והבקשה תעבור ל״חסרים פרטים״. את השאלה מעתיקים ושולחים ללקוח."
@@ -542,37 +753,39 @@ function SendDraftPanel({
   const [channel, setChannel] = useState(defaultChannel);
   const draft = useQuery(api.proposals.getSendDraft, { companyId: company._id, proposalId, channel });
   return (
-    <section className="rounded-xl border border-emerald-300 bg-emerald-50 p-4">
+    <Panel
+      title={sent ? "ההצעה נשלחה: הטקסט שנשלח" : "ההצעה אושרה: הטקסט מוכן להעתקה"}
+      icon={CircleCheck}
+      aside={
+        <>
+          <Badge tone="success">{sent ? "נשלחה" : "אושרה"}</Badge>
+          <Segmented
+            label="ערוץ"
+            value={channel}
+            onChange={setChannel}
+            options={[
+              { value: "email", label: "Outlook" },
+              { value: "whatsapp", label: "WhatsApp" },
+            ]}
+          />
+        </>
+      }
+    >
       {whatsapp ? <WhatsAppSend company={company} proposalId={proposalId} sent={sent} info={whatsapp} role={role} /> : null}
-      <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-semibold text-emerald-900">{sent ? "ההצעה נשלחה: הטקסט שנשלח" : "ההצעה אושרה: הטקסט מוכן להעתקה"}</h3>
-        <div className="ms-auto flex gap-1 text-sm">
-          {(["email", "whatsapp"] as const).map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setChannel(c)}
-              className={`rounded-md px-3 py-1 ${channel === c ? "bg-emerald-700 text-white" : "bg-white text-emerald-900 hover:bg-emerald-100"}`}
-            >
-              {c === "email" ? "Outlook" : "WhatsApp"}
-            </button>
-          ))}
-        </div>
-      </div>
       {draft === undefined ? (
-        <p className="mt-3 text-sm">טוען…</p>
+        <Muted>טוען…</Muted>
       ) : draft === null ? (
-        <p className="mt-3 text-sm">הטקסט לא זמין.</p>
+        <Muted>הטקסט לא זמין.</Muted>
       ) : draft.channel === "email" ? (
-        <div className="mt-3 flex flex-col gap-2">
-          <div className="flex items-center gap-2 rounded-md bg-white p-2 text-sm">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 p-2 text-sm">
             <span className="text-slate-500">נושא:</span>
-            <span dir={textDir(draft.subject)} className="flex-1 text-start">
+            <span dir={textDir(draft.subject)} className="flex-1 text-start text-slate-800">
               {draft.subject}
             </span>
             <CopyButton text={draft.subject} label="העתקת הנושא" />
           </div>
-          <p dir={textDir(draft.body)} className="whitespace-pre-wrap rounded-md bg-white p-3 text-sm leading-relaxed">
+          <p dir={textDir(draft.body)} className="whitespace-pre-wrap rounded-md border border-slate-200 bg-slate-50 p-3 text-sm leading-relaxed text-slate-800">
             {draft.body}
           </p>
           <div>
@@ -580,8 +793,8 @@ function SendDraftPanel({
           </div>
         </div>
       ) : (
-        <div className="mt-3 flex flex-col gap-2">
-          <p dir={textDir(draft.text)} className="whitespace-pre-wrap rounded-md bg-white p-3 text-sm leading-relaxed">
+        <div className="flex flex-col gap-2">
+          <p dir={textDir(draft.text)} className="whitespace-pre-wrap rounded-md border border-slate-200 bg-slate-50 p-3 text-sm leading-relaxed text-slate-800">
             {draft.text}
           </p>
           <div>
@@ -589,8 +802,8 @@ function SendDraftPanel({
           </div>
         </div>
       )}
-      <p className="mt-2 text-xs text-emerald-900">שום דבר לא נשלח מהמערכת: מדביקים ב-Outlook או ב-WhatsApp ושולחים משם.</p>
-    </section>
+      <p className="mt-3 text-xs text-slate-500">שום דבר לא נשלח מהמערכת: מדביקים ב-Outlook או ב-WhatsApp ושולחים משם.</p>
+    </Panel>
   );
 }
 
@@ -622,6 +835,7 @@ function WhatsAppSend({
 
   const button = (label: string) => (
     <Button
+      icon={Send}
       disabled={busy}
       onClick={async () => {
         setBusy(true);
@@ -645,11 +859,16 @@ function WhatsAppSend({
   } else if (sent && delivery?.status === "queued") {
     body = <p>נשלח לוואטסאפ, ממתין לאישור מ-Meta…</p>;
   } else if (sent && delivery?.status === "accepted") {
-    body = <p>נשלח בוואטסאפ ✓</p>;
+    body = (
+      <p className="flex items-center gap-1.5">
+        <Check {...ICON} aria-hidden className="text-slate-400" />
+        נשלח בוואטסאפ
+      </p>
+    );
   } else if (sent && delivery?.status === "failed") {
     body = (
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-red-800">השליחה בוואטסאפ נכשלה ({delivery.error}).</p>
+        <p className="text-rose-700">השליחה בוואטסאפ נכשלה ({delivery.error}).</p>
         {canSend ? button("ניסיון נוסף") : null}
       </div>
     );
@@ -670,13 +889,13 @@ function WhatsAppSend({
     body = (
       <div className="flex flex-wrap items-center gap-3">
         {button(simulated ? "שליחה בוואטסאפ (מדומה)" : "שליחה בוואטסאפ")}
-        {simulated ? <span className="text-xs">וואטסאפ עוד לא מחובר: ההצעה רק תסומן כנשלחה.</span> : null}
+        {simulated ? <span className="text-xs text-slate-500">וואטסאפ עוד לא מחובר: ההצעה רק תסומן כנשלחה.</span> : null}
       </div>
     );
   }
 
   return (
-    <div className="mb-4 flex flex-col gap-2 border-b border-emerald-200 pb-4 text-sm text-emerald-950">
+    <div className="mb-4 flex flex-col gap-2 border-b border-slate-100 pb-4 text-sm text-slate-700">
       {body}
       <ErrorText error={error} />
     </div>
@@ -685,65 +904,26 @@ function WhatsAppSend({
 
 // ---------- small parts ----------
 
-export function Panel({ title, children }: { title?: string; children: ReactNode }) {
-  return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4">
-      {title ? <h3 className="mb-2 font-semibold">{title}</h3> : null}
-      {children}
-    </section>
-  );
-}
-
 function StatusBadge({ status }: { status: QueueItem["status"] }) {
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[status]}`}>{STATUS_LABELS[status]}</span>;
-}
-
-export function Button({
-  children,
-  onClick,
-  disabled,
-  variant = "primary",
-}: {
-  children: ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-  variant?: "primary" | "secondary" | "danger";
-}) {
-  const styles = {
-    primary: "bg-sky-700 text-white hover:bg-sky-800",
-    secondary: "border border-slate-300 bg-white hover:bg-slate-100",
-    danger: "border border-red-300 bg-white text-red-700 hover:bg-red-50",
-  }[variant];
-  return (
-    <button type="button" onClick={onClick} disabled={disabled} className={`rounded-md px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 ${styles}`}>
-      {children}
-    </button>
-  );
+  return <Badge tone={STATUS_TONES[status]}>{STATUS_LABELS[status]}</Badge>;
 }
 
 function CopyButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <button
-      type="button"
+    <Button
+      size="sm"
+      variant="secondary"
+      icon={copied ? Check : Copy}
       onClick={async () => {
         await navigator.clipboard.writeText(text);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }}
-      className="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs hover:bg-slate-100"
     >
-      {copied ? "הועתק ✓" : label}
-    </button>
+      {copied ? "הועתק" : label}
+    </Button>
   );
-}
-
-export function ErrorText({ error }: { error: string | null }) {
-  return error ? (
-    <p role="alert" className="text-sm text-red-700">
-      {error}
-    </p>
-  ) : null;
 }
 
 // ---------- formatting ----------
@@ -772,6 +952,6 @@ function formatDateTime(iso: string): string {
   return `${Number(d)}.${Number(m)} ${iso.slice(11, 16)}`;
 }
 
-function formatMoney(money: { amount: number; currency: string }): string {
+function formatMoney(money: Money): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: money.currency, maximumFractionDigits: 0 }).format(money.amount);
 }
